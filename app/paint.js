@@ -47,9 +47,9 @@ export function paintAtlas(cv, P, meta, images, o = {}) {
   }
 }
 /** flat editor: returns the transform so pointers can be mapped back */
-export function paintPanel(cv, P, meta, images, n, sel, also, limit) {
+export function paintPanel(cv, P, meta, images, n, sel, also, limit, v = {z: 1, x: 0, y: 0}) {      // v = zoom and how far the view was slid, px
   const dpr = devicePixelRatio, W = cv.clientWidth, Hh = cv.clientHeight; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr) }
-  const x = cv.getContext('2d'), p = meta.panels[n], m = 26, k = Math.min((W - m * 2) / p.w, (Hh - m * 2) / p.h), ox = W / 2 - (p.box[0] + p.box[2]) / 2 * k, oy = Hh / 2 + (p.box[1] + p.box[3]) / 2 * k, tol = 7 / k
+  const x = cv.getContext('2d'), p = meta.panels[n], m = 26, k0 = Math.min((W - m * 2) / p.w, (Hh - m * 2) / p.h), k = Math.max(.01, k0) * v.z, ox = W / 2 + v.x - (p.box[0] + p.box[2]) / 2 * k, oy = Hh / 2 + v.y + (p.box[1] + p.box[3]) / 2 * k, tol = 7 / k
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh); x.imageSmoothingQuality = 'high'; x.translate(ox, oy)
   const out = new Path2D(); p.out.forEach(([a, b], i) => out[i ? 'lineTo' : 'moveTo'](a * k, -b * k)); out.closePath()
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 10; x.shadowOffsetY = 2; x.fillStyle = P.colors.panels?.[n] || P.colors.base; x.fill(out); x.restore()
@@ -62,11 +62,11 @@ export function paintPanel(cv, P, meta, images, n, sel, also, limit) {
   const cx = p.box[0] < 0 && p.box[2] > 0 ? 0 : (p.box[0] + p.box[2]) / 2, s = P.layers.find(l => l.id === sel && l.panel === n && l.visible && images[l.asset])
   x.setLineDash([4, 4]); x.beginPath(); x.moveTo(cx * k, -p.box[3] * k); x.lineTo(cx * k, -p.box[1] * k); x.strokeStyle = s && Math.abs(s.x - cx) < .01 ? '#5b9bff' : 'rgba(150,150,150,.8)'; x.stroke(); x.setLineDash([])
   // rulers, cm from the centre line and from the panel's top
-  x.font = '10px system-ui'; x.fillStyle = '#9d9d9d'; x.textAlign = 'center'; const st = p.w > 25 ? 10 : 5
-  for (let i = Math.ceil((p.box[0] - cx) / st) * st; i <= p.box[2] - cx; i += st) x.fillText(Math.abs(i), (cx + i) * k, -p.box[1] * k + 16)
-  x.textAlign = 'right'; for (let j = 0; j <= p.h; j += st) x.fillText(j, p.box[0] * k - 6, -(p.box[3] - j) * k + 3)
+  x.font = '10px system-ui'; x.fillStyle = '#9d9d9d'; x.textAlign = 'center'; const st = [.5, 1, 2, 5, 10, 20].find(q => q * k >= 34) || 50, ry = Math.min(-p.box[1] * k + 16, Hh - oy - 5), rx = Math.max(p.box[0] * k - 6, 26 - ox), num = q => Math.round(q * 10) / 10      // the numbers stay in sight when zoomed in
+  for (let i = Math.ceil((p.box[0] - cx) / st) * st; i <= p.box[2] - cx; i += st) { const px = (cx + i) * k + ox; if (px > 12 && px < W - 8) x.fillText(num(Math.abs(i)), (cx + i) * k, ry) }
+  x.textAlign = 'right'; for (let j = 0; j <= p.h; j += st) { const py = -(p.box[3] - j) * k + oy; if (py > 8 && py < Hh - 14) x.fillText(num(j), rx, -(p.box[3] - j) * k + 3) }
   for (const l of P.layers) if (also?.has(l.id) && l.panel === n && l.visible) outline(x, l, heightOf(l, P.assets), k, .8)
   if (s && limit) { x.setLineDash([3, 3]); x.strokeStyle = '#f0c987'; x.lineWidth = 1; x.strokeRect((s.x - limit.w / 2) * k, (-s.y - limit.h / 2) * k, limit.w * k, limit.h * k); x.setLineDash([]) }
   if (s) handles(x, s, heightOf(s, P.assets), k, tol)
-  return {tol, toCm: (px, py) => [(px - ox) / k, (oy - py) / k]}
+  return {tol, k, k0, W, H: Hh, ox, oy, toCm: (px, py) => [(px - ox) / k, (oy - py) / k]}
 }

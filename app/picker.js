@@ -21,6 +21,7 @@ export function garmentPicker(box, list, pick, cols) {
     open = i; const n = cols || Math.max(1, getComputedStyle(box).gridTemplateColumns.split(' ').length)
     for (const t of tiles) if (t.v) { t.v.hidden = t.i !== i; t.b.setAttribute('aria-expanded', t.i === i); t.v.style.order = (Math.floor(t.i / n) * n + n - 1) * 2 + 1 }      // right under the row it belongs to
   }
+  new ResizeObserver(() => expand(open)).observe(box)      // wider panel, more tiles in a row
   box.addEventListener('keydown', e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const row = e.target.closest('.vars') || box, a = [...row.children].filter(b => b.tagName === 'BUTTON'); a[(a.indexOf(document.activeElement) + d + a.length) % a.length]?.focus() })
   return {show(k) {
     const changed = k !== cur; cur = k

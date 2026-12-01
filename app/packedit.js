@@ -3,6 +3,7 @@
  * api: {build(): {html, stale, order, hidden}, pack(): P.pack, commit(), info(k, v), layer(id, f, v), num(code, size, text): error|null, picture(): Promise<assetId|null>, undo(), redo(), can(): [undo?, redo?], done()}
  */
 import {icon, iconBtn} from './icons.js'
+import {splitter} from './split.js'
 const HINT = 'Click any text to change it. Enter saves, Esc cancels.'
 export function openPackEditor(api) {
   const d = document.createElement('dialog'); d.id = 'packdlg'
@@ -10,6 +11,7 @@ export function openPackEditor(api) {
   d.innerHTML = `<div class="bar"><h2 style="margin:0">Tech pack</h2><span id="pkhint"></span><span class="grow"></span><span id="pkstale" class="notice" hidden></span>${iconBtn('undo', 'Undo')}${iconBtn('redo', 'Redo')}<button id="pkreset" class="quiet">Reset all edits</button><button id="pkdone" class="primary">Done</button></div><nav aria-label="Pages"><h2>Pages</h2><ol id="pklist"></ol><button id="pkpage">${icon('plus')}Add page</button></nav><iframe sandbox="allow-same-origin" title="Tech pack pages"></iframe>`
   const [bu, br] = d.querySelectorAll('.bar .ib'); bu.id = 'pkundo'; br.id = 'pkredo'
   document.body.append(d); d.showModal()
+  { const nav = d.querySelector('nav'), h = splitter({key: 'pages', dir: 'x', label: 'Width of the page list', get: () => nav.getBoundingClientRect().width, set: v => v === null ? d.style.removeProperty('--pw') : d.style.setProperty('--pw', v + 'px'), min: 160, max: () => innerWidth * .5}); h.id = 'splitP'; d.append(h) }
   const $ = id => d.querySelector('#' + id), fr = d.querySelector('iframe'), uid = () => crypto.randomUUID().slice(0, 8); let built
   const K = () => api.pack(), keep = () => { hint(); return K() }, hint = (t, bad) => { $('pkhint').textContent = t || HINT; $('pkhint').className = bad ? 'bad' : '' }
   function render() {

@@ -18,6 +18,7 @@ import {FINISH, hasFx, paintFx, crack, clearFx} from './finish.js'
 import {WASHES, SURFACES, newWash, cleanWash, clearWash} from './cloth.js'
 import {batchDialog, rosterDialog, STORES} from './batch.js'
 import {homePage} from './home.js'
+import {splitter} from './split.js'
 import {garmentPicker, ORDER as GARMENTS} from './picker.js'
 
 const $ = id => document.getElementById(id), host = window.host, uid = () => crypto.randomUUID()
@@ -71,6 +72,15 @@ function dyed(Q) {
   const im = Object.create(images), px = Object.create(proxies), assets = Object.create(Q.assets)
   return {P: {...Q, assets, layers: Q.layers.map(l => { if (!dyedLayer(l) || !images[l.asset]) return l; const k = l.asset + '~' + l.id; assets[k] = Q.assets[l.asset]; Object.defineProperty(im, k, {get: () => dye(l, images[l.asset], true)}); Object.defineProperty(px, k, {get: () => dye(l, proxies[l.asset])}); return {...l, asset: k} })}, images: im, proxies: px}
 }
+let fv = {id: '', z: 1, x: 0, y: 0}      // how the flat panel is zoomed and slid
+/** zooms the flat panel; the point px, py on the canvas stays where it is */
+function zoomFlat(to, px, py) {
+  if (!flatMap || $('tab-art').hidden) return; const z = clamp(to, 1, 40), W = flatMap.W, H = flatMap.H; px ??= W / 2; py ??= H / 2; const r = z / fv.z
+  fv.x = z === 1 ? 0 : (px - W / 2) - ((px - W / 2) - fv.x) * r; fv.y = z === 1 ? 0 : (py - H / 2) - ((py - H / 2) - fv.y) * r; fv.z = z; slideFlat(0, 0)
+}
+/** slides the flat panel, never so far that it leaves the view */
+function slideFlat(dx, dy) { const p = meta?.panels[panel]; if (!p || !flatMap) return; const X = Math.max(0, (p.w * flatMap.k0 * fv.z + flatMap.W) / 2 - 60), Y = Math.max(0, (p.h * flatMap.k0 * fv.z + flatMap.H) / 2 - 60); fv.x = clamp(fv.x + dx, -X, X); fv.y = clamp(fv.y + dy, -Y, Y); redraw() }
+function zoomToSel() { const l = layer(), p = l && meta.panels[l.panel]; if (!p?.printable || !flatMap) return; panel = l.panel; const b = bounds(l, heightOf(l, P.assets)), cx = (b[0] + b[2]) / 2 - (p.box[0] + p.box[2]) / 2, cy = (b[1] + b[3]) / 2 - (p.box[1] + p.box[3]) / 2, k0 = Math.min((flatMap.W - 52) / p.w, (flatMap.H - 52) / p.h), z = clamp(Math.min(flatMap.W * .72 / (b[2] - b[0]), flatMap.H * .72 / (b[3] - b[1])) / k0, 1, 40); fv = {id: meta.name + '/' + panel, z, x: -cx * k0 * z, y: cy * k0 * z}; ui(); redraw() }
 let fxBuf = {}
 /** the shine and height of the prints; size = how fine */
 function finishes(D, size) {
@@ -85,7 +95,7 @@ function paint(live) {
   paintAtlas(cv, D.P, meta, im, {sel, also, grid, tol: tol3d()})
   view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(P.colors), live ? null : lining); finishes(D, 2048)
   if (!live && layer()?.stitch) propValues()      // the stitch numbers are known once it is sewn
-  if (!$('tab-art').hidden) flatMap = paintPanel($('flat'), D.P, meta, D.proxies, panel, sel, also, layer() && !layer().repeat && limitOf(layer(), P))
+  if (!$('tab-art').hidden) { const id = meta.name + '/' + panel; if (fv.id !== id) fv = {id, z: 1, x: 0, y: 0}; flatMap = paintPanel($('flat'), D.P, meta, fv.z > 1.6 && !live ? D.images : D.proxies, panel, sel, also, layer() && !layer().repeat && limitOf(layer(), P), fv); $('zfit').textContent = Math.round(fv.z * 100) + '%'; $('zsel').disabled = layer()?.panel !== panel }
 }
 new ResizeObserver(() => redraw()).observe($('flat'))
 
@@ -299,7 +309,16 @@ let downAt
 gestures(view.dom, spot3d, tol3d, (s, e) => { downAt = [e.clientX, e.clientY, s] })
 for (const d of [view.dom, $('flat')]) d.addEventListener('dblclick', () => editText())
 view.dom.addEventListener('pointerup', e => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) { if (downAt[2]) panel = downAt[2].panel; one(null); ui(); redraw() } downAt = null })   // click on bare fabric: deselect, show that panel
-gestures($('flat'), spotFlat, () => flatMap?.tol || 1, () => { one(null); ui(); redraw() })
+let slide = null
+gestures($('flat'), spotFlat, () => flatMap?.tol || 1, (s, e) => { one(null); ui(); redraw(); if (fv.z > 1) slide = {x: e.clientX, y: e.clientY, id: e.pointerId} })
+{ const c = $('flat'), at = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] }
+  c.addEventListener('wheel', e => { e.preventDefault(); if (e.shiftKey && !e.ctrlKey) return slideFlat(-(e.deltaX || e.deltaY), 0); zoomFlat(fv.z * Math.exp(-clamp(e.deltaY, -240, 240) * (e.ctrlKey ? .006 : .0018)), ...at(e)) }, {passive: false})
+  c.addEventListener('pointerdown', e => { if (e.button === 1 || e.button === 2) { if (e.button === 1) e.preventDefault(); slide = {x: e.clientX, y: e.clientY, id: e.pointerId} } if (slide) c.setPointerCapture(slide.id) })
+  c.addEventListener('pointermove', e => { if (!slide) return; slideFlat(e.clientX - slide.x, e.clientY - slide.y); slide.x = e.clientX; slide.y = e.clientY; c.style.cursor = 'grabbing' })
+  for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => { if (slide) { slide = null; c.style.cursor = '' } })
+  c.addEventListener('dblclick', e => { const s = spotFlat(e); if (s && !hit(P.layers, P.assets, s.panel, s.pt, sel, flatMap.tol)) zoomFlat(1) })
+  $('zin').onclick = () => zoomFlat(fv.z * 1.5); $('zout').onclick = () => zoomFlat(fv.z / 1.5); $('zfit').onclick = () => zoomFlat(1); $('zsel').onclick = zoomToSel
+}
 for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) $('stage').classList.add('drop') })
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('stage').classList.remove('drop') })
 const blocked = () => !!document.querySelector('dialog[open],:popover-open')
@@ -471,6 +490,7 @@ function packUi() {
    <div id="livef" aria-hidden="true"></div><p id="unfit" class="notice" role="status" hidden></p>
    <table><thead><tr><th></th><th></th><th>${G.oneSize ? 'Size' : esc(S.base)}</th>${G.oneSize ? '' : '<th>Per size</th>'}<th>± Tol.</th></tr></thead><tbody>${rows.map(r => `<tr title="${esc(r.how)}"><td>${r.letter}</td><td${r.edited ? ' class="ed"' : ''}>${esc(r.label)}</td><td><input class="num" data-step="${S.unit === 'in' ? .125 : .5}" data-min="0" data-r="${r.code}" data-q="v" value="${conv(r.base)}" aria-label="${esc(r.label)}"></td>${G.oneSize ? '' : `<td><input class="num" data-step="${S.unit === 'in' ? .125 : .5}" data-min="0" data-r="${r.code}" data-q="g" value="${conv(r.grade)}" aria-label="${esc(r.label)} step per size"></td>`}<td><input class="num" data-step="${S.unit === 'in' ? .125 : .1}" data-min="0" data-r="${r.code}" data-q="t" value="${conv(r.tol)}" aria-label="${esc(r.label)} tolerance"></td></tr>`).join('')}</tbody></table>
    <div class="row"><button id="resetSpec"${Object.keys(S.rows).length ? '' : ' disabled'}>Reset measurements</button></div></fieldset>`
+  liveEdge()
   $('editPack').onclick = () => tell(editPack(), 'Could not open the tech pack')
   for (const n of box.querySelectorAll('[data-i]')) { n.oninput = () => { I[n.dataset.i] = n.value; typing(); docUi() }; n.onchange = () => commit(true) }
   for (const n of box.querySelectorAll('[data-s]')) n.onchange = () => { if (n.dataset.s === 'base') for (const r of rows) if (S.rows[r.code]?.v !== undefined) S.rows[r.code].v = r.v + r.grade * (SIZES.indexOf(n.value) - SIZES.indexOf(S.base)); if (n.dataset.s === 'unit' && n.value !== S.unit) convertOwnRows(n.value); S[n.dataset.s] = n.value; commit() }
@@ -664,11 +684,23 @@ const CMDS = [
   {menu: 'View', id: 'lights', label: 'Lighting…', run: () => $('lightbox').showPopover()}, {menu: 'View', id: 'hist', label: 'History', run: () => { document.body.classList.remove('bare'); $('histsec').hidden = false; $('histbox').open = !$('histbox').open }, on: () => $('histbox').open},
   {menu: 'View', id: 'frame', label: 'Frame this panel', key: 'F', run: () => view.look(LOOK[panel] ?? 0)},
   {menu: 'View', id: 'grid', label: '5 cm grid', key: 'G', run: () => { grid = $('grid').checked = !grid; redraw() }, on: () => grid, sep: 1}, {menu: 'View', id: 'backdrop', label: 'Export background', key: 'B', run: () => backdrop(!showBg), on: () => showBg}, {menu: 'View', id: 'panels', label: 'Side panels', key: '\\', run: () => document.body.classList.toggle('bare'), on: () => !document.body.classList.contains('bare')},
+  {menu: 'View', id: 'zin', label: 'Zoom in on the flat panel', key: 'Ctrl+=', run: () => zoomFlat(fv.z * 1.5), sep: 1}, {menu: 'View', id: 'zout', label: 'Zoom out', key: 'Ctrl+-', run: () => zoomFlat(fv.z / 1.5)}, {menu: 'View', id: 'zfit', label: 'Whole flat panel', key: 'Ctrl+0', run: () => zoomFlat(1)}, {menu: 'View', id: 'zsel', label: 'Zoom to the selected image', key: 'Z', run: () => { if ($('tab-art').hidden) showTab('art'); requestAnimationFrame(zoomToSel) }, off: none},
+  {menu: 'View', id: 'sizes', label: 'Reset panel sizes', run: () => { for (const h of document.querySelectorAll('.split')) h.ondblclick(new Event('dblclick')); cssv('--lh')(null); try { localStorage.removeItem('sizes') } catch { /* private */ } }},
   {menu: 'View', id: 'tart', label: 'Artwork', key: 'F5', run: () => showTab('art'), sep: 1}, {menu: 'View', id: 'tcol', label: 'Colour', key: 'F6', run: () => showTab('col')}, {menu: 'View', id: 'tpack', label: 'Tech pack', key: 'F7', run: () => showTab('pack')},
   {menu: 'Colour', id: 'drop', label: 'Pick from the screen', key: 'I', run: () => { if ($('tab-col').hidden) showTab('col'); cp.dropper() }}, {menu: 'Colour', id: 'addway', label: 'Add colourway', key: 'Ctrl+Shift+N', run: addWay, sep: 1}, {menu: 'Colour', id: 'nextway', label: 'Next colourway', key: 'N', run: () => useWay(P.ways[(P.ways.findIndex(w => w.id === P.way) + 1) % P.ways.length].id), off: () => P.ways.length < 2}, {menu: 'Colour', id: 'same', label: 'Make every part the body colour', run: () => { Object.assign(P.colors, {rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}}); commit() }},
   {menu: 'Help', id: 'find', label: 'Find a command', key: ['Ctrl+K', 'F3'], run: () => cmd.find(), typing: true}, {menu: 'Help', id: 'help', label: 'Mouse and keyboard', key: 'F1', run: () => $('helpbox').showPopover(), typing: true},
 ]
 const cmd = commands(CMDS, $('menubar')), run = id => CMDS.find(c => c.id === id).run()
+const cssv = k => v => v === null ? document.documentElement.style.removeProperty(k) : document.documentElement.style.setProperty(k, v + 'px'), wide = id => () => $(id).getBoundingClientRect().width, tall = e => () => (typeof e === 'string' ? $(e) : e).getBoundingClientRect().height
+{ // every panel edge can be dragged
+  const app = $('app'), hl = splitter({key: 'left', dir: 'x', label: 'Width of the left panel', get: wide('left'), set: cssv('--lw'), min: 190, max: () => Math.min(620, innerWidth - $('right').offsetWidth - 320)}), hr = splitter({key: 'right', dir: 'x', label: 'Width of the right panel', get: wide('right'), set: cssv('--rw'), sign: -1, min: 290, max: () => innerWidth - $('left').offsetWidth - 320}); hl.id = 'splitL'; hr.id = 'splitR'; app.append(hl, hr)
+  for (const [id, key, label] of [['garsec1', 'garment', 'Height of Garment'], ['waysec', 'ways', 'Height of Colourways']]) { const s = $(id); s.after(splitter({key, dir: 'y', label, get: tall(s), set: v => { s.style.height = v === null ? '' : v + 'px'; s.classList.toggle('sized', v !== null) }, min: 64, max: () => $('left').clientHeight - 120})) }
+  const hs = $('histsec'), hh = splitter({key: 'history', dir: 'y', label: 'Height of History', get: tall('history'), set: cssv('--hh'), sign: -1, min: 48, max: () => $('left').clientHeight - 200}); hs.prepend(hh)
+  $('flatbox').after(splitter({key: 'flat', dir: 'y', label: 'Height of the flat panel', get: tall('flatbox'), set: v => { $('flatbox').style.flex = v === null ? '' : `0 0 ${v}px` }, min: 120, max: () => $('right').clientHeight - 120}))
+  const wh = $('wheel'); wh.after(splitter({key: 'wheel', dir: 'y', label: 'Size of the colour wheel', get: tall(wh), set: cssv('--wh'), min: 110, max: () => Math.min($('right').clientWidth - 40, 640)}))
+}
+/** the drawing above the measurements is made again whenever the tab changes */
+const liveEdge = () => { const s = $('livef'); s.after(splitter({key: 'live', dir: 'y', label: 'Height of the drawing', get: tall(s), set: v => cssv('--lh')(v === null ? null : v - 6), min: 110, max: () => $('right').clientHeight - 160})) }
 numberFields(); addEventListener('pointerover', e => { if (e.target !== view.dom && e.target !== $('flat')) hint(e.target.closest?.('[data-hint]')?.dataset.hint) })
 addEventListener('keydown', e => {
   if (blocked()) return
@@ -681,7 +713,7 @@ window.ready = (async () => {
   await loadFast(fetch('fast.wasm').then(r => r.arrayBuffer())); await Promise.race([Promise.all(Object.keys(FONTS).map(font => loadFont({...blankText(), font}))), new Promise(r => setTimeout(r, 3000))])
   garments = await host.garments(); const at = g => (GARMENTS.indexOf(garment(g).of || g) + 99) % 99 + (garment(g).of ? .5 : 0); garments.sort((a, b) => at(a) - at(b))
   for (const b of $('neck').children) b.onclick = () => { const q = garment(P.garment), g = b.dataset.n === 'v' ? q.v : q.of || P.garment; if (g !== (wanted || P.garment)) tell(setGarment(g, false, true), 'Could not load that garment') }
-  picker = garmentPicker($('garments'), garments.filter(g => !garment(g).of).map(g => [g, garment(g).label.replace('Lanyard, ', '').replace(/^./, c => c.toUpperCase())]), g => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'), 4)
+  picker = garmentPicker($('garments'), garments.filter(g => !garment(g).of).map(g => [g, garment(g).label.replace('Lanyard, ', '').replace(/^./, c => c.toUpperCase())]), g => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'))
   let d = null, was = null, bad = false; if (!location.search.includes('cli')) try { was = await host.restore(); if (was) d = parse(was.text) } catch (e) { console.error(e); bad = true; await host.setAside() }
   await adopt(blank()); savedSnap = last
   if (d) try { await adopt(d); filePath = was.path; if (was.saved) savedSnap = last; await host.dirty(!pristine()) } catch (e) { console.error(e); bad = true; await host.setAside(); await adopt(blank()) }
