@@ -73,7 +73,7 @@ def pack(panels,gap=2.0):
 
 def run(name):
     g=garments.GARMENTS[name]; t0=time.time()
-    cloth.DROP=g.get("drop",.35)
+    cloth.DROP=g.get("drop",.35); cloth.TAPER=g.get("taper",0.)
     panels,seams,info=g["fn"](); print(name,{k:round(v,1) for k,v in info.items()})
     m=pattern.build(panels,seams,g["h"]); n=len(m["X"])
     rib=np.zeros(n,bool)

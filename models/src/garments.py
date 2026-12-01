@@ -149,7 +149,7 @@ GARMENTS={
  "hoodie":dict(fn=lambda:top(cw=59,hw=55,ww=27.3,L=59.5,sw=53,slope=5.9,ah=28,ch=8.5,SL=52,cuffw=12.2,nw=21.5,ndf=10,hood_h=32,cuff_h=6.5,cuff_w=8.8,band_h=6.5), form=21.2, h=.85, gsm=330, bend=190, rib_bend=420, arm=31, t=.24, crease=.016, head=1.,
         stitches=RIB_ST+fb("neckR",.3,2)+fb("neckL",.3,2)+[("hood_l","face",2.4,2),("hood_r","face",2.4,2),("hood_l","crown",.35,1),("hood_r","crown",.35,1)]+ARM_ST+[("pocket","top",.4,2),("pocket","sideL",.4,1),("pocket","sideR",.4,1),("pocket","openL",1.6,2),("pocket","openR",1.6,2)],
         hems=[("hood_l","face",2.7),("hood_r","face",2.7)], patches=[(pouch,"front",(0.,-59.3))], strings=True, fabric="fleece", seed=12),
- "tank":dict(fn=lambda:top(cw=49.5,hw=50,ww=23.9,L=62,sw=34,slope=3.6,ah=24.5,nw=23,ndf=15.5,ndb=7,scoopf=4.2,scoopb=3.0,sleeves=False,bind_h=1.1,collar_h=1.1,collar_ratio=.93), form=20.8, h=.72, gsm=180, bend=28, rib_bend=160, arm=31, t=.11, stitches=fb("hem",2.1,2), hems=fb("hem",2.4), seed=5),
+ "tank":dict(fn=lambda:top(cw=49.5,hw=50,ww=23.9,L=62,sw=34,slope=3.6,ah=24.5,nw=23,ndf=15.5,ndb=7,scoopf=4.2,scoopb=3.0,sleeves=False,bind_h=1.1,collar_h=1.1,collar_ratio=.93), form=20.8, taper=1., h=.72, gsm=180, bend=28, rib_bend=160, arm=31, t=.11, stitches=fb("hem",2.1,2), hems=fb("hem",2.4), seed=5),
 
  # Outerwear, closed. The front is one piece of pattern; zip, snaps or buttons are laid on its centre line.
  "windbreaker":dict(fn=lambda:top(cw=61,hw=57,ww=29.6,L=60,sw=53,slope=5.8,ah=28.5,ch=8.5,SL=56,cuffw=13.2,nw=20,ndf=8.5,ndb=2.2,collar_h=6.5,collar_ratio=.97,collar_mat="fabric",cuff_h=3.5,cuff_w=10.2,cuff_mat="fabric",band_h=3.5,band_ratio=.9,band_mat="fabric"),

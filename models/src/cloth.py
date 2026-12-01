@@ -11,11 +11,17 @@ DEV = "cuda:0" if wp.is_cuda_available() else "cpu"
 TORSO = np.array([
  [-110,14.8,8.9,0.6],[-85,17.4,9.6,0.7],[-72,18.4,10.0,0.2],[-62,18.1,9.8,0.0],[-52,17.0,9.2,-0.2],[-43,16.5,8.8,-0.3],[-35,17.4,9.2,-0.2],
  [-27,19.6,10.2,0.0],[-20,21.4,11.0,0.1],[-15,20.5,10.7,0.4],[-11,18.3,9.8,0.8],[-7,15.5,8.4,1.1],[-4,11.8,7.2,1.1],[-1.5,8.1,6.6,0.8],[2,6.5,6.1,0.2],[8,6.0,5.9,-0.8],[14,5.6,5.6,-1.2]])
+# Loose garments hang past the waist, so under them the sides run nearly straight; the stomach stays flat. z: half width, half depth.
+STRAIGHT = {-110:(16.0,9.0),-85:(19.0,9.5),-72:(20.0,9.8),-62:(20.0,9.6),-52:(19.5,9.2),-43:(19.2,9.0),-35:(19.5,9.3),-27:(20.3,10.2)}
+TAPER = 0.      # 1 = fitted garment that shows the waist, 0 = loose
 ZT = np.arange(-110, 14.01, 1.0)
 DROP = .35      # how much of the form's size reaches the waist: 0 = lean, 1 = straight and boxy
 def make_tab(form):
     """form = chest half width of the body in cm (21 = size M/L); scales the torso below the shoulders"""
-    t = TORSO.copy(); k = form/20.8; w = np.clip((-t[:,0]-8)/10, 0, 1)*(1-(1-DROP)*np.clip((-t[:,0]-26)/14, 0, 1)); t[:,1] *= 1+(k-1)*w; t[:,2] *= 1+(k-1)*w*.5      # a bigger form widens the chest, not the waist
+    t = TORSO.copy(); k = form/20.8
+    for r in t:
+        if r[0] in STRAIGHT: r[1:3] = TAPER*r[1:3]+(1-TAPER)*np.array(STRAIGHT[r[0]])
+    w = np.clip((-t[:,0]-8)/10, 0, 1)*(1-(1-DROP)*np.clip((-t[:,0]-26)/14, 0, 1)); t[:,1] *= 1+(k-1)*w; t[:,2] *= 1+(k-1)*w*.5      # a bigger form widens the chest, not the waist
     return np.stack([PchipInterpolator(t[:,0], t[:,i])(ZT) for i in (1,2,3)], 1).astype(np.float32)
 
 @wp.func
