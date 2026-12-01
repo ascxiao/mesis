@@ -1,10 +1,11 @@
 // Draws the sewing-pattern atlas (the garment's texture) and the flat panel editor.
 import {edges, partColors, HEM_CM} from './specs.js'
+import {drawWash} from './cloth.js'
 import {heightOf, corners, rotHandle, rad, fromLocal, tiles, layersOn} from './core.js'
 
 export function drawLayer(x, l, img, h, k, box) {      // origin already at the panel's (0,0), y down, k px per cm; box = the panel, for repeats
   x.save(); x.translate(l.x * k, -l.y * k); x.rotate(rad(l.rot)); x.globalAlpha = l.opacity
-  if (l.stitch) { const s = l.stitch === 'puff' ? 2 : 1; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = .09 * k * s; x.shadowOffsetY = .035 * k * s }      // thread stands above the cloth
+  if (l.stitch || l.finish === 'puffink' || l.finish === 'hd') { const s = l.stitch === 'puff' || l.finish === 'puffink' ? 2 : 1; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = .09 * k * s; x.shadowOffsetY = .035 * k * s }      // thread stands above the cloth
   for (const [a, b] of l.repeat && box ? tiles(l, h, box) : [[0, 0]]) { x.save(); x.translate(a * k, -b * k); if (l.flip) x.scale(-1, 1); x.drawImage(img, -l.w * k / 2, -h * k / 2, l.w * k, h * k); x.restore() }
   x.restore()
 }
@@ -25,17 +26,18 @@ function outline(x, l, h, k, px = 1) { x.beginPath(); corners(l, h).forEach(([a,
 export function paintAtlas(cv, P, meta, images, o = {}) {
   const N = cv.width, x = cv.getContext('2d'), k = N / meta.atlas_cm, ov = P.colors.panels || {}
   x.imageSmoothingQuality = 'high'; x.globalAlpha = 1; x.fillStyle = P.colors.base; x.fillRect(0, 0, N, N)
-  const pc = partColors(P.garment, P.colors), E = edges(P.garment)
+  const pc = partColors(P.garment, P.colors), E = edges(P.garment), w = P.colors.wash
   for (const [n, p] of Object.entries(meta.panels)) {
-    if (p.material === 'rib') { const [a, b, c, d] = p.bbox_cm; x.fillStyle = /^(cuff|binding)/.test(n) ? pc.cuff : n === 'waistband' ? pc.hem : pc.rib; x.fillRect((a - .9) * k, N - (d + .9) * k, (c - a + 1.8) * k, (d - b + 1.8) * k); continue }
+    if (p.material === 'rib') { const [a, b, c, d] = p.bbox_cm, col = /^(cuff|binding)/.test(n) ? pc.cuff : n === 'waistband' ? pc.hem : pc.rib; x.fillStyle = col; x.fillRect((a - .9) * k, N - (d + .9) * k, (c - a + 1.8) * k, (d - b + 1.8) * k); if (w) { x.save(); x.beginPath(); x.rect((a - .9) * k, N - (d + .9) * k, (c - a + 1.8) * k, (d - b + 1.8) * k); x.clip(); x.translate(p.offset_cm[0] * k, N - p.offset_cm[1] * k); drawWash(x, meta, n, w, col, k); x.restore() } continue }
     if (p.material !== 'fabric') continue
     const fold = foldOf(n, P, E, p)
     const ls = layersOn(P.layers, n, meta).filter(l => images[l.asset]), sel = o.sel && P.layers.find(l => l.id === o.sel && l.panel === n && l.visible && images[l.asset])
-    if (!ov[n] && !ls.length && !o.grid && !fold) continue
+    if (!ov[n] && !ls.length && !o.grid && !fold && !w) continue
     const [a, b, c, d] = p.bbox_cm, m = .9      // bleed past the seam; panels sit 2 cm apart
     x.save(); x.beginPath(); x.rect((a - m) * k, N - (d + m) * k, (c - a + 2 * m) * k, (d - b + 2 * m) * k); x.clip()
     if (ov[n]) { x.fillStyle = ov[n]; x.fillRect(0, 0, N, N) }
     x.translate(p.offset_cm[0] * k, N - p.offset_cm[1] * k)
+    if (w) drawWash(x, meta, n, w, ov[n] || P.colors.base, k)
     fold?.(x, k)
     for (const l of ls) drawLayer(x, l, images[l.asset], heightOf(l, P.assets), k, p.box)
     if (o.grid) { x.strokeStyle = 'rgba(128,128,128,.6)'; x.lineWidth = Math.max(1, k * .05); x.beginPath(); for (let i = Math.ceil(p.box[0] / 5) * 5; i <= p.box[2]; i += 5) { x.moveTo(i * k, -p.box[3] * k); x.lineTo(i * k, -p.box[1] * k) } for (let j = Math.ceil(p.box[1] / 5) * 5; j <= p.box[3]; j += 5) { x.moveTo(p.box[0] * k, -j * k); x.lineTo(p.box[2] * k, -j * k) } x.stroke() }
@@ -51,6 +53,7 @@ export function paintPanel(cv, P, meta, images, n, sel, also, limit) {
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh); x.imageSmoothingQuality = 'high'; x.translate(ox, oy)
   const out = new Path2D(); p.out.forEach(([a, b], i) => out[i ? 'lineTo' : 'moveTo'](a * k, -b * k)); out.closePath()
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 10; x.shadowOffsetY = 2; x.fillStyle = P.colors.panels?.[n] || P.colors.base; x.fill(out); x.restore()
+  if (P.colors.wash) { x.save(); x.clip(out); drawWash(x, meta, n, P.colors.wash, P.colors.panels?.[n] || P.colors.base, k); x.restore() }
   const fold = foldOf(n, P, edges(P.garment), p); if (fold) { x.save(); x.clip(out); fold(x, k); x.restore() }
   const ls = layersOn(P.layers, n, meta).filter(l => images[l.asset])
   x.save(); x.globalAlpha = .18; for (const l of ls) if (!l.repeat) drawLayer(x, {...l, opacity: l.opacity * .22}, images[l.asset], heightOf(l, P.assets), k); x.restore()   // faint outside the cut line

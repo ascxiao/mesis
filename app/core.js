@@ -90,10 +90,10 @@ export function reframe(l, [x0, y0, x1, y1], W, H, back) {
 /** pulls a layer inside its panel; a panel this garment lacks (tank sleeves) is left alone, so the layer just hides */
 export function fitLayer(l, meta, assets) {
   if (!meta.panels[l.panel]?.printable) return
-  const p = meta.panels[l.panel], k = Math.min(1, p.w * .9 / l.w, p.h * .9 / heightOf(l, assets))
+  const p = meta.panels[l.panel], cap = meta.name === 'cap' && l.panel === 'front', k = Math.min(1, (cap ? 11 : p.w * .9) / l.w, (cap ? 5.5 : p.h * .9) / heightOf(l, assets))      // a cap front is curved: only its middle takes artwork
   if (k < 1) l.w *= k
   const m = .15; l.x = clamp(l.x, p.box[0] + p.w * m, p.box[2] - p.w * m); l.y = clamp(l.y, p.box[1] + p.h * m, p.box[3] - p.h * m)
-  if (k < 1) { l.x = 0; l.y = (p.box[1] + (l.panel === 'front' || l.panel === 'back' ? p.neckY : p.box[3])) / 2 }
+  if (cap && k < 1) { l.x = centreX(p); l.y = p.box[1] + 5.6 } else if (k < 1) { l.x = 0; l.y = (p.box[1] + (l.panel === 'front' || l.panel === 'back' ? p.neckY : p.box[3])) / 2 }
 }
 /** common print positions; y = top edge below the neck seam */
 export function presets(panel, p, name) {

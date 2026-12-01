@@ -1,6 +1,8 @@
 //! Heavy pixel work, compiled to WebAssembly (build.sh -> app/fast.wasm). No dependencies; app/fast.js copies arrays in and out.
 //! All pictures are straight-alpha RGBA, row by row.
 
+mod wash;
+
 #[no_mangle]
 pub extern "C" fn alloc(n: usize) -> *mut u8 {
     let mut v = vec![0u8; n].into_boxed_slice();

@@ -41,7 +41,7 @@ app.whenReady().then(() => {
     }
     closing = true; Promise.race([win.webContents.executeJavaScript('window.flush?.()'), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).finally(() => win.destroy())      // the last edits reach the automatic copy
   })
-  win.loadURL('app://local/app/index.html' + (cli >= 0 ? '?cli' + (process.argv.includes('--video') ? '&video' : '') : ''))
+  win.loadURL('app://local/app/index.html' + (cli >= 0 ? '?cli' + (process.argv.includes('--video') ? '&video' : '') : process.env.MOCKUP_USERDATA && !process.env.MOCKUP_HOME ? '?nohome' : ''))
   if (cli >= 0) {
     win.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message) })
     win.webContents.once('did-finish-load', async () => {
@@ -63,6 +63,12 @@ H('save', async (text, name, as) => {
   if (as || !savePath) { const r = await dialog.showSaveDialog(win, {defaultPath: path.join(app.getPath('documents'), name + '.mockup'), filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (r.canceled) return null; savePath = r.filePath }
   writeSafe(savePath, text); known.add(savePath); note(); return savePath
 })
+const listFile = () => path.join(app.getPath('userData'), 'recent.json')      // designs opened or saved, for the home page
+const readList = () => { try { const a = JSON.parse(fs.readFileSync(listFile(), 'utf8')); return Array.isArray(a) ? a.filter(r => typeof r?.path === 'string' && r.path.endsWith('.mockup')) : [] } catch { return [] } }
+H('recents', () => readList().map(r => { let at = r.at, there = true; try { at = fs.statSync(r.path).mtimeMs } catch { there = false } return {...r, at, there} }))
+H('recent', (thumb, label) => { if (!savePath) return; const ok = /^data:image\/(webp|png);base64,[\w+/=]+$/.test(thumb) && thumb.length < 4e5; writeSafe(listFile(), JSON.stringify([{path: savePath, label: String(label).slice(0, 60), thumb: ok ? thumb : '', at: Date.now()}, ...readList().filter(r => r.path.toLowerCase() !== savePath.toLowerCase())].slice(0, 40))) })
+H('forget', p => writeSafe(listFile(), JSON.stringify(readList().filter(r => r.path !== p))))
+H('openRecent', p => { if (!readList().some(r => r.path === p)) throw Error('refused'); if (!fs.existsSync(p)) throw Error('That file was moved or deleted'); known.add(p); return {path: p, text: fs.readFileSync(p, 'utf8')} })
 H('opened', p => { savePath = known.has(p) ? p : null; note() })
 H('dirty', d => { if (dirty !== !!d) { dirty = !!d; note() } })
 H('setAside', () => { if (fs.existsSync(auto())) fs.renameSync(auto(), path.join(app.getPath('userData'), `autosave.bad ${Date.now()}.mockup`)) })

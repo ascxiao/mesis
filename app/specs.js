@@ -112,7 +112,7 @@ export function bom(name, info, unit) {
 }
 
 /** decoration methods and the largest size most shops do, cm [wide, high]; null = no limit. Typical figures (14 x 16 in and 12 x 18 in presses), the person can change them. */
-export const METHODS = {'Screen print, plastisol': [35, 45], 'Screen print, water-based': [35, 45], 'Puff print': [32, 42], DTG: [35, 40], 'DTF transfer': [33, 45], 'Heat transfer vinyl': [32, 45], Sublimation: null, 'All-over sublimation': null, Embroidery: [30, 30], '3D puff embroidery': [25, 15], 'Woven patch': [12, 12], 'Chenille patch': [28, 28], Applique: [30, 30]}
+export const METHODS = {'Screen print, plastisol': [35, 45], 'Screen print, water-based': [35, 45], 'Puff print': [32, 42], DTG: [35, 40], 'DTF transfer': [33, 45], 'Heat transfer vinyl': [32, 45], 'High-density print': [32, 42], Foil: [30, 40], 'Holographic foil': [30, 40], Reflective: [30, 40], Glitter: [30, 40], Flock: [30, 40], Sublimation: null, 'All-over sublimation': null, Embroidery: [30, 30], '3D puff embroidery': [25, 15], 'Woven patch': [12, 12], 'Chenille patch': [28, 28], Applique: [30, 30]}
 const CAP = {front: [12.5, 5.5], brim: null}
 export function limitOf(l, P) {
   const t = (l.method || '').trim().toLowerCase(); if (!t) return null

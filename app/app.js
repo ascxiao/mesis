@@ -13,10 +13,15 @@ import {loadFast, inks as recolour, stitch} from './fast.js'
 import {encode} from './mp4.js'
 import {numberFields} from './num.js'
 import {commands} from './menu.js'
+import {FONTS, SHAPES, ALIGN, blankText, cleanText, textInks, loadFont, drawText, fillIn, hasFields, readRoster} from './text.js'
+import {FINISH, hasFx, paintFx, crack, clearFx} from './finish.js'
+import {WASHES, SURFACES, newWash, cleanWash, clearWash} from './cloth.js'
+import {batchDialog, rosterDialog, STORES} from './batch.js'
+import {homePage} from './home.js'
 
 const $ = id => document.getElementById(id), host = window.host, uid = () => crypto.randomUUID()
 const savedLimits = () => { try { return cleanLimits(JSON.parse(localStorage.limits || '{}')) } catch { return {} } }, cleanLimits = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => k in METHODS && (v === null || (Array.isArray(v) && v.length === 2 && v.every(n => n > 0 && n < 500)))))
-const blank = () => ({v: 1, garment: 'tee', lastBody: 'tee', colors: {base: '#e8e6e1', rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}}, bg: '#e4e3df', light: {p: 'studio', b: 1, a: 0}, limits: savedLimits(), layers: [], assets: {}, way: 'w1', ways: [{id: 'w1', name: 'Colourway 1', colors: {}, tints: {}, colorName: '', pantone: ''}],      // ways = saved sets of colours; the one in use is copied here on every change
+const blank = () => ({v: 1, garment: 'tee', lastBody: 'tee', colors: {base: '#e8e6e1', rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}, wash: null}, surface: 'auto', roster: '', bg: '#e4e3df', light: {p: 'studio', b: 1, a: 0}, limits: savedLimits(), layers: [], assets: {}, way: 'w1', ways: [{id: 'w1', name: 'Colourway 1', colors: {}, tints: {}, colorName: '', pantone: ''}],      // ways = saved sets of colours; the one in use is copied here on every change
   spec: {unit: 'cm', basis: 'retail', base: 'M', sizes: ['S', 'M', 'L', 'XL', '2XL'], rows: {}},
   info: {style: '', number: '', brand: '', season: '', designer: '', supplier: '', ...FABRICS.tee, colorName: '', pantone: '', label: '', care: '', packaging: '', notes: ''}, pack: blankPack()})
 let P = blank(), meta, images = {}, proxies = {}, sel = null, panel = 'front', grid = false, flatMap, undoStack = [], redoStack = [], last = '', garments = [], filePath = null, savedSnap = ''
@@ -40,9 +45,9 @@ function redraw(o = {}) { Object.assign(want, {live: !!o.live}); raf ||= request
 const tol3d = () => Math.max(.3, Math.min(meta.panels[panel]?.w || 50, 60) * .016)
 const colsOf = c => partColors(P.garment, c)
 const dyes = new Map()      // recoloured copies of artwork, one small and one full size per layer
-const recolours = l => l.tint || Object.keys(l.inks || {}).length, dyedLayer = l => recolours(l) || l.stitch
+const recolours = l => l.tint || Object.keys(l.inks || {}).length, worn = l => l.finish === 'crack' && !l.stitch, dyedLayer = l => recolours(l) || l.stitch || worn(l)
 const canvasOf = (img, w, h) => { const c = new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), x = c.getContext('2d', {willReadFrequently: true}); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c }
-const rgbs = cs => cs.map(c => toRgb(c.hex)), inkCache = new WeakMap(), inksOf = l => { const i = proxies[l.asset]; if (!i) return []; if (!inkCache.has(i)) inkCache.set(i, colorsOf(i, 8).colors); return inkCache.get(i) }      // the colours found in a picture
+const rgbs = cs => cs.map(c => toRgb(c.hex)), inkCache = new WeakMap(), inksOf = l => { if (l.text) return textInks(l.text); const i = proxies[l.asset]; if (!i) return []; if (!inkCache.has(i)) inkCache.set(i, colorsOf(i, 8).colors); return inkCache.get(i) }      // the colours found in a picture
 /** artwork after recolouring, before any stitching */
 function tinted(l, img, full) {
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, up = full && /svg/.test(P.assets[l.asset].mime) ? Math.max(1, 3000 / Math.max(w, h)) : Math.min(1, 6000 / Math.max(w, h)), c = canvasOf(img, w * up, h * up), x = c.getContext('2d')
@@ -56,8 +61,8 @@ function sewn(l, c, full) {      // thread needs real size: pixels per cm on the
   const r = stitch(D.data, s.width, s.height, rgbs(pal.colors), s.width / l.w, l.stitch === 'puff', l.angle ?? 35, !full); x.putImageData(new ImageData(r.data, s.width, s.height), 0, 0); s.sew = {stitches: r.stitches, thin: r.thin, area: r.area, flat: pal.flat, colors: pal.colors}; return s
 }
 function dye(l, img, full) {
-  const k = l.id + (full ? '/full' : ''), key = JSON.stringify([l.tint, l.tint ? 0 : l.inks, l.stitch, l.stitch && l.angle, l.stitch && full && Math.round(l.w * 10)]), had = dyes.get(k); if (had?.img === img && had.key === key) return had.cv
-  let cv = recolours(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); dyes.set(k, {img, key, cv}); return cv
+  const k = l.id + (full ? '/full' : ''), key = JSON.stringify([l.tint, l.tint ? 0 : l.inks, l.stitch, l.stitch && l.angle, (l.stitch || worn(l)) && full && Math.round(l.w * 10), worn(l)]), had = dyes.get(k); if (had?.img === img && had.key === key) return had.cv
+  let cv = recolours(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); if (worn(l)) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 3600 / Math.max(w, h)); cv = crack(cv || canvasOf(img, w * k, h * k), l.w) } dyes.set(k, {img, key, cv}); return cv
 }
 /** the design as drawn: recoloured and embroidered layers point at their changed picture */
 function dyed(Q) {
@@ -65,12 +70,19 @@ function dyed(Q) {
   const im = Object.create(images), px = Object.create(proxies), assets = Object.create(Q.assets)
   return {P: {...Q, assets, layers: Q.layers.map(l => { if (!dyedLayer(l) || !images[l.asset]) return l; const k = l.asset + '~' + l.id; assets[k] = Q.assets[l.asset]; Object.defineProperty(im, k, {get: () => dye(l, images[l.asset], true)}); Object.defineProperty(px, k, {get: () => dye(l, proxies[l.asset])}); return {...l, asset: k} })}, images: im, proxies: px}
 }
+let fxBuf = {}
+/** the shine and height of the prints; size = how fine */
+function finishes(D, size) {
+  if (!hasFx(D.P)) return view.fx(null)
+  const [a, b] = fxBuf[size] ||= [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d', {alpha: false}); return c })
+  paintFx(a, b, D.P, meta, size > 2048 ? D.images : D.proxies); view.fx(a, b, meta.atlas_cm)
+}
 function paint(live) {
   if (!meta) return
   const cv = live ? small : big, D = dyed(P), im = live ? D.proxies : D.images
   if (!live) paintAtlas(lining, P, meta, {})
   paintAtlas(cv, D.P, meta, im, {sel, also, grid, tol: tol3d()})
-  view.material(cv, colsOf(P.colors), live ? null : lining)
+  view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(P.colors), live ? null : lining); finishes(D, 2048)
   if (!live && layer()?.stitch) propValues()      // the stitch numbers are known once it is sewn
   if (!$('tab-art').hidden) flatMap = paintPanel($('flat'), D.P, meta, D.proxies, panel, sel, also, layer() && !layer().repeat && limitOf(layer(), P))
 }
@@ -101,7 +113,7 @@ const serialize = () => { const ids = new Set([...P.layers.map(l => l.asset), ..
   return JSON.stringify({...P, assets: Object.fromEntries(Object.entries(P.assets).filter(([k]) => ids.has(k)))}) }
 
 const labels = new Map()      // snapshot -> what made it
-const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolour', inks: 'Recolour', stitch: 'Finish of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
+const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolour', inks: 'Recolour', stitch: 'Finish of', finish: 'Finish of', text: 'Edit text of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
 function describe(a, b) {
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
   if (a.garment !== b.garment) return 'Change to ' + garment(b.garment).label.toLowerCase()
@@ -112,8 +124,8 @@ function describe(a, b) {
   if (add.length) return 'Add ' + names(add); if (gone.length) return 'Delete ' + names(gone)
   const ch = b.layers.filter(l => !same(l, A.get(l.id))); if (ch.length) { const k = Object.keys(MOVED).find(k => !same(ch[0][k], A.get(ch[0].id)[k])); if (k) return MOVED[k] + ' ' + names(ch) }
   if (!same(a.layers.map(l => l.id), b.layers.map(l => l.id))) return 'Reorder layers'
-  if (!same(a.colors, b.colors)) { const N = {base: 'Body', rib: 'Rib', cuff: edges(b.garment).cuff?.label, hem: edges(b.garment).hem?.label, thread: 'Stitching', cord: garment(b.garment).cord || 'Trim'}, k = Object.keys(N).find(k => (a.colors[k] || null) !== (b.colors[k] || null)); return k ? N[k] + ' colour' : 'Panel colour' }
-  for (const [k, t] of [['bg', 'Background colour'], ['light', 'Lighting'], ['spec', 'Measurements'], ['info', 'Style details'], ['pack', 'Tech pack pages'], ['limits', 'Print limits']]) if (!same(a[k], b[k])) return t
+  if (!same(a.colors, b.colors)) { const N = {base: 'Body', rib: 'Rib', cuff: edges(b.garment).cuff?.label, hem: edges(b.garment).hem?.label, thread: 'Stitching', cord: garment(b.garment).cord || 'Trim'}, k = Object.keys(N).find(k => (a.colors[k] || null) !== (b.colors[k] || null)); return k ? N[k] + ' colour' : !same(a.colors.wash, b.colors.wash) ? 'Dye or wash' : 'Panel colour' }
+  for (const [k, t] of [['bg', 'Background colour'], ['light', 'Lighting'], ['spec', 'Measurements'], ['info', 'Style details'], ['pack', 'Tech pack pages'], ['limits', 'Print limits'], ['surface', 'Fabric texture'], ['roster', 'Names and numbers']]) if (!same(a[k], b[k])) return t
   return 'Edit'
 }
 function historyUi() {
@@ -132,12 +144,12 @@ function parse(text) {
   const hex = v => HEX.test(v) ? v : null, n = (v, f, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : f, str = (v, m = 2000) => typeof v === 'string' ? v.slice(0, m) : ''
   const o = b; o.garment = garments.includes(d.garment) ? d.garment : 'tee'; o.bg = hex(d.bg) || b.bg; o.lastBody = garments.includes(d.lastBody) ? d.lastBody : family(o.garment) === 'body' ? o.garment : 'tee'
   const place = l => ({panel: /^\w+$/.test(l?.panel) ? l.panel : 'front', x: n(l?.x, 0, -200, 200), y: n(l?.y, -30, -200, 200), w: n(l?.w, 20, .05, 150), rot: n(l?.rot, 0, -360, 360)})
-  const cols = c => ({base: hex(c?.base) || b.colors.base, rib: hex(c?.rib), cuff: hex(c?.cuff), hem: hex(c?.hem), thread: hex(c?.thread), cord: hex(c?.cord), panels: Object.fromEntries(Object.entries(c?.panels || {}).filter(([k, v]) => /^\w+$/.test(k) && hex(v)))})
+  const cols = c => ({base: hex(c?.base) || b.colors.base, rib: hex(c?.rib), cuff: hex(c?.cuff), hem: hex(c?.hem), thread: hex(c?.thread), cord: hex(c?.cord), panels: Object.fromEntries(Object.entries(c?.panels || {}).filter(([k, v]) => /^\w+$/.test(k) && hex(v))), wash: cleanWash(c?.wash)})
   const inkMap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => hex(k) && hex(v)).slice(0, 12))
-  o.colors = cols(d.colors); o.light = {p: Object.hasOwn(LIGHTS, d.light?.p) ? d.light.p : 'studio', b: n(d.light?.b, 1, .4, 2.5), a: n(d.light?.a, 0, -90, 180)}; if (d.limits) o.limits = cleanLimits(d.limits)
+  o.colors = cols(d.colors); o.light = {p: Object.hasOwn(LIGHTS, d.light?.p) ? d.light.p : 'studio', b: n(d.light?.b, 1, .4, 2.5), a: n(d.light?.a, 0, -90, 180)}; if (d.limits) o.limits = cleanLimits(d.limits); o.surface = Object.hasOwn(SURFACES, d.surface) ? d.surface : 'auto'; o.roster = str(d.roster, 8000)
   for (const [k, a] of Object.entries(d.assets)) if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__' && a && /^data:image\/[\w.+-]+;base64,/.test(a.data) && !/["'<>\s]/.test(a.data) && a.w > 0 && a.h > 0) o.assets[k] = {name: str(a.name, 120), mime: a.data.slice(5, a.data.indexOf(';')), data: a.data, w: a.w, h: a.h, ...(typeof a.from === 'string' && Array.isArray(a.box) && a.box.length === 6 && a.box.every(Number.isFinite) && a.box[2] > a.box[0] && a.box[3] > a.box[1] ? {from: a.from, box: a.box} : {})}
   for (const a of Object.values(o.assets)) if (a.from && !Object.hasOwn(o.assets, a.from)) { delete a.from; delete a.box }
-  o.layers = d.layers.filter(l => l && Object.hasOwn(o.assets, l.asset)).map(l => ({id: /^[\w-]{1,40}$/.test(l.id) ? l.id : uid(), asset: l.asset, name: str(l.name, 120), ...place(l), at: Object.fromEntries(Object.entries(l.at || {}).filter(([k]) => garments.includes(k)).map(([k, v]) => [k, place(v)])), flip: !!l.flip, opacity: n(l.opacity, 1, 0, 1), visible: l.visible !== false, locked: !!l.locked, tint: hex(l.tint), inks: inkMap(l.inks), stitch: l.stitch === 'puff' || l.stitch === 'flat' ? l.stitch : null, angle: n(l.angle, 35, -180, 180), repeat: l.repeat && Object.hasOwn(REPEATS, l.repeat.type) ? {type: l.repeat.type, gx: n(l.repeat.gx, 0, -100, 100), gy: n(l.repeat.gy, 0, -100, 100), all: !!l.repeat.all} : null, method: str(l.method, 120), pantone: str(l.pantone, 200), note: str(l.note)}))
+  o.layers = d.layers.filter(l => l && Object.hasOwn(o.assets, l.asset)).map(l => ({id: /^[\w-]{1,40}$/.test(l.id) ? l.id : uid(), asset: l.asset, name: str(l.name, 120), ...place(l), at: Object.fromEntries(Object.entries(l.at || {}).filter(([k]) => garments.includes(k)).map(([k, v]) => [k, place(v)])), flip: !!l.flip, opacity: n(l.opacity, 1, 0, 1), visible: l.visible !== false, locked: !!l.locked, tint: hex(l.tint), inks: inkMap(l.inks), stitch: l.stitch === 'puff' || l.stitch === 'flat' ? l.stitch : null, finish: Object.hasOwn(FINISH, l.finish) ? l.finish : null, text: cleanText(l.text), angle: n(l.angle, 35, -180, 180), repeat: l.repeat && Object.hasOwn(REPEATS, l.repeat.type) ? {type: l.repeat.type, gx: n(l.repeat.gx, 0, -100, 100), gy: n(l.repeat.gy, 0, -100, 100), all: !!l.repeat.all} : null, method: str(l.method, 120), pantone: str(l.pantone, 200), note: str(l.note)}))
   const s = d.spec || {}; o.spec.unit = s.unit === 'in' ? 'in' : 'cm'; o.spec.basis = s.basis === 'model' ? 'model' : 'retail'; const z = SIZES.filter(x => s.sizes?.includes?.(x)); if (z.length) o.spec.sizes = z; o.spec.base = o.spec.sizes.includes(s.base) ? s.base : o.spec.sizes[0]
   const cleanRows = rows => { const out = {}; for (const [k, r] of Object.entries(rows || {})) if (/^\w+$/.test(k) && r) out[k] = Object.fromEntries(['v', 'g', 't'].filter(q => Number.isFinite(r[q])).map(q => [q, r[q]]).concat(r.s && typeof r.s === 'object' ? [['s', Object.fromEntries(SIZES.filter(z => Number.isFinite(r.s[z])).map(z => [z, r.s[z]]))]] : [])); return out }
   o.spec.rows = cleanRows(s.rows)
@@ -156,7 +168,7 @@ const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload
 async function adopt(d) {      // everything that can fail happens before the current design is replaced
   const im = {}, px = {}; await Promise.all(Object.entries(d.assets).map(async ([k, a]) => { try { const i = await loadImg(a.data); px[k] = await shrink(i); im[k] = i } catch { /* reported below */ } }))
   const lost = d.layers.filter(l => !im[l.asset]); d.layers = d.layers.filter(l => im[l.asset])
-  P = d; images = im; proxies = px; one(null); dyes.clear(); labels.clear(); view.light(P.light); await setGarment(P.garment, true); undoStack = []; redoStack = []; last = snap(); ui(); redraw(); backdrop(); if (lost.length) say(`${lost.length} image(s) in this design could not be read`, true)
+  P = d; images = im; proxies = px; one(null); dyes.clear(); clearFx(); clearWash(); liveText = null; labels.clear(); view.light(P.light); await setGarment(P.garment, true); undoStack = []; redoStack = []; last = snap(); ui(); redraw(); backdrop(); if (lost.length) say(`${lost.length} image(s) in this design could not be read`, true)
 }
 const toDataUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(f) })
 async function removeBg(l) {
@@ -179,7 +191,7 @@ async function addFiles(files, spot) {
       }
       img = await loadImg(data); if (!img.naturalWidth) throw Error('That image has no size')
     } catch (e) { say(`${f.name || 'Image'}: ${e.message}`, true); continue }
-    const id = uid(), l = {id: uid(), asset: id, name: (f.name || 'Pasted image').replace(/\.\w+$/, ''), panel, x: 0, y: 0, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, tint: null, inks: {}, stitch: null, angle: 35, repeat: null, method: '', pantone: '', note: ''}
+    const id = uid(), l = {id: uid(), asset: id, name: (f.name || 'Pasted image').replace(/\.\w+$/, ''), panel, x: 0, y: 0, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, tint: null, inks: {}, stitch: null, finish: null, text: null, angle: 35, repeat: null, method: '', pantone: '', note: ''}
     P.assets[id] = {name: f.name || 'image.png', mime: f.type, data, w: img.naturalWidth, h: img.naturalHeight}; await proxy(id, img)
     if (spot) l.panel = panel = spot.panel
     const p = meta.panels[l.panel], q = presets(l.panel, p, meta.name); applyPreset(l, (q[1] || q[0])[1], P.assets)
@@ -191,16 +203,62 @@ async function addFiles(files, spot) {
   commit(); if (hint) say(`${hint[0].name} has ${hint[1]}`, false, ['Remove it', () => removeBg(hint[0])])
 }
 
+// ---------- text
+let liveText = null      // the picture being retyped right now; a finished one is never changed, so undo can go back to it
+const rosterRow = () => readRoster(P.roster)[0] || {name: 'NAME', number: '10'}, shown = (t, row) => hasFields(t.s) ? fillIn(t.s, row || rosterRow()) : t.s
+const textName = t => t.s.replace(/\s+/g, ' ').trim().slice(0, 40) || 'Text'
+function textAsset(t) { const r = drawText(t), w = r.cv.width, h = r.cv.height; let data = ''; return {r, asset: {name: 'text.png', mime: 'image/png', get data() { return data ||= r.cv.toDataURL() }, w, h}, k: r.em / w} }
+/** draws a text layer again; its letters keep their real size */
+function retype(l, patch = {}, row) {
+  const was = l.text, t = l.text = {...was, ...patch}, q = textAsset({...t, s: shown(t, row)}), ratio = was.k / q.k
+  if (liveText !== l.asset) l.asset = liveText = uid()
+  t.k = q.k; t.cap = q.r.cap; l.w = clamp(l.w * ratio, .05, 150); for (const g in l.at || {}) l.at[g] = {...l.at[g], w: clamp(l.at[g].w * ratio, .05, 150)}
+  if (l.name === textName(was)) l.name = textName(t)
+  P.assets[l.asset] = q.asset; images[l.asset] = q.r.cv; const k = Math.min(1, 900 / Math.max(q.asset.w, q.asset.h)); proxies[l.asset] = canvasOf(q.r.cv, q.asset.w * k, q.asset.h * k)
+}
+/** keeps the finished text: the big canvas becomes an ordinary picture the browser may unload */
+function keepText(id) { liveText = null; const a = P.assets[id]; if (!a) return; loadImg(a.data).then(i => { P.assets[id] = {name: a.name, mime: a.mime, data: a.data, w: a.w, h: a.h}; if (images[id]) images[id] = i }) }
+async function addText() {
+  await window.ready; const dark = toRgb(P.colors.panels[panel] || P.colors.base).reduce((s, v, i) => s + v * [.3, .59, .11][i], 0) < 120, t = blankText(dark); await loadFont(t)
+  const q = textAsset(t), id = uid(), l = {id: uid(), asset: id, name: textName(t), panel, x: 0, y: 0, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, tint: null, inks: {}, stitch: null, finish: null, text: {...t, k: q.k, cap: q.r.cap}, angle: 35, repeat: null, method: '', pantone: '', note: ''}
+  P.assets[id] = q.asset; await proxy(id, await loadImg(q.asset.data)); const p = meta.panels[panel], s = presets(panel, p, meta.name), m = (s[1] || s[0])[1]; applyPreset(l, {...m, w: Math.min(m.w, p.w * .7)}, P.assets); const maxH = p.h * .5; if (heightOf(l, P.assets) > maxH) l.w *= maxH / heightOf(l, P.assets)
+  P.layers.push(l); one(l.id); if ($('tab-art').hidden) showTab('art'); commit(); editText()
+}
+function editText() { if (!layer()?.text) return; document.body.classList.remove('bare'); if ($('tab-art').hidden) showTab('art'); const b = $('props').querySelector('textarea'); b?.focus(); b?.select() }
+let localFonts = null
+async function findFonts() { try { localFonts = [...new Set((await queryLocalFonts()).map(f => f.family))].sort((a, b) => a.localeCompare(b)) } catch { localFonts = []; say('The fonts on this computer could not be listed', true) } }
+/** controls of a text layer, above the size and position */
+function textProps(l) {
+  const t = l.text, opt = (v, n, on, css = '') => `<option value="${esc(v)}"${on ? ' selected' : ''}${css}>${esc(n)}</option>`, css = f => ` style="font-family:'${esc(f)}'"`, own = !Object.hasOwn(FONTS, t.font)
+  const rng = (k, lo, hi, label, step = 1) => `<label>${label}<input class="num" data-t="${k}" data-step="${step}" data-min="${lo}" data-max="${hi}" inputmode="decimal" value="${r1(t[k])}"></label>`
+  const b = el(`<div class="textbox"><textarea rows="2" maxlength="400" aria-label="Text" spellcheck="false" placeholder="Type here">${esc(t.s)}</textarea>
+   <div class="f"><label class="w2">Font<select data-t="font"><optgroup label="In the app">${Object.keys(FONTS).map(f => opt(f, f, f === t.font, css(f))).join('')}</optgroup>${localFonts?.length ? `<optgroup label="On this computer">${localFonts.map(f => opt(f, f, f === t.font, css(f))).join('')}</optgroup>` : own ? `<optgroup label="On this computer">${opt(t.font, t.font, true)}</optgroup>` : ''}${localFonts ? '' : '<option value="*more">Show fonts on this computer…</option>'}</select></label><label>Letter height, ${unit()}<input class="num" data-k="cap" data-step="0.1" data-min="0.1" inputmode="decimal"></label>
+   ${rng('track', -30, 200, 'Spacing')}${rng('lead', 40, 300, 'Line spacing', 5)}<label>Align<select data-t="align">${Object.entries(ALIGN).map(([k, n]) => opt(k, n, k === t.align)).join('')}</select></label>
+   <label>Shape<select data-t="shape">${Object.entries(SHAPES).map(([k, n]) => opt(k, n, k === t.shape)).join('')}</select></label>${t.shape === 'none' ? '' : rng('bend', -100, 100, 'Bend', 5)}${rng('line', 0, 30, 'Outline')}${rng('shade', 0, 60, 'Shadow')}${t.shade ? rng('sang', -180, 180, 'Shadow angle', 15) : ''}</div>
+   <div class="row"><button type="button" data-b="bold" aria-pressed="${t.bold}"><b>Bold</b></button><button type="button" data-b="italic" aria-pressed="${t.italic}"><i>Italic</i></button><span class="grow"></span><button type="button" id="roster" title="Make one for every player">Names and numbers…</button></div></div>`)
+  const go = async (patch, done) => { if (patch.font || 'bold' in patch || 'italic' in patch) await loadFont({...l.text, ...patch}); if (!P.layers.includes(l)) return; retype(l, patch); if (done) { const id = l.asset; commit(); keepText(id) } else { typing(); redraw({live: true}); propValues() } }
+  const ta = b.querySelector('textarea'); ta.oninput = () => go({s: ta.value}); ta.onchange = () => { const id = l.asset; if (liveText === id) { commit(true); layersUi(); keepText(id); propValues(null, true) } }
+  for (const n of b.querySelectorAll('select[data-t]')) n.onchange = async () => { if (n.value === '*more') { await findFonts(); return keepFocus($('props'), props) } go({[n.dataset.t]: n.value}, true) }
+  for (const n of b.querySelectorAll('input[data-t]')) { const val = () => { const v = calc(n.value, 'cm'); return v === null ? null : clamp(v, +n.dataset.min, +n.dataset.max) }; n.oninput = () => { const v = val(); if (v !== null) go({[n.dataset.t]: v}) }; n.onchange = () => { const v = val(); if (v === null) return props(); go({[n.dataset.t]: v}, true) } }
+  for (const n of b.querySelectorAll('[data-b]')) n.onclick = () => go({[n.dataset.b]: !l.text[n.dataset.b]}, true)
+  b.querySelector('#roster').onclick = () => tell(editRoster(), 'Could not open names and numbers')
+  return b
+}
+async function editRoster() {
+  const v = await rosterDialog(P.roster, P.layers.some(l => l.text && hasFields(l.text.s))); if (v === null) return
+  P.roster = v; const L = P.layers.filter(l => l.text && hasFields(l.text.s)); for (const l of L) { await loadFont(l.text); liveText = null; retype(l); const id = l.asset; void P.assets[id].data; liveText = null; keepText(id) } commit()
+}
+
 // ---------- garment
 let wanted = null
-async function setGarment(name, keep, still) {
+async function setGarment(name, keep, still, quiet) {
   wanted = name
   $('stage').classList.add('busy'); $('loading').textContent = 'Loading ' + garment(name).label; try {
   const [m, ok] = await Promise.all([fetch(`app://local/models/out/${name}.json`).then(r => r.json()), view.load(name)]); if (!ok || wanted !== name) return
   const first = !meta, old = P.garment; meta = prepMeta(m); P.garment = name
   if (!keep && name !== old) { P.layers.forEach(l => moveLayer(l, old, name, P.lastBody, meta, P.assets)); if (family(name) === 'body') P.lastBody = name; if (garment(old).v !== garment(name).v || !garment(name).v) { (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {} } else delete P.spec.rows.ND; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
   if (!meta.panels[panel]?.printable) panel = Object.keys(meta.panels).find(n => meta.panels[n].printable)
-  if (!still) view.look(0); if (!keep) commit(); redraw() } finally { if (wanted === name) { wanted = null; $('stage').classList.remove('busy'); $('loading').textContent = '' } }
+  if (!still) view.look(0); if (!keep && !quiet) commit(); redraw() } finally { if (wanted === name) { wanted = null; $('stage').classList.remove('busy'); $('loading').textContent = '' } }
 }
 
 // ---------- pointer: same gestures on the 3D garment and the flat panel
@@ -238,6 +296,7 @@ const hint = t => { $('hint').textContent = t || '' }
 function whereUi(s) { const p = s && meta?.panels[s.panel]; $('where').textContent = p ? `${panelLabel(s.panel)}  ${toU(s.pt[0] - centreX(p))}, ${toU(p.neckY - s.pt[1])} ${unit()}` : '' }
 let downAt
 gestures(view.dom, spot3d, tol3d, (s, e) => { downAt = [e.clientX, e.clientY, s] })
+for (const d of [view.dom, $('flat')]) d.addEventListener('dblclick', () => editText())
 view.dom.addEventListener('pointerup', e => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) { if (downAt[2]) panel = downAt[2].panel; one(null); ui(); redraw() } downAt = null })   // click on bare fabric: deselect, show that panel
 gestures($('flat'), spotFlat, () => flatMap?.tol || 1, () => { one(null); ui(); redraw() })
 for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) $('stage').classList.add('drop') })
@@ -253,15 +312,25 @@ const LOOK = {left: 0, right: 180, front: 0, back: 180, sleeve_l: 80, sleeve_r: 
 function targets() {
   const c = P.colors, G = garment(P.garment), l = layer(), part = (key, label, reset) => ({key, label, value: c[key] || c.base, own: !!c[key], reset, set: v => { c[key] = v }})
   return [part('base', 'Body'), ...(hasRib(P.garment) ? [part('rib', G.kind === 'cap' ? 'Trims' : 'Rib', 'Same as body')] : []), ...Object.entries(edges(P.garment)).map(([k, e]) => ({key: k, label: e.label, value: colsOf(c)[k], own: !!c[k], follows: e.rib ? 'As rib' : 'As body', reset: e.rib ? 'Same as rib' : 'Same as body', set: v => { c[k] = v }})), ...(G.kind === 'sock' ? [] : [part('thread', 'Stitching', 'Same as body')]), ...(G.cord ? [part('cord', G.cord, 'Same as body')] : []),
+    ...(c.wash ? [[2, 'c2'], [3, 'c3']].filter(([i]) => WASHES[c.wash.k][i]).map(([i, k]) => ({key: 'wash' + i, label: WASHES[c.wash.k][i], value: c.wash[k], own: true, set: v => { if (v) c.wash = {...c.wash, [k]: v} }})) : []),
     {key: 'bg', label: 'Background', value: P.bg, own: true, set: v => { P.bg = v; showBg = true; backdrop() }},
     ...(l && !l.locked ? [{key: 'art', label: 'Artwork: ' + l.name, value: l.tint, own: !!l.tint, follows: recolours(l) ? 'Inks changed' : 'Original', reset: 'Original colours', set: v => { l.tint = v; if (!v) l.inks = {} }},
-      ...(l.tint ? [] : inksOf(l).map((c, i) => ({key: 'ink:' + c.hex, ink: true, label: `Ink ${i + 1}, ${Math.max(1, Math.round(c.share * 100))}%`, value: l.inks?.[c.hex] || c.hex, own: !!l.inks?.[c.hex], follows: 'Original', reset: 'Original ink', set: v => { l.inks = {...l.inks}; if (v) l.inks[c.hex] = v; else delete l.inks[c.hex] }})))] : []),
+      ...(l.tint ? [] : inksOf(l).map((c, i) => ({key: 'ink:' + c.hex, ink: true, label: c.label || `Ink ${i + 1}, ${Math.max(1, Math.round(c.share * 100))}%`, value: l.inks?.[c.hex] || c.hex, own: !!l.inks?.[c.hex], follows: 'Original', reset: 'Original ink', set: v => { l.inks = {...l.inks}; if (v) l.inks[c.hex] = v; else delete l.inks[c.hex] }})))] : []),
     ...(meta ? Object.entries(meta.panels).filter(([, p]) => p.material === 'fabric').map(([n]) => ({key: 'p:' + n, small: true, label: panelLabel(n), value: c.panels[n] || c.base, own: !!c.panels[n], reset: 'Same as body', set: v => { if (v) c.panels[n] = v; else delete c.panels[n] }})) : [])]
 }
 const artCols = new Map(), artwork = () => [...new Set(P.layers.filter(l => proxies[l.asset]).flatMap(l => { const i = proxies[l.asset]; if (!artCols.has(i)) artCols.set(i, colorsOf(i).colors.map(c => c.hex)); return artCols.get(i) }))].slice(0, 22)
 const cp = colorPanel($('tab-col'), CLOTH, {targets, live: () => redraw({live: true}), commit: () => commit(), artwork, say})
 function showTab(t) { for (const o of document.querySelectorAll('[data-tab]')) o.setAttribute('aria-selected', o.dataset.tab === t); for (const k of ['art', 'col', 'pack']) $('tab-' + k).hidden = k !== t; ui(); redraw() }
 function colorTab(key) { document.body.classList.remove('bare'); showTab('col'); cp.pick(key) }
+/** dye, wash and texture of the cloth, at the top of the Colour tab */
+function clothUi() {
+  let b = $('clothbox'); if (!b) { b = el('<div id="clothbox" class="f"></div>'); $('targets').before(b) }
+  const w = P.colors.wash, o = (k, t, on) => `<option value="${k}"${on ? ' selected' : ''}>${t}</option>`
+  b.innerHTML = `<label>Dye or wash<select id="wash">${o('', 'None', !w)}${Object.entries(WASHES).map(([k, q]) => o(k, q[0], w?.k === k)).join('')}</select></label><label>Texture<select id="surf">${o('auto', 'As the garment', P.surface === 'auto')}${Object.entries(SURFACES).map(([k, q]) => o(k, q[0], P.surface === k)).join('')}</select></label>${w ? `<label>Strength, %<input class="num" id="washa" data-step="1" data-min="0" data-max="100" inputmode="decimal" value="${Math.round(w.a * 100)}"></label><button type="button" id="shuffle" class="w3">Try another pattern</button>` : ''}`
+  $('wash').onchange = e => { P.colors.wash = e.target.value ? {...newWash(e.target.value)} : null; commit() }
+  $('surf').onchange = e => { const old = P.surface, txt = k => k === 'auto' ? FABRICS[P.garment]?.fabric : SURFACES[k][4]; P.surface = e.target.value; if (!P.info.fabric || P.info.fabric === txt(old)) P.info.fabric = txt(P.surface) || ''; commit() }
+  if (w) { const n = $('washa'), v = () => { const q = calc(n.value, 'cm'); return q === null ? null : clamp(q / 100, 0, 1) }; n.oninput = () => { const a = v(); if (a !== null) { P.colors.wash = {...P.colors.wash, a}; redraw({live: true}) } }; n.onchange = () => commit(); $('shuffle').onclick = () => { P.colors.wash = {...P.colors.wash, seed: P.colors.wash.seed % 9999 + 1}; commit() } }
+}
 let showBg = false; try { showBg = localStorage.showBg === '1' } catch { /* private */ }
 function backdrop(on) { if (on !== undefined) showBg = on; try { localStorage.showBg = showBg ? '1' : '' } catch { /* private */ } view.background(showBg ? P.bg : null); $('bd').checked = showBg; $('bg').style.setProperty('--c', P.bg) }
 function waysUi() {
@@ -282,7 +351,7 @@ function ui() {
   undoUi(); docUi()
   for (const b of $('garments').children) { const on = b.dataset.g === (garment(P.garment).of || P.garment); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 }
   const GV = garment(P.garment); $('neck').hidden = !GV.v || !garments.includes(GV.v); for (const b of $('neck').children) b.setAttribute('aria-pressed', (b.dataset.n === 'v') === !!GV.of)
-  if (!$('tab-col').hidden) cp.render()
+  if (!$('tab-col').hidden) { keepFocus($('tab-col'), clothUi); cp.render() }
   lightUi(); historyUi()
   $('bg').style.setProperty('--c', P.bg); $('start').hidden = !!P.layers.length; keepFocus($('ways'), waysUi); keepFocus($('layers'), layersUi)
   keepFocus($('panels'), () => { const pn = $('panels'); pn.replaceChildren(); if (meta) for (const [n, p] of Object.entries(meta.panels)) if (p.printable) { const b = el(`<button aria-pressed="${n === panel}">${esc(panelLabel(n))}</button>`); b.onclick = () => { panel = n; if (layer()?.panel !== n) one(null); view.look(LOOK[n] ?? 0); ui(); redraw() }; pn.append(b) } })
@@ -293,7 +362,7 @@ function layersUi() {      // top layer first
   const ol = $('layers'); ol.replaceChildren(); $('empty').hidden = !!P.layers.length
   for (const l of [...P.layers].reverse()) {
     const here = meta?.panels[l.panel]?.printable
-    const li = el(`<li aria-current="${l.id === sel}" tabindex="0" draggable="true" class="${l.visible && here ? '' : 'gone'}${also.has(l.id) ? ' also' : ''}">${dyedLayer(l) && proxies[l.asset] ? '<canvas></canvas>' : `<img alt="" draggable="false" src="${P.assets[l.asset].data}">`}<div><b title="${esc(l.name)}">${esc(l.name)}</b><small>${esc(panelLabel(l.panel))}${here ? '' : ', not on this garment'}${l.stitch ? ', embroidered' : ''}${l.repeat ? ', repeat' : ''}</small></div><span>${iconBtn(l.locked ? 'lock' : 'unlock', l.locked ? 'Unlock' : 'Lock', l.locked ? 'on' : '')}${iconBtn(l.visible ? 'eye' : 'eyeoff', l.visible ? 'Hide' : 'Show', l.visible ? '' : 'on')}</span></li>`), [k, v] = li.querySelectorAll('button')
+    const li = el(`<li aria-current="${l.id === sel}" tabindex="0" draggable="true" class="${l.visible && here ? '' : 'gone'}${also.has(l.id) ? ' also' : ''}">${dyedLayer(l) && proxies[l.asset] ? '<canvas></canvas>' : `<img alt="" draggable="false" src="${P.assets[l.asset].data}">`}<div><b title="${esc(l.name)}">${esc(l.name)}</b><small>${esc(panelLabel(l.panel))}${here ? '' : ', not on this garment'}${l.stitch ? ', embroidered' : l.finish ? ', ' + FINISH[l.finish][0].toLowerCase() : ''}${l.repeat ? ', repeat' : ''}</small></div><span>${iconBtn(l.locked ? 'lock' : 'unlock', l.locked ? 'Unlock' : 'Lock', l.locked ? 'on' : '')}${iconBtn(l.visible ? 'eye' : 'eyeoff', l.visible ? 'Hide' : 'Show', l.visible ? '' : 'on')}</span></li>`), [k, v] = li.querySelectorAll('button')
     const choose = e => { if (e?.ctrlKey) toggle(l.id); else if (e?.shiftKey && layer()) { const a = P.layers.indexOf(layer()), b = P.layers.indexOf(l); also.clear(); for (const q of P.layers.slice(Math.min(a, b), Math.max(a, b) + 1)) if (q.id !== sel) also.add(q.id) } else one(l.id); if (here) panel = l.panel; ui(); redraw() }
     if (li.firstChild.tagName === 'CANVAS') { const c = li.firstChild, i = dye(l, proxies[l.asset]), k = Math.min(1, 64 / Math.max(i.width, i.height)); c.width = Math.max(1, i.width * k); c.height = Math.max(1, i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height) }
     li.onclick = e => { if (!e.target.closest('button')) choose(e) }; li.oncontextmenu = e => { e.preventDefault(); if (!picked().includes(l)) choose(); cmd.context(e.clientX, e.clientY, LAYER_MENU) }
@@ -316,34 +385,40 @@ function props() {
   box.replaceChildren(el(`<header><input data-k="name" aria-label="Layer name" maxlength="120"><span class="grow"></span></header>`), el('<p class="notice warn" hidden></p>'), el('<div class="row pre" role="group" aria-label="Common positions"></div>'),
     el(`<div class="f" data-hint="Drag a number sideways to change it, or type a sum like 28/2. Shift = fine, Ctrl = coarse"><label>Width, ${u}${num('w', .1, .05)}</label><label>Height, ${u}${num('h', .1, .05)}</label><label>Rotation, °${num('rot', 1)}</label><label data-l="vert"><span></span>${num('vert', .1)}</label><label title="Positive is to the right as you look at the panel">From centre, ${u}${num('dx', .1)}</label><label>Opacity, %${num('opacity', 1, 0, 100)}</label></div>`),
     el(`<div class="f two"><label>Method<select id="method"></select><input data-k="method" placeholder="Type the method" aria-label="Method, your own words"></label><label>Pantone colours<input data-k="pantone" placeholder="186 C, White"></label><label class="w3">Note for the factory<input data-k="note"></label></div>`), el('<div class="row act"></div>'))
+  if (l.text) box.querySelector('header').after(textProps(l))
   const ms = box.querySelector('#method'), mine = box.querySelector('[data-k=method]'), listed = !l.method || l.method in METHODS
   ms.append(new Option('Choose', ''), ...Object.keys(METHODS).map(m => new Option(m)), new Option('Other, type it', '*')); ms.value = listed ? l.method : '*'; mine.hidden = listed
-  ms.onchange = () => { if (ms.value === '*') { mine.hidden = false; l.method = ''; mine.value = ''; return mine.focus() } l.method = ms.value; l.stitch = {Embroidery: 'flat', '3D puff embroidery': 'puff'}[l.method] || null; commit() }      // the finish on the mockup follows the method
-  const fin = el(`<div class="f" data-hint="Embroidered shows real stitches on the mockup and adds thread details to the tech pack"><label>Finish<select id="finish">${[['', 'Printed'], ['flat', 'Embroidered'], ['puff', '3D puff']].map(([v, t]) => `<option value="${v}"${(l.stitch || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${l.stitch ? `<label>Stitch angle, °${num('angle', 5)}</label>` : ''}<label>Repeat<select id="repeat"><option value="">Off</option>${Object.entries(REPEATS).map(([v, t]) => `<option value="${v}"${l.repeat?.type === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${l.repeat ? `<label>Gap across, ${u}${num('gx', .1)}</label><label>Gap down, ${u}${num('gy', .1)}</label><label class="w3" style="flex-direction:row;align-items:center"><input type="checkbox" id="repall"${l.repeat.all ? ' checked' : ''}><span>On every fabric panel</span></label>` : ''}</div>`)
+  ms.onchange = () => { if (ms.value === '*') { mine.hidden = false; l.method = ''; mine.value = ''; return mine.focus() } l.method = ms.value; l.stitch = {Embroidery: 'flat', '3D puff embroidery': 'puff'}[l.method] || null; const fk = Object.keys(FINISH).find(k => FINISH[k][1] === l.method && !/gloss|crack/.test(k)); l.finish = l.stitch ? null : fk || (/gloss|crack/.test(l.finish) && /Screen|vinyl|DTF/.test(l.method) ? l.finish : null); commit() }      // the finish on the mockup follows the method
+  const fin = el(`<div class="f" data-hint="How it looks on the mockup. The method for the factory follows"><label>Finish<select id="finish">${finishOptions(l.stitch || l.finish || '')}</select></label>${l.stitch ? `<label>Stitch angle, °${num('angle', 5)}</label>` : ''}<label>Repeat<select id="repeat"><option value="">Off</option>${Object.entries(REPEATS).map(([v, t]) => `<option value="${v}"${l.repeat?.type === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${l.repeat ? `<label>Gap across, ${u}${num('gx', .1)}</label><label>Gap down, ${u}${num('gy', .1)}</label><label class="w3" style="flex-direction:row;align-items:center"><input type="checkbox" id="repall"${l.repeat.all ? ' checked' : ''}><span>On every fabric panel</span></label>` : ''}</div>`)
   box.querySelector('.f.two').before(fin)
-  fin.querySelector('#finish').onchange = e => { const v = e.target.value || null, was = {flat: 'Embroidery', puff: '3D puff embroidery'}; l.stitch = v; if (!l.method || Object.values(was).includes(l.method)) l.method = v ? was[v] : ''; commit() }
+  fin.querySelector('#finish').onchange = e => { setFinish(l, e.target.value); commit() }
   fin.querySelector('#repeat').onchange = e => { l.repeat = e.target.value ? {gx: 2, gy: 2, all: true, ...l.repeat, type: e.target.value} : null; if (l.repeat && !l.method) l.method = 'All-over sublimation'; else if (!l.repeat && l.method === 'All-over sublimation') l.method = ''; commit() }
   if (l.repeat) fin.querySelector('#repall').onchange = e => { l.repeat.all = e.target.checked; commit() }
   for (const [t, q] of presets(l.panel, meta.panels[l.panel], meta.name)) { const b = el(`<button>${t}</button>`); b.onclick = () => { applyPreset(l, q, P.assets); commit() }; box.querySelector('.pre').append(b) }
   const i = P.layers.indexOf(l), hd = box.querySelector('header'), act = (n, t, f, off) => { const b = el(iconBtn(n, t)); b.disabled = !!off; b.onclick = f; hd.append(b) }, swap = j => { P.layers.splice(i, 1); P.layers.splice(j, 0, l); commit() }
   act('up', 'Bring forward', () => swap(i + 1), i === P.layers.length - 1); act('down', 'Send backward', () => swap(i - 1), !i); act('cx', 'Centre across (C)', () => run('centrex')); act('cy', 'Centre up and down (Shift+C)', () => run('centrey')); act('mirror', 'Mirror (M)', () => { l.flip = !l.flip; commit() }); act('copy', 'Duplicate (Ctrl+D)', dup); act('trash', 'Delete (Del)', del)
   const row = box.querySelector('.act'), bg = el(`<button>${icon('wand')}Remove background</button>`); bg.onclick = () => tell(removeBg(l), 'Could not remove the background'); const rc = el(`<button>${icon('fill')}Recolour</button>`); rc.onclick = () => colorTab('art'); row.append(bg, rc)
+  if (l.text) bg.remove()
   if (P.assets[l.asset].from) { const b = el('<button>Put background back</button>'); b.onclick = () => restoreBg(l); row.append(b) }
-  for (const n of box.querySelectorAll('input[data-k]')) { n.oninput = () => { setProp(l, n.dataset.k, n.value); typing(); redraw({live: true}); propValues(n) }; n.onchange = () => { if (n.dataset.k === 'name' && !n.value.trim()) l.name = 'Image'; commit(true); layersUi(); propValues(null, true) } }
-  if (l.locked) { box.prepend(el(`<p class="notice">${icon('lock')}<span>Locked. Unlock it in Layers to change it.</span></p>`)); for (const n of box.querySelectorAll('input,select,.pre button,.act button,header .ib')) if (!/Duplicate/.test(n.title)) n.disabled = true }
+  for (const n of box.querySelectorAll('input[data-k]')) { n.oninput = () => { setProp(l, n.dataset.k, n.value); typing(); redraw({live: true}); propValues(n) }; n.onchange = () => { if (n.dataset.k === 'name' && !n.value.trim()) l.name = l.text ? textName(l.text) : 'Image'; commit(true); layersUi(); propValues(null, true) } }
+  if (l.locked) { box.prepend(el(`<p class="notice">${icon('lock')}<span>Locked. Unlock it in Layers to change it.</span></p>`)); for (const n of box.querySelectorAll('input,select,textarea,.textbox button,.pre button,.act button,header .ib')) if (!/Duplicate/.test(n.title)) n.disabled = true }
   propValues()
 }
+const THREAD = {flat: 'Embroidery', puff: '3D puff embroidery'}
+const finishOptions = on => [['', 'Printed'], ['flat', 'Embroidered'], ['puff', 'Embroidered, 3D'], ...Object.entries(FINISH).map(([k, q]) => [k, q[0]])].map(([v, t]) => `<option value="${v}"${on === v ? ' selected' : ''}>${t}</option>`).join('')
+/** how the artwork looks on the cloth; the method follows unless the person chose another */
+function setFinish(l, v) { const mine = [...Object.values(THREAD), ...Object.values(FINISH).map(q => q[1])].includes(l.method) || !l.method; l.stitch = v in THREAD ? v : null; l.finish = v in FINISH ? v : null; if (mine) l.method = THREAD[v] || FINISH[v]?.[1] || '' }
 function setProp(l, k, v) {
   if (['name', 'method', 'pantone', 'note'].includes(k)) { l[k] = v; return }
   v = calc(v, unit()); if (v === null) return
   if (k === 'angle') { l.angle = clamp(v, -180, 180); return } if (k === 'gx' || k === 'gy') { l.repeat[k] = clamp(fromU(v), -50, 100); return }
   const q = placement(l, meta, P.assets)
-  if (k === 'w') l.w = clamp(fromU(v), .05, 150); else if (k === 'h') l.w = clamp(fromU(v) * P.assets[l.asset].w / P.assets[l.asset].h, .05, 150); else if (k === 'rot') l.rot = ((v + 180) % 360 + 360) % 360 - 180; else if (k === 'opacity') l.opacity = clamp(v / 100, 0, 1); else if (k === 'dx') l.x = q.cx + fromU(v)
+  if (k === 'cap') l.w = clamp(fromU(v) / (l.text.cap * l.text.k), .05, 150); else if (k === 'w') l.w = clamp(fromU(v), .05, 150); else if (k === 'h') l.w = clamp(fromU(v) * P.assets[l.asset].w / P.assets[l.asset].h, .05, 150); else if (k === 'rot') l.rot = ((v + 180) % 360 + 360) % 360 - 180; else if (k === 'opacity') l.opacity = clamp(v / 100, 0, 1); else if (k === 'dx') l.x = q.cx + fromU(v)
   else if (k === 'vert') { const p = meta.panels[l.panel], now = q.neck ? p.neckY - q.bounds[3] : q.bounds[1] - p.box[1]; l.y += (q.neck ? -1 : 1) * (fromU(v) - now) }
 }
 function propValues(skip, force) {
   const l = layer(), box = $('props'); if (!l || also.size || !box.querySelector('[data-k=w]') || !meta.panels[l.panel]) return
-  const q = placement(l, meta, P.assets), val = {name: l.name, w: toU(q.w), h: toU(q.h), vert: toU(q.vert), dx: toU(q.dx), rot: r1(l.rot), opacity: Math.round(l.opacity * 100), method: l.method, pantone: l.pantone, note: l.note, angle: l.angle ?? 35, gx: l.repeat && toU(l.repeat.gx), gy: l.repeat && toU(l.repeat.gy)}, lim = limitOf(l, P), bw = q.bounds[2] - q.bounds[0], bh = q.bounds[3] - q.bounds[1], sew = l.stitch && dyes.get(l.id + '/full')?.cv.sew
+  const q = placement(l, meta, P.assets), val = {name: l.name, w: toU(q.w), h: toU(q.h), vert: toU(q.vert), dx: toU(q.dx), rot: r1(l.rot), opacity: Math.round(l.opacity * 100), method: l.method, pantone: l.pantone, note: l.note, angle: l.angle ?? 35, cap: l.text && toU(l.w * l.text.k * l.text.cap), gx: l.repeat && toU(l.repeat.gx), gy: l.repeat && toU(l.repeat.gy)}, lim = limitOf(l, P), bw = q.bounds[2] - q.bounds[0], bh = q.bounds[3] - q.bounds[1], sew = l.stitch && dyes.get(l.id + '/full')?.cv.sew
   for (const n of box.querySelectorAll('input[data-k]')) if (n !== skip && (force || n !== document.activeElement)) n.value = val[n.dataset.k]
   box.querySelector('[data-l=vert] span').textContent = (q.neck ? (meta.name === 'socks' ? 'Below cuff, ' : 'Below neck, ') : 'From bottom, ') + unit()
   const w = box.querySelector('.warn'), t = [lim && !l.repeat && (bw > lim.w + .05 || bh > lim.h + .05) ? `Larger than most shops do for ${lim.key} here: ${toU(lim.w)} × ${toU(lim.h)} ${unit()}. Edit > Print limits changes this.` : '', sew?.thin > .02 ? 'Some details are thinner than 0.8 mm and may not sew.' : '', sew && !sew.flat ? 'This has shading. Embroidery uses solid threads, so it was reduced to ' + sew.colors.length + '.' : '', sew && sew.area > q.w * q.h * .97 ? 'The whole picture would be stitched, background included. Remove the background first.' : '', q.dpi !== null && q.dpi < 150 && !l.stitch ? `${q.dpi} DPI at this size, so it will print soft. Aim for 300, or make it smaller.` : '', q.inside || l.repeat ? '' : 'Part of it runs past the cut line.'].filter(Boolean); w.innerHTML = icon('warn') + `<span>${t.join(' ')}</span>`; w.hidden = !t.length; $('size').textContent = `${toU(q.w)} × ${toU(q.h)} ${unit()}${sew ? `, about ${Math.round(sew.stitches / 100) * 100} stitches, ${sew.colors.length} thread${sew.colors.length > 1 ? 's' : ''}` : q.dpi === null ? '' : `, ${q.dpi} DPI`}`
@@ -360,10 +435,10 @@ function align(how) {
 }
 function manyProps(box) {
   const L = picked(); $('size').textContent = L.length + ' selected'
-  box.replaceChildren(el(`<header><b class="grow">${L.length} images selected</b></header>`), el('<div class="row act" role="group" aria-label="Align"></div>'), el('<div class="f"><label>Width, ' + unit() + `<input class="num" id="mw" data-step="0.1" data-min="0.05" inputmode="decimal" placeholder="${new Set(L.map(l => toU(l.w))).size > 1 ? 'Mixed' : toU(L[0].w)}"></label><label>Opacity, %<input class="num" id="mo" data-step="1" data-min="0" data-max="100" inputmode="decimal" placeholder="${new Set(L.map(l => l.opacity)).size > 1 ? 'Mixed' : Math.round(L[0].opacity * 100)}"></label><label>Finish<select id="mf"><option value="x">Choose</option><option value="">Printed</option><option value="flat">Embroidered</option><option value="puff">3D puff</option></select></label></div>`), el('<div class="row act"><button>Duplicate</button><button>Delete</button></div>'))
+  box.replaceChildren(el(`<header><b class="grow">${L.length} images selected</b></header>`), el('<div class="row act" role="group" aria-label="Align"></div>'), el('<div class="f"><label>Width, ' + unit() + `<input class="num" id="mw" data-step="0.1" data-min="0.05" inputmode="decimal" placeholder="${new Set(L.map(l => toU(l.w))).size > 1 ? 'Mixed' : toU(L[0].w)}"></label><label>Opacity, %<input class="num" id="mo" data-step="1" data-min="0" data-max="100" inputmode="decimal" placeholder="${new Set(L.map(l => l.opacity)).size > 1 ? 'Mixed' : Math.round(L[0].opacity * 100)}"></label><label>Finish<select id="mf"><option value="x">Choose</option>${finishOptions('-')}</select></label></div>`), el('<div class="row act"><button>Duplicate</button><button>Delete</button></div>'))
   for (const [h, t] of [['L', 'Align left edges'], ['cx', 'Align centres across'], ['R', 'Align right edges'], ['T', 'Align tops'], ['cy', 'Align centres up and down'], ['B', 'Align bottoms'], ['dh', 'Space out across'], ['dv', 'Space out up and down']]) { const b = el(iconBtn({L: 'aL', R: 'aR', T: 'aT', B: 'aB'}[h] || h, t)); b.onclick = () => align(h); box.querySelector('[aria-label=Align]').append(b) }
   const set = f => { for (const l of L) if (!l.locked) f(l); commit() }, v = e => calc(e.target.value, unit())
-  box.querySelector('#mw').onchange = e => { const n = v(e); if (n > 0) set(l => { l.w = clamp(fromU(n), .05, 150) }) }; box.querySelector('#mo').onchange = e => { const n = v(e); if (n !== null) set(l => { l.opacity = clamp(n / 100, 0, 1) }) }; box.querySelector('#mf').onchange = e => { if (e.target.value !== 'x') set(l => { l.stitch = e.target.value || null; if (!l.method || /embroidery$/i.test(l.method)) l.method = {flat: 'Embroidery', puff: '3D puff embroidery'}[l.stitch] || '' }) }
+  box.querySelector('#mw').onchange = e => { const n = v(e); if (n > 0) set(l => { l.w = clamp(fromU(n), .05, 150) }) }; box.querySelector('#mo').onchange = e => { const n = v(e); if (n !== null) set(l => { l.opacity = clamp(n / 100, 0, 1) }) }; box.querySelector('#mf').onchange = e => { if (e.target.value !== 'x') set(l => setFinish(l, e.target.value)) }
   const [a, b] = box.querySelectorAll('.act:last-child button'); a.onclick = dup; b.onclick = del
 }
 function limitsDialog() {
@@ -417,7 +492,7 @@ async function trim(blob) {      // crop the empty space around a transparent re
 }
 const today = () => new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})
 let packResult = null
-const put3d = (cv, Q) => { const D = dyed(Q); paintAtlas(lining, Q, meta, {}); paintAtlas(cv, D.P, meta, D.images); view.material(cv, colsOf(Q.colors), lining) }
+const put3d = (cv, Q) => { const D = dyed(Q); paintAtlas(lining, Q, meta, {}); paintAtlas(cv, D.P, meta, D.images); view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(Q.colors), lining); finishes(D, Math.min(4096, view.maxTexture)) }
 function colorsOf(i, max) { const p = pixels(i, 220); return palette(p.px, max) }
 /** renders and artwork colours the tech pack needs; the caller has already put the final texture on */
 async function packInputs(px, cv) {
@@ -476,7 +551,43 @@ async function exportAll(dir, o, step = () => {}) {
     }
     if (o.proj) step('Saving the design copy'); if (o.proj) await put(`${name}.mockup`, serialize())
     return done
-  } finally { sel = keepSel; grid = keepGrid; hi.__tex?.dispose(); hi.width = hi.height = 1; paint() }
+  } finally { sel = keepSel; grid = keepGrid; hi.__tex?.dispose(); hi.width = hi.height = 1; dropFx(); paint() }
+}
+const dropFx = () => { for (const [s, q] of Object.entries(fxBuf)) if (s > 2048) { for (const c of q) { c.__tex?.dispose(); c.width = c.height = 1 } delete fxBuf[s] } }
+/** the design with one player's name and number in every text that asks for them */
+async function withRow(Q, row) {
+  const assets = Object.create(Q.assets), add = []
+  const layers = Q.layers.map(l => {
+    if (!l.text || !hasFields(l.text.s)) return l
+    const q = textAsset({...l.text, s: shown(l.text, row)}), id = 'row~' + uid(), p = meta.panels[l.panel], w = l.w * l.text.k / q.k; assets[id] = q.asset; images[id] = q.r.cv; proxies[id] = q.r.cv; add.push(id); return {...l, id: l.id + '~r', asset: id, w: p ? Math.min(w, Math.max(p.w * .86, l.w)) : w}
+  })
+  return {P: {...Q, assets, layers}, done: () => { for (const id of add) { delete images[id]; delete proxies[id] } for (const l of layers) { dyes.delete(l.id); dyes.delete(l.id + '/full') } }}
+}
+/** o: {garments, views, stores, ways, format, rows, prints} */
+async function batchRun(dir, o, step = () => {}) {
+  const base = snap(), keep = P, keepSel = sel, done = [], hi = document.createElement('canvas'); hi.width = hi.height = Math.min(8192, view.maxTexture); hi.getContext('2d', {alpha: false}); sel = null; also.clear()
+  const rows = o.rows ? readRoster(P.roster) : [null], name = fileSafe(P.info.style || 'design'), ext = o.format === 'jpg' ? 'jpg' : 'png', put = async (f, d, dpi) => { await host.write(dir, f, d, dpi); done.push(f) }
+  try {
+    for (const g of o.garments) {
+      P = {...JSON.parse(base), assets: keep.assets}; if (g !== P.garment) await setGarment(g, false, true, true)
+      const G = fileSafe(garment(g).label.replace(',', ''))
+      for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) for (const row of rows) {
+        const q = row ? await withRow(w ? asWay(w) : P, row) : {P: w ? asWay(w) : P, done: () => {}}, who = row ? fileSafe([row.number, row.name, row.size].filter(Boolean).join(' ')) : ''
+        try {
+          put3d(hi, q.P)
+          for (const v of o.views) for (const s of o.stores) { const [, , W, H] = STORES[s]; step([garment(g).label, w?.name, who, v].filter(Boolean).join(', ')); await put([G, w && fileSafe(w.name) + (P.ways.filter(z => fileSafe(z.name).toLowerCase() === fileSafe(w.name).toLowerCase()).length > 1 ? ' ' + w.id.slice(0, 4) : ''), `${name} ${who ? who + ' ' : ''}${v} ${STORES[s][1]}.${ext}`].filter(Boolean).join('/'), await bytes(await view.shot(v, W, H, o.alpha && ext === 'png' ? null : P.bg, ext === 'jpg' ? 'image/jpeg' : 'image/png'))) }
+          if (row && o.prints) for (const [i, l] of q.P.layers.entries()) if (l.id.endsWith('~r') && meta.panels[l.panel]?.printable) { const a = q.P.assets[l.asset], k = Math.min(300 / 2.54, 16000 / Math.max(l.w, l.w * a.h / a.w)), t = canvasOf(recolours(l) ? tinted({...l, asset: l.asset}, images[l.asset], true) : images[l.asset], l.w * k, l.w * a.h / a.w * k); step('Print file for ' + who); await put([G, w && fileSafe(w.name), 'print files', `${who} ${l.panel} ${i + 1} ${r1(l.w)}cm.png`].filter(Boolean).join('/'), await bytes(await png(t)), 300) }
+        } finally { q.done() }
+      }
+    }
+    if (rows[0]) await put('names and numbers.csv', csv([['Name', 'Number', 'Size'], ...rows.map(r => [r.name, r.number, r.size])]))
+    return done
+  } finally { P = keep; sel = keepSel; hi.__tex?.dispose(); hi.width = hi.height = 1; dropFx(); if (meta.name !== P.garment) await setGarment(P.garment, true, true); ui(); paint() }
+}
+async function batch() {
+  finishTyping(); keepWay(); const fields = P.layers.some(l => l.text && hasFields(l.text.s))
+  await batchDialog({garments: garments.map(g => [g, garment(g).label]), current: P.garment, ways: P.ways.length, players: fields ? readRoster(P.roster).length : 0, fields,
+    run: async (o, step) => { const d = await host.exportDir(folderName() + ' batch'); if (!d) return null; host.busy(true); busy = true; try { return {dir: d, files: await batchRun(d, o, step)} } finally { busy = false; host.busy(false) } }, reveal: d => host.reveal(d)})
 }
 const folderName = () => `${fileSafe(P.info.style || garment(P.garment).label)} ${new Date().toLocaleDateString('sv')}`
 window.cliExport = async (text, dir) => { await adopt(parse(text)); const d = await host.exportDir(folderName(), dir); await exportAll(d, {mock: true, px: 2500, ways: true, pack: true, print: true, proj: true, video: location.search.includes('video'), vpx: '1080'}); return d }
@@ -501,13 +612,22 @@ $('dlgform').onsubmit = async e => {
 }
 
 // ---------- wiring
-const doSave = as => tell((async () => { finishTyping(); const t = serialize(), was = last; await flush().catch(e => say('Autosave failed: ' + e.message, true)); const p = await host.save(t, fileSafe(P.info.style || 'design'), as); if (p) { filePath = p; savedSnap = was; host.dirty(!pristine()); docUi(); say('Saved') } })(), 'Could not save')
+const doSave = as => tell((async () => { finishTyping(); const t = serialize(), was = last; await flush().catch(e => say('Autosave failed: ' + e.message, true)); const p = await host.save(t, fileSafe(P.info.style || 'design'), as); if (p) { filePath = p; savedSnap = was; host.dirty(!pristine()); docUi(); say('Saved'); remember() } })(), 'Could not save')
 $('docname').oninput = e => { P.info.style = e.target.value; typing(); docUi() }; $('docname').onchange = () => commit(); $('docname').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }
 const fresh = () => pristine() || confirm('Leave the current design? Changes that are not saved to a file will be lost.')
-const settle = async p => { filePath = p; savedSnap = last; await flush(); await host.opened(p); await host.dirty(false); docUi() }
-const newDoc = () => { if (fresh()) tell((async () => { await adopt(blank()); await settle(null) })(), 'Could not start a new design') }
-const openDoc = () => tell((async () => { if (!fresh()) return; const r = await host.open(); if (!r) return; await adopt(parse(r.text)); await settle(r.path) })(), 'Could not open that file')
+const settle = async p => { filePath = p; savedSnap = last; await flush(); await host.opened(p); await host.dirty(false); docUi(); if (p) remember() }
+/** puts this design, with a small picture, in the list on the home page */
+const picture = () => { const s = [sel, ...also], g = grid; sel = null; also.clear(); grid = false; paint(); const p = view.shot('three-quarter', 400, 320, null, 'image/webp'); sel = s.shift(); s.forEach(i => also.add(i)); grid = g; redraw(); return p.then(urlOf) }
+const remember = () => picture().then(t => host.recent(t, garment(P.garment).label)).catch(e => console.warn(e))
+const newDoc = g => { if (fresh()) return tell((async () => { await adopt(blank()); if (g && g !== P.garment) { P.garment = g; if (family(g) === 'body') P.lastBody = g; for (const k of ['fabric', 'gsm']) P.info[k] = FABRICS[g]?.[k] || ''; await setGarment(g, true); last = snap(); ui() } await settle(null); $('home')?.close() })(), 'Could not start a new design') }
+async function openHome() {
+  const r = await homePage({list: () => host.recents(), garments: garments.filter(g => !garment(g).of).map(g => [g, garment(g).label]), current: {name: P.info.style || (filePath ? filePath.split(/[\\/]/).pop().replace(/\.mockup$/, '') : 'Untitled style'), garment: garment(P.garment).label, file: filePath, saved: pristine(), empty: pristine() && !filePath && !P.layers.length, pic: await picture().catch(() => '')},
+    fresh: g => newDoc(g), browse: () => openDoc(), forget: p => host.forget(p), open: p => tell((async () => { if (!fresh()) return; const q = await host.openRecent(p); await adopt(parse(q.text)); await settle(q.path); $('home')?.close() })(), 'Could not open that file')})
+  return r
+}
+const openDoc = () => tell((async () => { if (!fresh()) return; const r = await host.open(); if (!r) return; await adopt(parse(r.text)); await settle(r.path); $('home')?.close() })(), 'Could not open that file')
 $('undo').onclick = () => travel(undoStack, redoStack); $('redo').onclick = () => travel(redoStack, undoStack)
+$('addtext').onclick = $('addtext2').onclick = () => tell(addText(), 'Could not add text'); $('homebtn').onclick = () => tell(openHome(), 'Could not open the home page'); $('batchbtn').onclick = () => { $('dlg').close(); tell(batch(), 'Could not export') }
 $('add').onclick = $('add2').onclick = () => $('file').click(); $('file').onchange = e => { tell(addFiles([...e.target.files]), 'Could not add the image'); e.target.value = '' }
 for (const b of $('views').querySelectorAll('[data-a]')) b.onclick = () => view.look(+b.dataset.a)
 view.onTurn(a => { for (const b of $('views').querySelectorAll('[data-a]')) b.setAttribute('aria-pressed', Math.abs(((a - b.dataset.a + 540) % 360) - 180) < 4) })
@@ -524,11 +644,11 @@ function moveTo(n) {
   panel = n; view.look(LOOK[n] ?? 0); commit(); say('Moved to ' + panelLabel(n).toLowerCase())
 }
 const parts = () => Object.entries(meta?.panels || {}).filter(([n, p]) => p.printable && picked().some(l => l.panel !== n)).map(([n]) => ({label: panelLabel(n), run: () => moveTo(n)}))
-const LAYER_MENU = ['dup', 'other', 'moveto', 'forward', 'backward', 'centrex', 'centrey', 'mirror', 'recolour', 'cutout', 'lock', 'hide', 'del'], STAGE_MENU = ['add', 'frame', 'grid', 'backdrop', 'panels', 'find']
+const LAYER_MENU = ['dup', 'other', 'moveto', 'forward', 'backward', 'centrex', 'centrey', 'mirror', 'recolour', 'cutout', 'lock', 'hide', 'del'], STAGE_MENU = ['add', 'addtext', 'frame', 'grid', 'backdrop', 'panels', 'find']
 const CMDS = [
-  {menu: 'File', id: 'new', label: 'New', key: 'Ctrl+N', run: newDoc}, {menu: 'File', id: 'open', label: 'Open…', key: 'Ctrl+O', run: openDoc},
+  {menu: 'File', id: 'home', label: 'Home', key: 'Ctrl+Shift+H', run: () => tell(openHome(), 'Could not open the home page')}, {menu: 'File', id: 'new', label: 'New', key: 'Ctrl+N', run: () => newDoc()}, {menu: 'File', id: 'open', label: 'Open…', key: 'Ctrl+O', run: openDoc},
   {menu: 'File', id: 'save', label: 'Save', key: 'Ctrl+S', run: () => doSave(), typing: true, sep: 1}, {menu: 'File', id: 'saveas', label: 'Save as…', key: 'Ctrl+Shift+S', run: () => doSave(true), typing: true},
-  {menu: 'File', id: 'add', label: 'Add image…', key: 'Ctrl+I', run: () => $('file').click(), sep: 1}, {menu: 'File', id: 'export', label: 'Export…', key: 'Ctrl+E', run: () => $('export').click()},
+  {menu: 'File', id: 'add', label: 'Add image…', key: 'Ctrl+I', run: () => $('file').click(), sep: 1}, {menu: 'File', id: 'addtext', label: 'Add text', key: 'T', run: () => tell(addText(), 'Could not add text')}, {menu: 'File', id: 'export', label: 'Export…', key: 'Ctrl+E', run: () => $('export').click()}, {menu: 'File', id: 'batch', label: 'Batch export…', key: 'Ctrl+Shift+E', run: () => tell(batch(), 'Could not export')},
   {menu: 'Edit', id: 'undo', label: 'Undo', key: 'Ctrl+Z', run: () => $('undo').click(), off: () => !undoStack.length}, {menu: 'Edit', id: 'redo', label: 'Redo', key: ['Ctrl+Y', 'Ctrl+Shift+Z'], run: () => $('redo').click(), off: () => !redoStack.length},
   {menu: 'Edit', id: 'dup', label: 'Duplicate', key: 'Ctrl+D', run: () => dup(), off: none, sep: 1}, {menu: 'Edit', id: 'other', label: () => pair() ? 'Copy to ' + panelLabel(pair()).toLowerCase() : 'Copy to other side', key: 'Ctrl+Shift+D', run: () => { const l = layer(), c = {...structuredClone(mirrorTo(l, pair(), meta)), id: uid(), at: {}, locked: false}; P.layers.push(c); one(c.id); panel = c.panel; view.look(LOOK[panel] ?? 0); commit() }, off: () => !pair()},
   {menu: 'Edit', id: 'moveto', label: 'Move to', sub: parts, run: () => {}, off: () => none() || picked().every(l => l.locked)},
@@ -538,7 +658,7 @@ const CMDS = [
   {menu: 'Edit', id: 'centrex', label: 'Centre across', key: 'C', run: lay(l => { l.x = centreX(meta.panels[l.panel]) }), off: () => !onPanel(), sep: 1}, {menu: 'Edit', id: 'centrey', label: 'Centre up and down', key: 'Shift+C', run: lay(l => { const p = meta.panels[l.panel]; l.y = (p.box[1] + (l.panel === 'front' || l.panel === 'back' ? p.neckY : p.box[3])) / 2 }), off: () => !onPanel()}, {menu: 'Edit', id: 'mirror', label: 'Mirror', key: 'M', run: lay(l => { l.flip = !l.flip }), off: none},
   {menu: 'Edit', id: 'recolour', label: 'Recolour…', key: 'R', run: () => colorTab('art'), off: () => !layer() || layer().locked, sep: 1}, {menu: 'Edit', id: 'cutout', label: 'Remove background…', run: () => tell(removeBg(layer()), 'Could not remove the background'), off: () => !layer() || layer().locked},
   {menu: 'Edit', id: 'lock', label: () => layer()?.locked ? 'Unlock' : 'Lock', key: 'L', run: () => { const v = !layer().locked; for (const l of picked()) l.locked = v; commit() }, off: none, sep: 1}, {menu: 'Edit', id: 'hide', label: () => layer() && !layer().visible ? 'Show' : 'Hide', key: 'H', run: () => { const v = !layer().visible; for (const l of picked()) l.visible = v; commit() }, off: none},
-  {menu: 'Edit', id: 'limits', label: 'Print limits…', run: limitsDialog, sep: 1},
+  {menu: 'Edit', id: 'limits', label: 'Print limits…', run: limitsDialog, sep: 1}, {menu: 'Edit', id: 'names', label: 'Names and numbers…', run: () => tell(editRoster(), 'Could not open names and numbers')},
   ...[['Front', 0, 'front'], ['3/4', 28], ['Left', 90], ['Back', 180, 'back'], ['Right', -90]].map(([t, a], i) => ({menu: 'View', id: 'v' + a, label: t, key: String(i + 1), run: () => view.look(a)})),
   {menu: 'View', id: 'lights', label: 'Lighting…', run: () => $('lightbox').showPopover()}, {menu: 'View', id: 'hist', label: 'History', run: () => { document.body.classList.remove('bare'); $('histsec').hidden = false; $('histbox').open = !$('histbox').open }, on: () => $('histbox').open},
   {menu: 'View', id: 'frame', label: 'Frame this panel', key: 'F', run: () => view.look(LOOK[panel] ?? 0)},
@@ -557,7 +677,7 @@ addEventListener('keydown', e => {
   else if (l && !l.locked && k.startsWith('arrow')) { e.preventDefault(); const s = e.shiftKey ? 1 : .1; for (const q of picked()) if (!q.locked) { if (k === 'arrowleft') q.x -= s; if (k === 'arrowright') q.x += s; if (k === 'arrowup') q.y += s; if (k === 'arrowdown') q.y -= s } commit() }
 })
 window.ready = (async () => {
-  await loadFast(fetch('fast.wasm').then(r => r.arrayBuffer()))
+  await loadFast(fetch('fast.wasm').then(r => r.arrayBuffer())); await Promise.race([Promise.all(Object.keys(FONTS).map(font => loadFont({...blankText(), font}))), new Promise(r => setTimeout(r, 3000))])
   garments = await host.garments(); const order = ['tee', 'tee_oversized', 'longsleeve', 'tank', 'crewneck', 'hoodie', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']; garments.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)
   for (const b of $('neck').children) b.onclick = () => { const q = garment(P.garment), g = b.dataset.n === 'v' ? q.v : q.of || P.garment; if (g !== (wanted || P.garment)) tell(setGarment(g, false, true), 'Could not load that garment') }
   for (const g of garments.filter(g => !garment(g).of)) { const b = el(`<button role="radio" data-g="${esc(g)}"><img alt="" src="thumbs/${esc(g)}.webp" width="56" height="49">${esc(garment(g).label)}</button>`); b.onclick = () => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'); const im = b.firstElementChild; im.onerror = () => im.remove(); $('garments').append(b) }
@@ -565,7 +685,7 @@ window.ready = (async () => {
   let d = null, was = null, bad = false; if (!location.search.includes('cli')) try { was = await host.restore(); if (was) d = parse(was.text) } catch (e) { console.error(e); bad = true; await host.setAside() }
   await adopt(blank()); savedSnap = last
   if (d) try { await adopt(d); filePath = was.path; if (was.saved) savedSnap = last; await host.dirty(!pristine()) } catch (e) { console.error(e); bad = true; await host.setAside(); await adopt(blank()) }
-  docUi(); if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
+  docUi(); if (!/cli|nohome/.test(location.search)) openHome().catch(console.error); if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
 })()
 tell(window.ready, 'Could not start')
-window.__test = {get P() { return P }, get sel() { return sel }, set sel(v) { one(v); ui(); redraw() }, get also() { return also }, travel: n => n < 0 ? travel(undoStack, redoStack, -n) : travel(redoStack, undoStack, n), dyes, addFiles, exportAll, setGarment, view, spot3d, commit, get meta() { return meta }}
+window.__test = {get P() { return P }, get sel() { return sel }, set sel(v) { one(v); ui(); redraw() }, get also() { return also }, travel: n => n < 0 ? travel(undoStack, redoStack, -n) : travel(redoStack, undoStack, n), dyes, addFiles, addText, retype, batchRun, openHome, exportAll, setGarment, view, spot3d, commit, get meta() { return meta }}

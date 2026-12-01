@@ -17,3 +17,5 @@ export function stitch(px, w, h, pal, ppc, puff, angle, quick) {
   const [st, data] = call([new Float32Array(8 + pal.length), px, flat(pal)], 2, (s, p, c) => X.stitch(p, w, h, c, pal.length, ppc, (puff ? 1 : 0) | (quick ? 2 : 0), angle, s))
   return {data, area: st[0], outline: st[1], thin: st[2], stitches: st[3], satin: st[4], areas: [...st.slice(8)]}
 }
+/** cloth colours of one panel after a dye or wash. p = the 21 numbers listed in rust/src/wash.rs */
+export const wash = (w, h, p) => call([new Uint8ClampedArray(w * h * 4), new Float32Array(p)], 1, (o, q) => X.wash(o, w, h, q))[0]

@@ -1,7 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' data: blob:"><title>Mockup Generator</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' data: blob:"><title>Mockup Generator</title><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/","three-mesh-bvh":"../node_modules/three-mesh-bvh/build/index.module.js"}}</script>
 <div id="app">
  <header id="top">
+  <button id="homebtn" class="ib" title="Home (Ctrl+Shift+H)" aria-label="Home"><img src="logo.svg" alt="" width="22" height="22"></button>
   <nav id="menubar" aria-label="Menu"></nav>
   <div class="group"><button class="ib" id="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button><button class="ib" id="redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button></div>
   <div id="doc"><input id="docname" aria-label="Style name" placeholder="Untitled style" maxlength="120" spellcheck="false"><span id="docstate" role="status"></span></div>
@@ -10,11 +11,11 @@
  <aside id="left" aria-label="Garment, colourways and layers">
   <section><h2>Garment</h2><div id="garments" role="radiogroup" aria-label="Garment"></div><div id="neck" class="seg" role="group" aria-label="Neckline" hidden><button data-n="o">Round neck</button><button data-n="v">V-neck</button></div></section>
   <section><h2>Colourways<button id="addway" class="quiet" data-icon="plus" title="Copy these colours into a new colourway (Ctrl+Shift+N)">Add</button></h2><ol id="ways" aria-label="Colourways" data-hint="Click a colour to edit it. N switches to the next colourway"></ol></section>
-  <section class="fill"><h2>Layers<button id="add" class="quiet" data-icon="plus">Add image</button></h2><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/avif,image/bmp" multiple hidden><ol id="layers" aria-label="Layers, front to back" data-hint="Drag to change which image is on top. Right-click for more"></ol><p id="empty" class="hint">Images you add appear here. Drag to change which one is on top.</p></section>
+  <section class="fill"><h2>Layers<span class="hb"><button id="add" class="quiet" data-icon="plus" title="Add image (Ctrl+I)">Image</button><button id="addtext" class="quiet" data-icon="plus" title="Add text (T)">Text</button></span></h2><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/avif,image/bmp" multiple hidden><ol id="layers" aria-label="Layers, front to back" data-hint="Drag to change which image is on top. Right-click for more"></ol><p id="empty" class="hint">Images you add appear here. Drag to change which one is on top.</p></section>
   <section id="histsec"><details id="histbox"><summary>History</summary><ol id="history" aria-label="History, newest first"></ol></details></section>
  </aside>
  <main><div id="stage"></div><div id="loading" aria-hidden="true"></div>
-  <div id="start"><span>Drop an image on the garment, paste one, or</span><button id="add2" data-icon="image">Add image</button></div>
+  <div id="start"><span>Drop an image on the garment, paste one, or</span><button id="add2" data-icon="image">Add image</button><button id="addtext2" data-icon="text">Add text</button></div>
   <div id="views" role="toolbar" aria-label="View"><div class="seg"><button data-a="0" title="Front (1)">Front</button><button data-a="28" title="Three-quarter (2)">3/4</button><button data-a="90" title="Wearer's left (3)">Left</button><button data-a="180" title="Back (4)">Back</button><button data-a="-90" title="Wearer's right (5)">Right</button></div><button class="quiet" id="lightbtn" data-icon="sun" popovertarget="lightbox" title="Lighting">Lighting</button><label title="5 cm grid on the fabric (G)"><input id="grid" type="checkbox"><span>Grid</span></label><label title="Show the export background instead of neutral grey (B)"><input id="bd" type="checkbox"><span>Background</span></label><button id="bg" class="chip" title="Background colour" aria-label="Background colour"></button></div>
   <div id="msg" role="status"></div></main>
  <aside id="right" aria-label="Artwork, colour and tech pack">
@@ -39,5 +40,5 @@
  <label class="opt"><input type="checkbox" name="print" checked><span><b>Print files</b>Real size at 300 DPI, plus your original images</span></label>
  <label class="opt"><input type="checkbox" name="proj" checked><span><b>Design file</b>A copy you can open again</span></label></fieldset>
  <div id="prog" hidden><progress></progress><p role="status"></p></div>
- <div class="row end"><button type="button" id="dlgx">Cancel</button><button class="primary" id="go">Choose folder and export</button></div></form></dialog>
+ <div class="row end"><button type="button" id="batchbtn" class="quiet">Batch export…</button><span class="grow"></span><button type="button" id="dlgx">Cancel</button><button class="primary" id="go">Choose folder and export</button></div></form></dialog>
 <script type="module" src="app.js"></script></html>

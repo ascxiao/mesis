@@ -1,3 +1,6 @@
+import {cleanText, fillIn, readRoster} from './text.js'
+import {cleanWash, newWash, WASHES, SURFACES, surfaceNormals} from './cloth.js'
+import {FINISH} from './finish.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {prepMeta, hit, drag, corners, rotHandle, heightOf, placement, moveLayer, reframe, applyPreset, presets, palette, csv, toLocal, fromLocal, fitLayer, fileSafe, centreX, calc, otherSide, mirrorTo} from './core.js'
@@ -6,7 +9,7 @@ import {specRows, construction, SIZES, baseValues} from './specs.js'
 import {flat, unfit} from './flats.js'
 import {techPack, openItems, specCsvRows} from './techpack.js'
 import {tiles, repeatUnit, layersOn} from './core.js'
-import {limitOf, edges, partColors} from './specs.js'
+import {METHODS, limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
 const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'tee_v', 'tee_oversized_v', 'longsleeve_v', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']
@@ -112,4 +115,8 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
   const way = (id, base) => ({id, name: 'Way <' + id + '>', colors: {base, rib: null, thread: '#112233', cord: null, panels: {}}, tints: {1: '#ff0000'}, colorName: '', pantone: ''}), P = {garment: 'tee', colors: {base: '#ffffff', panels: {}}, layers: [mk({})], assets: A, spec: {basis: 'retail', base: 'M', sizes: ['M'], unit: 'cm', rows: {}}, info: {style: 'x'}, way: 'a', ways: [way('a', '#ffffff')]}
   assert.ok(!techPack(P, tee, {}, {}, 'd').html.includes('class="ways"')); P.ways.push(way('b', '#000000')); const h = techPack(P, tee, {}, {}, 'd').html; assert.ok(h.includes('Way &lt;b&gt;') && h.includes('#FF0000') && !h.includes('Way <')); assert.ok(openItems(P, tee).some(t => t.startsWith('Way <b>')))
 }
+// text, names and numbers, dyes: what comes from a file is checked
+assert.equal(cleanText({s: 5}), null); { const t = cleanText({s: 'Hi', font: 'x";}', shape: 'constructor', bend: 900, fill: 'red', line: -4}); assert.ok(t.font === 'Anton' && t.shape === 'none' && t.bend === 100 && t.fill === '#161616' && t.line === 0) }
+assert.equal(fillIn('{NAME} {number}', {name: 'REYES', number: '10'}), 'REYES 10'); assert.deepEqual(readRoster(['REYES, 10, M', '', ' ; 7'].join(String.fromCharCode(10))), [{name: 'REYES', number: '10', size: 'M'}, {name: '', number: '7', size: ''}])
+assert.equal(cleanWash({k: 'toString'}), null); assert.deepEqual(cleanWash({k: 'dip', a: 9, seed: 2.5, c2: 'x'}), {k: 'dip', a: 1, seed: 1, c2: '#1f2f4f', c3: null}); for (const k in WASHES) assert.ok(cleanWash(newWash(k)), k); for (const k in SURFACES) assert.equal(surfaceNormals(k).data.length, 384 * 384 * 4); for (const [k, q] of Object.entries(FINISH)) assert.ok(q[1] in METHODS, k)
 console.log('all good')
