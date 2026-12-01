@@ -6,13 +6,13 @@ const P = (...a) => a.map(v => typeof v === 'number' ? f(v) : v).join(' ')
 /** {svg, box:[x0,y0,x1,y1], pom:{code:[[x,y],[x,y],...]}, neck: y of neck seam on the centre line}. Every pom line is as long as the measurement it shows.
  *  side: front, back, or side (cap profile / hood pulled flat) */
 export function flat(name, m, side, fill = '#ffffff', rib = fill, ov = {}) {
-  const G = garment(name), fl = G.kind === 'cap' ? (side === 'side' ? capSide(m, ov.side_r || fill, ov.brim || fill) : capFlat(m, side, ov[side] || fill, ov.brim || fill)) : side === 'side' ? hoodSide(m, ov.hood_l || fill) : bodyFlat(G, m, side, ov[side] || fill, rib, {cuff: ov.edge?.cuff || rib, hem: ov.edge?.hem || rib, fold: ov.edge || {}, l: ov.sleeve_l || fill, r: ov.sleeve_r || fill, hood: ov.hood_l || fill, pocket: ov.pocket || fill})
-  if (lum(ov[side] || fill) < .3) fl.svg = fl.svg.replace(/stroke="#(111|222|333)"/g, 'stroke="#b4b9c2"')      // light lines on dark cloth
+  const G = garment(name), fl = G.kind === 'sock' ? sockFlat(m, side === 'back', ov[side === 'back' ? 'right' : 'left'] || fill, rib, ov.edge?.hemFold || ov[side === 'back' ? 'right' : 'left'] || fill) : G.kind === 'cap' ? (side === 'side' ? capSide(m, ov.side_r || fill, ov.brim || fill) : capFlat(m, side, ov[side] || fill, ov.brim || fill)) : side === 'side' ? hoodSide(m, ov.hood_l || fill) : bodyFlat(G, m, side, ov[side] || fill, rib, {cuff: ov.edge?.cuff || (G.shell ? fill : rib), hem: ov.edge?.hem || (G.shell ? fill : rib), zip: ov.edge?.zip || fill, col: ov.collar || (G.shell ? fill : rib), pk: [ov.pocket_r || fill, ov.pocket_l || fill], fold: ov.edge || {}, l: ov.sleeve_l || fill, r: ov.sleeve_r || fill, hood: ov.hood_l || fill, pocket: ov.pocket || fill})
+  if (lum(ov[side] || fill) < .3) fl.svg = fl.svg.replace(/stroke="#333"/g, 'stroke="#8a8f97" stroke-opacity=".55"').replace(/stroke="#(111|222)"/g, 'stroke="#b4b9c2"')      // light lines on dark cloth
   return fl
 }
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255 }
 function bodyFlat(G, m, side, fill, ribc, C) {
-  const back = side === 'back', nw = m.NW / 2, nd = back ? m.NDB : m.ND, sw = m.SW / 2, sl = m.SLOPE, ch = m.CH / 2, hem = m.HEM / 2, band = m.BDH || 0, L = m.L, Lb = L - band, rib = G.hood ? 0 : m.RIB
+  const back = side === 'back', nw = m.NW / 2, nd = back ? m.NDB : m.ND, sw = m.SW / 2, sl = m.SLOPE, ch = m.CH / 2, hem = m.HEM / 2, band = m.BDH || 0, L = m.L, Lb = L - band, rib = G.hood || G.collar ? 0 : m.RIB, soft = !G.shell
   const ay = sl + Math.sqrt(Math.max(4, m.AH ** 2 - (ch - sw) ** 2)), hasS = !!m.SL, bw = m.BDW ? m.BDW / 2 : hem
   const arm = s => `C ${P(s * (sw - 1.6), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(s * ch, ay)}`
   const neck = (d, r) => `C ${P(nw - r - .2, d * .6)} ${P((nw - r) * .6, d)} 0 ${f(d)} S ${P(-(nw - r) + .2, d * .6)} ${P(-(nw - r), -r * .35)}`
@@ -26,7 +26,7 @@ function bodyFlat(G, m, side, fill, ribc, C) {
     const ux = ch - sw, uy = ay - sl, ah = Math.hypot(ux, uy), phi = Math.atan2(uy, ux), t = Math.min(1.08, Math.max(.2, phi - Math.asin(Math.min(1, Math.max(0, (m.BIC - (G.long ? 8 : 1.2)) / ah))))), d = [s * Math.cos(t), Math.sin(t)], q = [-s * Math.sin(t), Math.cos(t)], at = (a, b) => [s * sw + d[0] * a + q[0] * b, sl + d[1] * a + q[1] * b]
     const cf = m.CFH || 0, oc = m.CUFF * (cf ? 1.22 : 1), bodyEnd = m.SL - cf, A = at(bodyEnd, 0), B = at(bodyEnd, oc), off = cf ? (oc - m.CUFF) / 2 : 0, ua = ah * Math.cos(phi - t), ub = ah * Math.sin(phi - t), top = at(ua, ub - m.BIC), k = Math.hypot(ua, ub - m.BIC) * .4, sh = Math.hypot(sw - nw, sl) || 1, tl = Math.hypot(A[0] - top[0], A[1] - top[1]) || 1      // the sleeve is as wide as BIC across the underarm
     o.push(ln(`M ${P(s * sw, sl)} C ${P(s * (sw + (sw - nw) / sh * k), sl + sl / sh * k)} ${P(top[0] - (A[0] - top[0]) / tl * k, top[1] - (A[1] - top[1]) / tl * k)} ${P(...top)} L ${P(...A)} L ${P(...B)} Q ${P(...at((bodyEnd + ua) / 2, (oc + ub) / 2 + (G.long ? 1 : .2)))} ${P(s * ch, ay)} L ${P(s * (sw - 7), ay)} L ${P(s * (sw - 7), sl + 4)} Z`, .28, (s > 0) === (side === 'front') ? C.l : C.r))
-    if (cf) { const a = at(bodyEnd, off), b = at(bodyEnd, oc - off), c = at(m.SL, oc - off), e = at(m.SL, off); o.push(ln(`M ${P(...a)} L ${P(...e)} L ${P(...c)} L ${P(...b)} Z`, .28, C.cuff), ribs(a, b, e, c)) }
+    if (cf) { const a = at(bodyEnd, off), b = at(bodyEnd, oc - off), c = at(m.SL, oc - off), e = at(m.SL, off); o.push(ln(`M ${P(...a)} L ${P(...e)} L ${P(...c)} L ${P(...b)} Z`, .28, C.cuff), soft ? ribs(a, b, e, c) : st(`M ${P(a[0] + (e[0] - a[0]) * .12, a[1] + (e[1] - a[1]) * .12)} L ${P(b[0] + (c[0] - b[0]) * .12, b[1] + (c[1] - b[1]) * .12)}`)) }
     else o.push(C.fold.cuffFold ? ln(`M ${P(...at(bodyEnd - 2, 0))} L ${P(...at(bodyEnd, 0))} L ${P(...at(bodyEnd, oc))} L ${P(...at(bodyEnd - 2, oc))} Z`, .28, C.fold.cuffFold) : '', st(`M ${P(...at(bodyEnd - 2, 0))} L ${P(...at(bodyEnd - 2, oc))}`), st(`M ${P(...at(bodyEnd - 1.4, 0))} L ${P(...at(bodyEnd - 1.4, oc))}`))
     if (s === 1) { pom.SL = [[sw, sl], at(Math.sqrt(m.SL ** 2 - off ** 2), off)]; pom.CUFF = [at(m.SL, off), at(m.SL, off + m.CUFF)]; pom.BIC = [[ch, ay], top]; pom.CFH = cf ? [at(bodyEnd, oc - off), at(m.SL, oc - off)] : undefined }
     x1 = Math.max(x1, Math.abs(at(m.SL, 0)[0]), Math.abs(top[0]))
@@ -35,10 +35,12 @@ function bodyFlat(G, m, side, fill, ribc, C) {
   const body = `M ${P(nw, 0)} L ${P(sw, sl)} ${arm(1)} L ${P(hem, Lb)} L ${P(-hem, Lb)} L ${P(-ch, ay)} ${`C ${P(-(sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(-(sw - 1.6), sl + (ay - sl) * .45)} ${P(-sw, sl)}`} L ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z`; o.push(ln(body, .28, fill))
   if (hasS) for (const s of [-1, 1]) o.push(ln(`M ${P(s * sw, sl)} ${arm(s)}`))
   else for (const s of [-1, 1]) { const r = m.RIB; o.push(ln(`M ${P(s * (sw - r), sl - .2)} C ${P(s * (sw - 1.6 - r), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25 - r), ay - 1)} ${P(s * (ch - .3), ay + r)}`, .16)); if (C.cuff !== fill) for (const s of [-1, 1]) o.push(`<path d="M ${P(s * sw, sl)} ${arm(s)} L ${P(s * (ch - .3), ay + m.RIB)} C ${P(s * (sw - 1.2 + (ch - sw) * .25 - m.RIB), ay - 1)} ${P(s * (sw - 1.6 - m.RIB), sl + (ay - sl) * .45)} ${P(s * (sw - m.RIB), sl - .2)} Z" fill="${C.cuff}" stroke="#111" stroke-width=".2"/>`) }
-  if (band) { const y0 = Lb, y1 = L; o.push(ln(`M ${P(-hem, y0)} Q ${P(-hem, y0 + 1)} ${P(-bw, y0 + 1.6)} L ${P(-bw, y1)} L ${P(bw, y1)} L ${P(bw, y0 + 1.6)} Q ${P(hem, y0 + 1)} ${P(hem, y0)} Z`, .28, C.hem), ribs([-bw, y0 + .4], [bw, y0 + .4], [-bw, y1], [bw, y1], 46), st(`M ${P(-hem, y0 - .6)} L ${P(hem, y0 - .6)}`)) }
+  if (band) { const y0 = Lb, y1 = L; o.push(ln(`M ${P(-hem, y0)} Q ${P(-hem, y0 + 1)} ${P(-bw, y0 + 1.6)} L ${P(-bw, y1)} L ${P(bw, y1)} L ${P(bw, y0 + 1.6)} Q ${P(hem, y0 + 1)} ${P(hem, y0)} Z`, .28, C.hem), soft ? ribs([-bw, y0 + .4], [bw, y0 + .4], [-bw, y1], [bw, y1], 46) : st(`M ${P(-bw, y1 - .6)} L ${P(bw, y1 - .6)}`), st(`M ${P(-hem, y0 - .6)} L ${P(hem, y0 - .6)}`)) }
   else o.push(C.fold.hemFold ? ln(`M ${P(-hem, L - m.HH)} L ${P(hem, L - m.HH)} L ${P(hem, L)} L ${P(-hem, L)} Z`, .28, C.fold.hemFold) : '', st(`M ${P(-hem, L - m.HH)} L ${P(hem, L - m.HH)}`), st(`M ${P(-hem, L - m.HH + .6)} L ${P(hem, L - m.HH + .6)}`))
   // neck
-  if (!G.hood) {
+  if (G.collar) {
+    const J = jacketTop(G, m, back, nw, nd, Lb, fill, C, ln, st); o.push(J.svg); yMin = J.top - 1; Object.assign(pom, J.pom)
+  } else if (!G.hood) {
     const ring = (d, r) => `M ${P(nw, 0)} C ${P(nw - .2, d * .6)} ${P(nw * .6, d)} ${P(0, d)} S ${P(-nw + .2, d * .6)} ${P(-nw, 0)} L ${P(-nw + r * .75, -r * .7)} C ${P(-(nw - r * .75) + .1, (d - r) * .6)} ${P(-(nw - r) * .6, d - r)} ${P(0, d - r)} S ${P(nw - r * .75 - .1, (d - r) * .6)} ${P(nw - r * .75, -r * .7)} Z`
     if (!back) o.push(`<path d="M ${P(nw, 0)} C ${P(nw * .7, m.NDB)} ${P(-nw * .7, m.NDB)} ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z" fill="${shade(fill, .82)}"/>`, ln(`M ${P(nw - rib * .75, -rib * .7)} C ${P(nw * .7, m.NDB - rib)} ${P(-nw * .7, m.NDB - rib)} ${P(-nw + rib * .75, -rib * .7)} L ${P(-nw, 0)} C ${P(-nw * .7, m.NDB + .5)} ${P(nw * .7, m.NDB + .5)} ${P(nw, 0)} Z`, .2, shade(ribc, .86)), ln(`M ${P(nw - .6, .5)} C ${P(nw * .6, m.NDB + 1)} ${P(-nw * .6, m.NDB + 1)} ${P(-nw + .6, .5)} C ${P(-nw + .6, nd * .5)} ${P(-nw * .55, nd - rib * .5)} ${P(0, nd - rib * .5)} S ${P(nw - .6, nd * .5)} ${P(nw - .6, .5)} Z`, .01, shade(fill, .82)))
     o.push(ln(ring(nd, rib), .24, ribc), st(`M ${P(nw + .4, .5)} C ${P(nw + .1, nd * .66)} ${P(nw * .63, nd + .6)} ${P(0, nd + .6)} S ${P(-nw - .1, nd * .66)} ${P(-nw - .4, .5)}`))
@@ -99,6 +101,48 @@ function capFlat(m, side, fill, brim) {
   else { const b = m.BRW / 2, l = m.BRL * .62; o.push(ln(`M ${P(-b, 0)} C ${P(-b, l * .9)} ${P(-b * .6, l + .6)} ${P(0, l + .6)} S ${P(b, l * .9)} ${P(b, 0)} C ${P(b * .5, -.2)} ${P(-b * .5, -.2)} ${P(-b, 0)} Z`, .14, brim)); for (let i = 1; i < 6; i++) { const t = i / 6; o.push(st(`M ${P(-b + .25, .2 + t * .8)} C ${P(-b * .9, l * .9 * t + .5)} ${P(-b * .6, (l - .4) * t + .95)} ${P(0, (l - .4) * t + 1)} S ${P(b * .9, l * .9 * t + .5)} ${P(b - .25, .2 + t * .8)}`)) } }
   const l = m.BRL * .62
   return {svg: o.join(''), box: [-w - 2, -h - 2, w + 2, side === 'back' ? 2 : l + 2], pom: side === 'back' ? {STR: [[-3, -1.9], [-3, -1.9 + m.STR]]} : {BRW: [[-m.BRW / 2, 0], [m.BRW / 2, 0]]}, neck: 0, clip: dome + ' Z'}
+}
+/** collar, closure, yokes and pockets of a jacket */
+function jacketTop(G, m, back, nw, nd, Lb, fill, C, ln, st) {
+  const o = [], pom = {}, L = m.L, neck = d => `C ${P(nw - .2, d * .6)} ${P(nw * .6, d)} 0 ${f(d)} S ${P(-nw + .2, d * .6)} ${P(-nw, 0)}`; let top = 0
+  if (G.yoke) { const y = G.yoke[back ? 1 : 0], x = m.SW / 2 - 1; o.push(ln(`M ${P(-x, y)} L ${P(x, y)}`, .2), st(`M ${P(-x, y + .7)} L ${P(x, y + .7)}`)) }
+  if (G.chest) for (const s of [-1, 1]) { const a = back ? 14 : 8, b = back ? 12 : 6; o.push(ln(`M ${P(s * a, G.yoke[back ? 1 : 0])} L ${P(s * b, Lb)}`, .18)); if (!back) o.push(ln(`M ${P(s * 17, G.yoke[0])} L ${P(s * 12, Lb)}`, .18)) }
+  if (!back) {
+    const w = G.close === 'zip' ? .55 : 2.6, y1 = G.close === 'zip' ? L : L
+    o.push(`<path d="M ${P(-w, nd)} L ${P(-w, y1)} L ${P(w, y1)} L ${P(w, nd)} Z" fill="${G.close === 'zip' ? C.zip : fill}" stroke="#111" stroke-width=".18"/>`)
+    if (G.close === 'zip') o.push(ln(`M 0 ${f(nd)} L 0 ${f(y1)}`, .16), st(`M ${P(-1.7, nd + .4)} L ${P(-1.7, Lb)}`), st(`M ${P(1.7, nd + .4)} L ${P(1.7, Lb)}`))
+    else { o.push(st(`M ${P(-w + .5, nd + .4)} L ${P(-w + .5, Lb)}`), st(`M ${P(w - .5, nd + .4)} L ${P(w - .5, Lb)}`)); const n = G.m.BDH ? 5 : 6, yb = m.BDH ? Lb - 3.2 : L - 4; for (let i = 0; i < n; i++) o.push(`<circle cx="0" cy="${f(nd + 1.6 + (yb - nd - 1.6) * i / (n - 1))}" r=".8" fill="${G.close === 'button' ? '#c9c9c9' : C.zip}" stroke="#111" stroke-width=".16"/>`); if (m.BDH) o.push(`<circle cx="0" cy="${f(L - m.BDH / 2)}" r=".8" fill="${G.close === 'button' ? '#c9c9c9' : C.zip}" stroke="#111" stroke-width=".16"/>`) }
+    if (G.welt) for (const s of [-1, 1]) { const [x, y] = G.welt; o.push(ln(`M ${P(s * (x - 3.3), y - 7.5)} L ${P(s * (x - 1.1), y - 7.5)} L ${P(s * (x + 3.3), y + 7.5)} L ${P(s * (x + 1.1), y + 7.5)} Z`, .2, fill)) }
+    if (G.chest) for (const s of [-1, 1]) {
+      const x = s * G.chest, y = G.yoke[0] + 1, pw = m.PKW / 2, ph = m.PKH; o.push(ln(`M ${P(x - pw, y)} L ${P(x + pw, y)} L ${P(x + pw, y + ph - 2)} L ${P(x, y + ph)} L ${P(x - pw, y + ph - 2)} Z`, .22, C.pk[s > 0 ? 1 : 0]), ln(`M ${P(x - pw - .4, y - .8)} L ${P(x + pw + .4, y - .8)} L ${P(x + pw + .4, y + 3.2)} L ${P(x, y + 4.8)} L ${P(x - pw - .4, y + 3.2)} Z`, .22, fill), `<circle cx="${f(x)}" cy="${f(y + 3.2)}" r=".7" fill="#c9c9c9" stroke="#111" stroke-width=".16"/>`)
+      if (s > 0) { pom.PKW = [[x - pw, y + ph * .6], [x + pw, y + ph * .6]]; pom.PKH = [[x + pw * .4, y], [x + pw * .4, y + ph]] }
+    }
+  }
+  if (G.collar === 'stand') {
+    const c = m.COL, n2 = nw - 1; top = -c - 1.5
+    if (!back) o.push(`<path d="M ${P(n2, -c)} C ${P(n2 * .6, -c - 1.4)} ${P(-n2 * .6, -c - 1.4)} ${P(-n2, -c)} C ${P(-n2 * .8, nd - c - .4)} ${P(-n2 * .4, nd - c)} ${P(0, nd - c)} S ${P(n2 * .8, nd - c - .4)} ${P(n2, -c)} Z" fill="${shade(C.col, .8)}" stroke="#111" stroke-width=".2"/>`)
+    const d = back ? m.NDB : nd; o.push(ln(`M ${P(nw, 0)} ${neck(d)} L ${P(-n2, -c)} ${back ? `C ${P(-n2 * .6, -c - 1.2)} ${P(n2 * .6, -c - 1.2)} ${P(n2, -c)}` : `C ${P(-n2 * .8, d - c - .4)} ${P(-n2 * .4, d - c)} ${P(0, d - c)} S ${P(n2 * .8, d - c - .4)} ${P(n2, -c)}`} Z`, .26, C.col))
+    if (!G.shell) { let r = ''; for (let i = 1; i < 30; i++) { const t = i / 30 * 2 - 1, a = 1 - t * t, yb = back ? d * a : d * Math.min(1, a * 1.15), yt = back ? -c - 1 * a : -c + d * Math.min(1, a * 1.1); r += `M ${P(t * nw, yb)} L ${P(t * n2, yt)} ` } o.push(`<path d="${r}" stroke="#333" stroke-width=".09" fill="none"/>`) }
+    if (!back) { if (G.close === 'zip') o.push(`<path d="M ${P(-.55, nd - c)} L ${P(-.55, nd)} L ${P(.55, nd)} L ${P(.55, nd - c)} Z" fill="${C.zip}" stroke="#111" stroke-width=".16"/>`); pom.COL = [[0, nd], [0, nd - c]] }
+  } else {
+    const cp = m.CPT, a = .62, px = Math.sin(a) * cp, py = nd + Math.cos(a) * cp; top = -4.2
+    if (back) o.push(ln(`M ${P(-nw - 3.4, 2)} C ${P(-nw - 1, -2)} ${P(-nw * .7, -3.4)} ${P(0, -3.4)} S ${P(nw + 1, -2)} ${P(nw + 3.4, 2)} C ${P(nw * .5, m.NDB + 3.6)} ${P(-nw * .5, m.NDB + 3.6)} ${P(-nw - 3.4, 2)} Z`, .26, C.col))
+    else {
+      o.push(`<path d="M ${P(nw - 1.4, -2.6)} C ${P(nw * .5, -3.6)} ${P(-nw * .5, -3.6)} ${P(-nw + 1.4, -2.6)} C ${P(-nw * .7, nd * .5)} ${P(-nw * .3, nd)} ${P(0, nd)} S ${P(nw * .7, nd * .5)} ${P(nw - 1.4, -2.6)} Z" fill="${shade(C.col, .8)}" stroke="#111" stroke-width=".2"/>`)
+      for (const s of [-1, 1]) o.push(ln(`M ${P(s * .05, nd)} L ${P(s * px, py)} L ${P(s * (nw + 3.6), 3.2)} C ${P(s * (nw + 2), -1)} ${P(s * nw, -2.6)} ${P(s * (nw - 1.4), -2.8)} C ${P(s * nw * .75, nd * .45)} ${P(s * nw * .35, nd * .9)} ${P(s * .05, nd)} Z`, .26, C.col))
+      pom.CPT = [[0, nd], [px, py]]
+    }
+  }
+  return {svg: o.join(''), pom, top}
+}
+/** one sock lying on its side; the right sock is mirrored */
+function sockFlat(m, right, fill, rib, toe) {
+  const s = right ? -1 : 1, W = m.LEGW / 2, H = m.LEG, F = m.FOOT, fw = m.FOOTW, c = m.CFH, hx = W + 1, X = (x, y) => P(s * x, y), tx = hx - F, y1 = H - fw, o = [], mid = tx + F * .42
+  const body = `M ${X(-W, c)} L ${X(W, c)} L ${X(W, H * .62)} C ${X(W + .2, H * .76)} ${X(hx, H * .82)} ${X(hx, H - 2.6)} C ${X(hx, H - .6)} ${X(hx - 1.4, H)} ${X(hx - 3.4, H)} L ${X(tx + 3.6, H)} C ${X(tx + .8, H)} ${X(tx, H - 1.2)} ${X(tx, H - fw * .42)} C ${X(tx, H - fw * .8)} ${X(tx + 2, y1 + .9)} ${X(tx + 4.4, y1 + .5)} L ${X(mid, y1)} C ${X(-W - 1.6, y1 - .4)} ${X(-W, y1 - 2)} ${X(-W, y1 - 4.6)} Z`
+  o.push(ink(.2, body, fill), `<clipPath id="sk${right ? 1 : 0}"><path d="${body}"/></clipPath><g clip-path="url(#sk${right ? 1 : 0})">` + ink(.14, `M ${X(hx + 2, H * .72)} C ${X(W - 4, H * .78)} ${X(W - 5.4, H - 4)} ${X(W - 4.4, H + 2)} L ${X(hx + 2, H + 2)} Z`, toe) + ink(.14, `M ${X(tx - 2, y1 - 2)} L ${X(tx + 6.2, y1 - 2)} C ${X(tx + 4.2, H - fw * .6)} ${X(tx + 4.6, H - 2)} ${X(tx + 6.4, H + 2)} L ${X(tx - 2, H + 2)} Z`, toe) + '</g>', ink(.2, body), ink(.2, `M ${X(-W - .15, 0)} L ${X(W + .15, 0)} L ${X(W, c)} L ${X(-W, c)} Z`, rib), ribs([-W, 0], [W, 0], [-W, c], [W, c], 24))
+  const turn = H - fw * .5
+  return {svg: o.join(''), box: [Math.min(s * tx, s * hx) - 2, -2, Math.max(s * tx, s * hx) + 2, H + 2], pom: right ? {} : {LEG: [[hx + .8, 0], [hx + .8, H]], FOOT: [[tx, H - 1.4], [hx, H - 1.4]], LEGW: [[-W, c + 3], [W, c + 3]], FOOTW: [[mid, y1], [mid, H]], CFH: [[0, 0], [0, c]]}, neck: 0, clip: body + ` M ${X(-W, 0)} L ${X(W, 0)} L ${X(W, c)} L ${X(-W, c)} Z`,
+    spot: l => { const d = -l.y; return d < turn ? `${f(s * -l.x * s)} ${f(d)}` : `${f(-s * (d - turn))} ${f(turn)}` }, turn: l => -l.y < turn ? l.rot : l.rot + s * 90}
 }
 export const sides = name => ['front', 'back', ...(garment(name).kind === 'cap' || garment(name).hood ? ['side'] : [])]
 /** measurements that cannot all be true on one garment: the arrow comes out a different length from the number. [codes] */

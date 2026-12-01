@@ -14,6 +14,8 @@ export const POM = {
   CFH: ['Cuff rib height', 'Seam to edge', 0, .3], BDH: ['Waistband rib height', 'Seam to edge', 0, .3], BDW: ['Waistband width', 'Edge to edge, relaxed', 4.5, 1],
   HDH: ['Hood height', 'Neck seam to top, along front edge', .5, .7], HDW: ['Hood depth', 'Front edge to back seam at widest', .5, .7],
   PKW: ['Pocket width', 'At bottom edge', .6, .5], PKH: ['Pocket height', 'Bottom edge to top edge', 0, .5],
+  COL: ['Collar height', 'Neck seam to top edge, centre front', 0, .3], CPT: ['Collar point length', 'Neck seam end to collar point', 0, .3],
+  FOOT: ['Foot length', 'Heel to toe, laid flat and relaxed', 0, .7], LEG: ['Leg length', 'Top edge to bottom of heel', 0, .7], LEGW: ['Leg width', 'Below the cuff, laid flat', 0, .5], FOOTW: ['Foot width', 'Middle of the foot, laid flat', 0, .5],
   CIR: ['Inner circumference', 'Along sweatband, strap at mid hole', 0, .7], CRN: ['Crown height', 'Front seam, brim seam to button', 0, .3], BRL: ['Brim length', 'Centre front, seam to edge', 0, .3],
   BRW: ['Brim width', 'Straight, corner to corner', 0, .5], SWB: ['Sweatband height', 'Edge to edge', 0, .2], STR: ['Strap width', 'Edge to edge', 0, .1],
 }
@@ -23,11 +25,18 @@ const fleece = {SLOPE: [4.5, 5.7], NW: [19, 19.5], ND: [9, 9.6], NDB: [2, 2.4], 
 const {RIB: _, ...hoodFleece} = fleece      // a hood replaces the collar
 const BASE = {
   tee: {label: 'Tee', kind: 'tee', m: tee},
-  tee_oversized: {label: 'Oversized tee', kind: 'tee', m: {...tee, L: [67, 63], CH: [60, 61], HEM: [59, 59.5], SW: [54, 55], SL: [21, 21], AH: [24, 23.4], BIC: [21.5, 22], CUFF: [20.5, 21], NW: [19, 19.5], ND: [9.5, 10.2], RIB: [2.5, 2.5], SLOPE: [5.5, 6.3]}},
+  tee_oversized: {label: 'Oversized tee', kind: 'tee', m: {...tee, L: [73, 71], CH: [58.5, 59], HEM: [58, 58], SW: [54, 54], SL: [27, 27], AH: [24, 22.6], BIC: [21.5, 21], CUFF: [20.5, 20.5], NW: [19, 19], ND: [9.5, 9.6], RIB: [2.5, 2.5], SLOPE: [5.5, 6]}},      // Uniqlo U AIRism oversized, size M: back length 72, width 58.5, shoulder 54, sleeve 55 from centre back (28 from the seam)
   longsleeve: {label: 'Long sleeve', kind: 'tee', long: true, m: {...tee, SL: [62, 62], CUFF: [8.5, 8.2], CFH: [5, 5]}},
   crewneck: {label: 'Crewneck', kind: 'fleece', long: true, m: {...fleece, L: [71, 66], CH: [56, 58], HEM: [54, 54], SW: [50, 52], SL: [60, 59], AH: [24.5, 22], BIC: [22, 23], CUFF: [9, 8.6], BDW: [47, 50]}},
-  hoodie: {label: 'Hoodie', kind: 'fleece', long: true, hood: true, m: {...hoodFleece, L: [71, 66], CH: [56, 59], HEM: [54, 55], SW: [51, 53], SL: [60, 58.5], AH: [25, 22.3], BIC: [22.5, 23], CUFF: [9, 8.8], NW: [20, 21.5], ND: [9.5, 10], BDW: [47, 51], HDH: [34, 32], HDW: [26, 30], PKW: [35, 34], PKH: [19, 18]}},
+  hoodie: {label: 'Hoodie', kind: 'fleece', long: true, hood: true, cord: 'Drawcord', m: {...hoodFleece, L: [71, 66], CH: [56, 59], HEM: [54, 55], SW: [51, 53], SL: [60, 58.5], AH: [25, 22.3], BIC: [22.5, 23], CUFF: [9, 8.8], NW: [20, 21.5], ND: [9.5, 10], BDW: [47, 51], HDH: [34, 32], HDW: [26, 30], PKW: [35, 34], PKH: [19, 18]}},
   tank: {label: 'Tank', kind: 'tank', m: {L: [71, 62], CH: [51, 49.5], HEM: [51, 50], SW: [34, 34], AH: [24, 22.3], NW: [22, 23], ND: [15, 15.5], NDB: [7, 7], RIB: [1.1, 1.1], SLOPE: [3.6, 3.6], HH: [2.2, 2.2]}},
+  // Outerwear. collar: stand | fold; close: zip | snap | button; shell = cuffs and waistband in the main fabric; cord = what the trim colour paints
+  windbreaker: {label: 'Windbreaker', kind: 'jacket', long: true, collar: 'stand', close: 'zip', shell: true, cord: 'Zip', yoke: [22, 18], welt: [16.5, 46], m: {L: [68, 63.5], CH: [60, 61], HEM: [56, 57], SW: [52, 53], SL: [62, 59.5], AH: [25.5, 23.1], BIC: [23, 22.8], CUFF: [10, 10.2], NW: [19.5, 20], ND: [8.5, 8.5], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [6.5, 6.5], CFH: [3.5, 3.5], BDH: [3.5, 3.5], BDW: [50, 51.3]}},
+  bomber: {label: 'Bomber', kind: 'jacket', long: true, collar: 'stand', close: 'zip', cord: 'Zip tape', welt: [16.5, 42], m: {L: [66, 62.5], CH: [58, 60], HEM: [54, 56], SW: [51, 53], SL: [62, 59.5], AH: [25, 23], BIC: [22.5, 22.6], CUFF: [9, 8.6], NW: [19, 20], ND: [8.5, 8.8], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [5, 5], CFH: [6.5, 6.5], BDH: [6.5, 6.5], BDW: [46, 48.2]}},
+  varsity: {label: 'Varsity', kind: 'jacket', long: true, collar: 'stand', close: 'snap', cord: 'Snaps', welt: [16.5, 42], m: {L: [66, 63.5], CH: [58, 60], HEM: [54, 56], SW: [51, 53], SL: [62, 59.5], AH: [25, 23], BIC: [22.5, 22.5], CUFF: [9, 8.6], NW: [19, 20], ND: [9, 9.5], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [4.5, 4.5], CFH: [6.5, 6.5], BDH: [6.5, 6.5], BDW: [47, 49.3]}},
+  coach: {label: 'Coach jacket', kind: 'jacket', long: true, collar: 'fold', close: 'snap', shell: true, cord: 'Snaps', welt: [17, 49], m: {L: [72, 66], CH: [60, 61], HEM: [59, 59.5], SW: [52, 53], SL: [62, 60], AH: [25.5, 23.3], BIC: [23, 23], CUFF: [10, 10.4], NW: [18, 18.5], ND: [8.5, 8.6], NDB: [2.2, 2.2], SLOPE: [4.5, 5.6], CPT: [7.4, 7.4], CFH: [3, 3], HH: [2.5, 2.5]}},
+  denim_jacket: {label: 'Denim jacket', kind: 'jacket', long: true, collar: 'fold', close: 'button', shell: true, chest: 12.6, yoke: [19.4, 16.5], m: {L: [62, 59.5], CH: [57, 58], HEM: [51, 52], SW: [48, 50], SL: [62, 59.5], AH: [24.5, 22], BIC: [21.5, 21.4], CUFF: [11.5, 11.6], NW: [18.5, 18.5], ND: [9, 9], NDB: [2.2, 2.2], SLOPE: [4.5, 5.4], CPT: [8, 8], CFH: [5.5, 5.5], BDH: [4.5, 4.5], BDW: [50, 50.4], PKW: [12.4, 12.4], PKH: [13.6, 13.6]}},
+  socks: {label: 'Socks', kind: 'sock', oneSize: true, views: ['Left sock, outside', 'Right sock, outside'], m: {LEG: [30, 33], FOOT: [25, 26.5], LEGW: [8.5, 9.4], FOOTW: [8.5, 8], CFH: [5, 5.2]}},
   cap: {label: 'Cap', kind: 'cap', oneSize: true, m: {CIR: [58, 60], CRN: [16, 17], BRL: [7, 7.1], BRW: [18, 18.4], SWB: [3.2, 3.1], STR: [1.6, 1.6]}},
 }
 export const garment = n => BASE[n] || {...BASE.tee, label: n.replace(/_/g, ' ')}
@@ -53,12 +62,15 @@ export const baseValues = rows => Object.fromEntries(rows.map(r => [r.code, r.ba
 export const FABRICS = {
   tee: {fabric: '100% combed ring-spun cotton, single jersey', gsm: '185'}, tee_oversized: {fabric: '100% cotton, heavyweight single jersey', gsm: '240'}, longsleeve: {fabric: '100% combed ring-spun cotton, single jersey', gsm: '200'},
   crewneck: {fabric: '80% cotton / 20% polyester, brushed-back fleece', gsm: '320'}, hoodie: {fabric: '80% cotton / 20% polyester, brushed-back fleece', gsm: '330'}, tank: {fabric: '100% combed ring-spun cotton, single jersey', gsm: '180'}, cap: {fabric: '100% cotton twill', gsm: '260'},
+  windbreaker: {fabric: '100% nylon ripstop, water-repellent finish', gsm: '90'}, bomber: {fabric: '100% nylon twill, polyester lining and light padding', gsm: '180'}, varsity: {fabric: '80% wool / 20% polyester melton, quilted lining', gsm: '480'}, coach: {fabric: '100% nylon taslan, polyester lining', gsm: '120'}, denim_jacket: {fabric: '100% cotton denim, 14 oz', gsm: '475'}, socks: {fabric: '80% combed cotton / 17% polyamide / 3% elastane', gsm: ''},
 }
 /** construction rows: [area, how it is made, stitch] */
 /** m = base size values in cm, so the text always agrees with the measurement table */
 export function construction(name, m, unit) {
   const G = garment(name), c = G.m, L = k => `${fmtLen(m[k], unit)} ${unit}`
   if (G.kind === 'cap') return [['Crown', 'Six panels, front two with fused buckram', 'Lockstitch 301, seams covered with tape inside'], ['Seams', 'Topstitched both sides', 'Double row, 6 mm apart'], ['Brim', 'Pre-curved PE insert, fabric wrapped', 'Six rows of lockstitch, 6 mm apart'], ['Sweatband', 'Cotton twill, turned inside', 'Lockstitch 301'], ['Eyelets', 'Six, embroidered, matching thread', ''], ['Button', 'Fabric covered', ''], ['Closure', 'Self-fabric strap with metal buckle', 'Lockstitch 301, bar tacks']]
+  if (G.kind === 'sock') return [['Cuff', `1x1 rib with elastane, ${L('CFH')}`, 'Knitted in'], ['Leg and foot', 'Single jersey, 168 needles', 'Knitted to shape'], ['Heel', 'Reciprocated Y heel', 'Knitted in'], ['Toe', 'Hand-linked or Rosso seam, flat inside', 'Linked'], ['Artwork', 'Knitted jacquard unless the placement page names another method', ''], ['Finishing', 'Boarded, paired and tagged', '']]
+  if (G.kind === 'jacket') return jacketRows(G, L)
   const fl = G.kind === 'fleece', rows = [['Side seams', 'Overlocked', '4-thread overlock 514'], ['Shoulder seams', 'Overlocked, shoulder-to-shoulder tape', '4-thread overlock 514 + twin needle'], ['Neck tape', 'Self-fabric or herringbone, inside back neck', 'Lockstitch 301']]
   if (G.hood) rows.push(['Hood', 'Two panels, lined in self fabric, centre seam', 'Overlock 514, twin-needle topstitch'], ['Hood opening', `Turned ${unit === 'in' ? '1 in' : '2.5 cm'} tunnel, drawcord through metal eyelets`, 'Twin needle 406'], ['Pocket', `Kangaroo pocket ${L('PKW')} x ${L('PKH')}, slanted openings`, 'Twin needle on openings, lockstitch edges, bar tacks at corners'])
   else rows.push(['Neck', `Rib collar, ${L('RIB')} finished`, 'Overlock 514, twin-needle coverstitch 406 on body side'])
@@ -71,15 +83,28 @@ export function construction(name, m, unit) {
   rows.push(['Stitch density', 'All seams', '4 stitches/cm (10-11 SPI)'])
   return rows
 }
+function jacketRows(G, L) {
+  const d = G.close === 'button', rows = [['Side and underarm seams', d ? 'Felled' : 'Safety stitched, seam allowance turned to the back', d ? 'Twin-needle chainstitch 401' : '516'], ['Armholes', 'Sleeve set in', d ? 'Twin-needle chainstitch 401' : '516 + topstitch 301']]
+  if (G.yoke) rows.push(['Yokes', `Front ${G.yoke[0]} cm and back ${G.yoke[1]} cm below the shoulder point`, d ? 'Twin-needle topstitch 301' : 'Topstitch 301'])
+  rows.push(G.collar === 'stand' ? ['Collar', `${G.shell ? 'Self fabric' : '1x1 rib'}, stand-up, ${L('COL')} finished`, 'Lockstitch 301'] : ['Collar', `Two-piece with stand, interlined, ${L('CPT')} points`, 'Lockstitch 301, edge topstitch 5 mm'])
+  rows.push({zip: ['Front', 'Open-end zip, hem to top of collar', 'Lockstitch 301, topstitch 6 mm'], snap: ['Front', 'Placket with snaps, centre front overlap 2.5 cm', 'Lockstitch 301'], button: ['Front', 'Placket 5.6 cm with shank buttons', 'Twin-needle topstitch 301']}[G.close])
+  if (G.welt) rows.push(['Pockets', 'Two slanted welt pockets, 15 cm opening', 'Lockstitch 301, bar tacks at ends'])
+  if (G.chest) rows.push(['Chest pockets', `Pointed patch pockets ${L('PKW')} x ${L('PKH')}, buttoned flaps`, 'Twin-needle topstitch 301, bar tacks'], ['Shaping seams', 'Front and back, yoke to waistband', 'Twin-needle chainstitch 401'])
+  rows.push(['Cuffs', G.shell ? (d ? `Self fabric, ${L('CFH')}, one button` : `Self fabric, ${L('CFH')}, elastic inside`) : `1x1 rib, ${L('CFH')} finished, folded`, d ? 'Lockstitch 301' : '516'], G.m.BDH ? ['Waistband', G.shell ? (d ? `Self fabric, ${L('BDH')}, interlined` : `Self fabric, ${L('BDH')}, elastic inside`) : `1x1 rib, ${L('BDH')} finished, folded`, d ? 'Lockstitch 301' : '516'] : ['Bottom hem', `Turned ${L('HH')}, drawcord with toggles`, 'Lockstitch 301'], ['Stitch density', 'All seams', d ? '3.5 stitches/cm (9 SPI)' : '4 stitches/cm (10 SPI)'])
+  return rows
+}
 /** bill of materials: [component, material, placement, quantity] (colour filled by the tech pack) */
 export function bom(name, info, unit) {
   const G = garment(name), body = [info.fabric, info.gsm && info.gsm + ' g/m²'].filter(Boolean).join(', ')
-  const r = [['Main fabric', body, G.kind === 'cap' ? 'Crown, brim, strap' : 'Body' + (G.kind === 'tank' ? '' : ', sleeves') + (G.hood ? ', hood, pocket' : ''), 'body', 'per marker']]
+  const r = [['Main fabric', body, G.kind === 'cap' ? 'Crown, brim, strap' : G.kind === 'sock' ? 'Leg, foot, heel, toe' : 'Body' + (G.kind === 'tank' ? '' : ', sleeves') + (G.hood ? ', hood, pocket' : ''), 'body', 'per marker']]
   if (G.kind === 'cap') r.push(['Sweatband', 'Cotton twill', 'Inside rim', 'rib', '1'], ['Buckram', 'Fused, white', 'Front panels', null, '2'], ['Brim insert', 'PE board', 'Brim', null, '1'], ['Buckle', 'Metal slide buckle', 'Strap', 'metal', '1'])
-  else r.push(['Rib', G.kind === 'fleece' ? '1x1 rib, cotton / elastane, matching weight' : '1x1 rib, 95% cotton / 5% elastane', [G.hood ? '' : 'Collar', G.m.CFH && 'cuffs', G.m.BDH && 'waistband', G.kind === 'tank' && 'armhole binding'].filter(Boolean).join(', '), 'rib', 'per marker'])
+  else if (G.kind === 'sock') r.push(['Rib yarn', 'Same yarn with elastane', 'Cuffs', 'rib', 'per pair'])
+  else if (!G.shell) r.push(['Rib', G.kind === 'fleece' ? '1x1 rib, cotton / elastane, matching weight' : '1x1 rib, 95% cotton / 5% elastane', [G.hood ? '' : 'Collar', G.m.CFH && 'cuffs', G.m.BDH && 'waistband', G.kind === 'tank' && 'armhole binding'].filter(Boolean).join(', '), 'rib', 'per marker'])
   r.push(['Thread', 'Polyester core-spun, Tex 27', 'All seams', 'thread', 'as required'])
+  if (G.close) r.push({zip: ['Zip', `Open-end, ${G.shell ? 'nylon coil #5' : 'metal #5'}`, 'Centre front', 'cord', '1'], snap: ['Snaps', '15 mm ring snaps', 'Centre front', 'cord', '6'], button: ['Buttons', '17 mm metal shank buttons', 'Front, flaps, cuffs', 'metal', '10']}[G.close])
+  if (G.close && G.close !== 'button') r.push(['Lining', 'Polyester taffeta', 'Body and sleeves', null, 'per marker'])
   if (G.hood) r.push(['Drawcord', 'Cotton, 6 mm flat or round, tipped ends', 'Hood', 'cord', unit === 'in' ? '1 x 51 in' : '1 x 130 cm'], ['Eyelets', 'Metal, 10 mm', 'Hood', 'metal', '2'])
-  r.push(['Main label', info.label, G.kind === 'cap' ? 'Inside sweatband' : 'Inside centre back neck', null, '1'], ['Care label', info.care, G.kind === 'cap' ? 'Inside sweatband' : `Inside left side seam, ${unit === 'in' ? '4 in' : '10 cm'} above hem`, null, '1'], ['Packaging', info.packaging, '', null, '1'])
+  r.push(['Main label', info.label, G.kind === 'cap' ? 'Inside sweatband' : G.kind === 'sock' ? 'Printed band around the pair' : 'Inside centre back neck', null, '1'], ['Care label', info.care, G.kind === 'cap' ? 'Inside sweatband' : G.kind === 'sock' ? 'On the packaging' : `Inside left side seam, ${unit === 'in' ? '4 in' : '10 cm'} above hem`, null, '1'], ['Packaging', info.packaging, '', null, '1'])
   return r
 }
 
@@ -96,9 +121,12 @@ export function limitOf(l, P) {
 
 /** the sleeve edge and the bottom edge of a garment: what they are called, and whether they are rib (then they follow the rib colour) or folded fabric (then they follow the body) */
 export function edges(name) {
-  const G = garment(name); if (G.kind === 'cap') return {}
+  const G = garment(name); if (G.kind === 'cap') return {}; if (G.kind === 'sock') return {hem: {label: 'Heel and toe', rib: false, at: 'heel and toe'}}
+  if (G.shell) return {cuff: {label: 'Cuffs', rib: false, at: 'cuffs', panel: /^cuff/}, hem: G.m.BDH ? {label: 'Waistband', rib: false, at: 'waistband', panel: /^waistband/} : {label: 'Bottom hem', rib: false, at: 'bottom hem'}}
   return {cuff: G.m.CFH ? {label: 'Cuffs', rib: true, at: 'cuffs'} : G.kind === 'tank' ? {label: 'Armholes', rib: true, at: 'armhole binding'} : {label: 'Sleeve hems', rib: false, at: 'sleeve hems'}, hem: G.m.BDH ? {label: 'Waistband', rib: true, at: 'waistband'} : {label: 'Bottom hem', rib: false, at: 'bottom hem'}}
 }
+/** are there rib parts to colour */
+export const hasRib = name => !garment(name).shell
 export const HEM_CM = {cuff: 2.3, hem: 2.4}      // folded hems on the 3D models
 /** every part's real colour */
 export function partColors(name, c) { const rib = c.rib || c.base, E = edges(name), of = k => c[k] || (E[k]?.rib ? rib : c.base); return {base: c.base, rib, cuff: of('cuff'), hem: of('hem'), thread: c.thread || c.base, cord: c.cord || c.base} }

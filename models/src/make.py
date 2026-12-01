@@ -2,7 +2,7 @@
 import sys, json, time, os, numpy as np
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
-import pattern, garments, cloth
+import pattern, garments, cloth, details
 BUILD=os.path.join(os.path.dirname(__file__),"..","build")
 
 def weld(q): # ids for rows of q
@@ -73,6 +73,7 @@ def pack(panels,gap=2.0):
 
 def run(name):
     g=garments.GARMENTS[name]; t0=time.time()
+    cloth.DROP=g.get("drop",.35)
     panels,seams,info=g["fn"](); print(name,{k:round(v,1) for k,v in info.items()})
     m=pattern.build(panels,seams,g["h"]); n=len(m["X"])
     rib=np.zeros(n,bool)
@@ -115,9 +116,12 @@ def finish(name,g,m,panels,seams,X):
     for mk,host,(ou,ov) in g.get("patches",[]):      # patch pockets: their own panel, laid on the host surface
         p=mk(); q=pattern.build([p],[],.45); faces=np.where(tp==names.index(host))[0]
         fa,ba,sc=locate(UV,faces,q["V2"]+[ou,ov]); b3=ba[:,:,None]; base=(X[T[fa]]*b3).sum(1); nn=(N[T[fa]]*b3).sum(1); nn/=np.linalg.norm(nn,axis=1)[:,None]
-        sewn=np.minimum.reduce([polydist(q["V2"],p.edges[k]) for k in ("top","bottom","sideL","sideR")])
-        Xp=base+nn*(g["t"]+.06+np.minimum(sewn,5)*.07)[:,None]; order=np.argsort(q["W"]); assert len(q["X"])==len(q["V2"])
+        mine=hasattr(p,"sewn"); sewn=np.minimum.reduce([polydist(q["V2"],p.edges[k]) for k in (p.sewn if mine else ("top","bottom","sideL","sideR"))])
+        Xp=base+nn*(g["t"]+.06+(g["t"]*1.7 if p.name.startswith("flap") else 0)+np.minimum(sewn,5)*(.03 if mine else .07))[:,None]; order=np.argsort(q["W"]); assert len(q["X"])==len(q["V2"])
         T=np.concatenate([T,q["T"]+len(X)]); X=np.concatenate([X,Xp[order]]); UV=np.concatenate([UV,q["uv"]]); tp=np.concatenate([tp,np.full(len(q["T"]),len(panels))]); panels.append(p); names.append(p.name)
+    if g.get("fold"):
+        p,Xc,Tc,Uc=details.fold_collar(details.Surf(X,T,UV,tp,names),panels,**g["fold"]); T=np.concatenate([T,Tc+len(X)]); X=np.concatenate([X,Xc]); UV=np.concatenate([UV,Uc[Tc]]); tp=np.concatenate([tp,np.full(len(Tc),len(panels))]); panels.append(p); names.append(p.name)
+    cl=g.get("close") or {}; lines=g.get("lines",[])
     N=normals(X,T); nv=len(X)
     # --- per-vertex relief measured in flat pattern space: seam grooves, folded hems, rib step
     disp=np.zeros(nv); thick=np.full(nv,g["t"])
@@ -130,6 +134,11 @@ def finish(name,g,m,panels,seams,X):
                 dd=polydist(uv,p.edges[en]); gr=g.get("groove",.13)
                 r=np.where(dd<.12,-gr,np.where(dd<.75,gr*.22,0)); sel=dd<.75
                 old=disp[vid[sel]]; disp[vid[sel]]=np.where((old<0)|(r[sel]<0),-gr,np.maximum(old,r[sel]))
+        for pn,pl,_ in lines:      # seams inside a panel: yokes, shaping seams
+            if pn==p.name: disp[vid]=np.where(polydist(uv,np.array(pl,float))<.12,-.10,disp[vid])
+        w=cl.get("placket")
+        if w and p.name in ("front","waistband") and p.mat=="fabric":      # overlapped centre front
+            uc=np.abs(uv[:,0]-(0 if p.name=="front" else -cl["hw"]/2)); disp[vid]+=np.where(uc<w,g["t"]*.6,0)-np.where(np.abs(uc-w)<.1,.05,0)
         for pn,en,w in g["hems"]:
             if pn!=p.name: continue
             dd=polydist(uv,p.edges[en]); s=1/(1+np.exp(np.clip((dd-w)/.06,-40,40))); np.maximum.at(thick,vid,g["t"]*(1+.75*s))
@@ -147,8 +156,10 @@ def finish(name,g,m,panels,seams,X):
     FM=np.concatenate([ismr[tp]*1,2+ismr[tp]*1,ismr[rimP]*1])
     # --- stitches: short thread capsules laid on the surface along offset lines
     SV,ST=[],[]; oN=normals(Xo,T)
-    for pn,en,off,rows in g["stitches"]:
-        pi=names.index(pn); pl=panels[pi].edges[en]; faces=np.where(tp==pi)[0]
+    runs=[(pn,panels[names.index(pn)].edges[en],off,rows) for pn,en,off,rows in g["stitches"]]+[(pn,np.array(pl,float),.28,r) for pn,pl,r in lines]
+    if cl: w=cl.get("placket",2.05)-.35; runs+=[("front",np.array([(s*w,-cl["L"]+.3),(s*w,-cl["nd"]-.8)]),0.,1) for s in (-1,1)]
+    for pn,pl,off,rows in runs:
+        pi=names.index(pn); faces=np.where(tp==pi)[0]
         for r in range(rows):
             q=pattern.resample(pl,max(20,int(pattern.length(pl)/.15))); tg=np.gradient(q,axis=0); tg/=np.linalg.norm(tg,axis=1)[:,None]
             q=q+np.stack([-tg[:,1],tg[:,0]],1)*(off+r*.5)      # inward for a CCW boundary
@@ -182,6 +193,19 @@ def finish(name,g,m,panels,seams,X):
             a1=np.cross(en,[0,0,1.]); a1/=np.linalg.norm(a1); a2=np.cross(en,a1); ring=[eye+en*.06+.52*(np.cos(t)*a1+np.sin(t)*a2) for t in np.linspace(0,2*np.pi,25)]
             V,F=tube_mesh(ring,.13); ET.append(F+sum(map(len,EV))); EV.append(V)
         ex=dict(XV_Drawstrings=np.concatenate(SP),X_Drawstrings=np.concatenate(ST2),XV_Metal=np.concatenate(EV),X_Metal=np.concatenate(ET))
+    if cl:
+        c=cl
+        S3=details.Surf(Xo,T,UV,tp,names); trim=([],[]); metal=([],[])
+        if c["kind"]=="zip":
+            ce=panels[names.index("collar")].edges["botF"]; details.zipper(S3,garments.cf_path(c,c.get("col",0),(ce[0][0]+ce[-1][0])/2),trim,metal if c.get("metal") else trim)
+        else:
+            bt=c["kind"]=="button"; store=metal if bt else trim; low=-c["L"]+(3.2 if c.get("band") else 4.); spots=[("front",(0,v)) for v in np.linspace(-c["nd"]-1.6,low,c["n"]-(1 if c.get("band") else 0))]
+            if c.get("band"): spots.append(("waistband",(-c["hw"]/2,c["band"]/2)))
+            if c.get("flaps"): spots+=[("flap_l",(0,-3.9)),("flap_r",(0,-3.9))]
+            if bt: spots+=[(n,(0.,2.7)) for n in ("cuff_l","cuff_r")]
+            for pn,q in spots: P3,n3=S3(pn,[q],.02); details.add(store,*details.disc(P3[0],n3[0],.85 if bt else .75,.22))
+        for nm,s_ in (("Trim",trim),("Metal",metal)):
+            if s_[0]: ex["XV_"+nm]=np.concatenate(s_[0]); ex["X_"+nm]=np.concatenate(s_[1])
     np.savez(os.path.join(BUILD,name+".npz"),**ex,P=P,T=FT,U=FU,M=FM,SV=SV,ST=ST,S=S)
     meta=dict(name=name,fabric=g.get("fabric","jersey"),atlas_cm=float(S),panels={p.name:dict(material=p.mat,offset_cm=list(map(float,shift[i])),
         bbox_cm=[float(v) for v in np.r_[np.concatenate(list(p.edges.values())).min(0)+shift[i],np.concatenate(list(p.edges.values())).max(0)+shift[i]]],

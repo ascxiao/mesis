@@ -22,7 +22,7 @@ export function createView(host) {
   const fuzzed = () => cur?.traverse(m => { const M = m.isMesh && m.material; if (M?.userData.fuzz) M.sheenColor.copy(M.userData.fuzz).multiplyScalar(fuzzK) })
   const aim = (c, m) => { rig.quaternion.copy(c.quaternion); rig.position.set(0, 0, 2.2).applyQuaternion(c.quaternion).add(m); rig.updateMatrixWorld(true) }
   const gltf = new GLTFLoader(), ray = new THREE.Raycaster(); ray.firstHitOnly = true
-  let cur = null, box = new THREE.Box3(), centre = new THREE.Vector3(), dirty = true, tex = null, seq = 0
+  let solid = [], cur = null, box = new THREE.Box3(), centre = new THREE.Vector3(), dirty = true, tex = null, seq = 0
   const invalidate = () => { dirty = true }
   o.addEventListener('change', invalidate)
   const need = a => { const d = box.getSize(new THREE.Vector3()); return Math.max(d.y, Math.max(d.x, d.z) / a) }
@@ -44,7 +44,7 @@ export function createView(host) {
       const n = ++seq, g = (await gltf.loadAsync(`app://local/models/out/${name}.glb`)).scene
       if (n !== seq) { dispose(g); return false }        // a newer pick won
       if (cur) { s.remove(cur); dispose(cur) }
-      cur = g; s.add(g); g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) { const a = m.material, b = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(b, a); b.defines = {STANDARD: '', PHYSICAL: ''}; b.name = a.name; b.sheen = 1; b.sheenRoughness = .55; b.sheenColor = new THREE.Color(0, 0, 0); m.material = b; a.dispose() } if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) m.material.onBeforeCompile = decode; m.geometry.boundsTree = new MeshBVH(m.geometry, {maxLeafSize: 10}); m.raycast = acceleratedRaycast } }); box.setFromObject(g); box.getCenter(centre); tex = null; return true
+      cur = g; s.add(g); solid = []; g.traverse(m => { if (m.isMesh && !/^(Trim|Metal|Drawstrings|Thread|Eyelets)$/.test(m.material.name)) solid.push(m) }); g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) { const a = m.material, b = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(b, a); b.defines = {STANDARD: '', PHYSICAL: ''}; b.name = a.name; b.sheen = 1; b.sheenRoughness = .55; b.sheenColor = new THREE.Color(0, 0, 0); m.material = b; a.dispose() } if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) m.material.onBeforeCompile = decode; m.geometry.boundsTree = new MeshBVH(m.geometry, {maxLeafSize: 10}); m.raycast = acceleratedRaycast } }); box.setFromObject(g); box.getCenter(centre); tex = null; return true
     },
     /** colours: {base, rib, thread, cord}; canvas = the painted pattern atlas */
     material(canvas, colors, inside) {
@@ -52,7 +52,7 @@ export function createView(host) {
       if (tex?.image !== canvas) { tex = canvas.__tex || (canvas.__tex = Object.assign(new THREE.CanvasTexture(canvas), {flipY: false, anisotropy: 16})) }
       tex.needsUpdate = true; const lining = inside && (inside.__tex ||= Object.assign(new THREE.CanvasTexture(inside), {flipY: false})); if (lining) lining.needsUpdate = true
       const fuzz = c => { const q = new THREE.Color(c), top = Math.max(q.r, q.g, q.b, .004), k = Math.max(0, 1 - q.getHSL({}).l / .5) ** 2 * .13; return q.multiplyScalar(1 / top).lerp(new THREE.Color('#fff'), top < .02 ? 1 : .3).multiplyScalar(k) }      // dark cotton still catches light on its fuzz, otherwise it is a black cut-out
-      const by = {Fabric: '#fff', Rib: '#fff', Inside: colors.base, InsideRib: colors.rib, Thread: colors.thread, Drawstrings: colors.cord, Eyelets: colors.thread}
+      const by = {Fabric: '#fff', Rib: '#fff', Inside: colors.base, InsideRib: colors.rib, Thread: colors.thread, Drawstrings: colors.cord, Trim: colors.cord, Eyelets: colors.thread}
       cur.traverse(m => { if (!m.isMesh) return; const M = m.material; if (M.sheenColor) M.userData.fuzz = fuzz(/Rib/.test(M.name) ? colors.rib : colors.base); if (/^(Fabric|Rib)$/.test(M.name) && M.map !== tex) { M.map = tex; M.needsUpdate = true } if (by[M.name]) M.color.set(by[M.name]); if (/^Inside/.test(M.name) && lining && m.geometry.attributes.uv) { if (M.map !== lining) { M.map = lining; M.needsUpdate = true } } if (/^Inside/.test(M.name) && M.map) M.color.set('#fff') }); fuzzed(); dirty = true
     },
     onTurn(f) { const g = () => f(THREE.MathUtils.radToDeg(o.getAzimuthalAngle())); o.addEventListener('change', g); g() },
@@ -73,7 +73,7 @@ export function createView(host) {
     pick(e) {
       if (!cur) return null
       const b = r.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam)
-      const h = ray.intersectObject(cur, true)[0]
+      const h = ray.intersectObjects(solid, false)[0]      // cords, zips and buttons do not block the cloth under them
       return h && h.object.material.name === 'Fabric' ? {u: h.uv.x, v: 1 - h.uv.y, cmPerPx: h.distance * 200 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / b.height} : null
     },
     /** renders one view to a PNG blob without touching what is on screen */

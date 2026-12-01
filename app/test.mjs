@@ -9,6 +9,7 @@ import {tiles, repeatUnit, layersOn} from './core.js'
 import {limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
+const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`)
 const load = n => prepMeta(JSON.parse(fs.readFileSync(new URL(`../models/out/${n}.json`, import.meta.url))))
 const A = {a: {w: 1000, h: 500, mime: 'image/png', data: 'data:image/png;base64,AA==', name: 'x.png'}}
@@ -24,17 +25,18 @@ near(tee.panels.front.neckY, -10, .3); near(tee.panels.back.neckY, -2.4, .3)    
 { const l = mk({rot: 90}), c = corners(l, 10); near(Math.max(...c.map(p => p[0])), 5); near(Math.max(...c.map(p => p[1])), -15) }
 { const l = mk({}); applyPreset(l, presets('front', tee.panels.front)[0][1], A); const q = placement(l, tee, A); near(q.vert, 7); near(q.dx, 9.5); assert.equal(q.side, "wearer's left"); assert.ok(q.inside); assert.equal(q.dpi, Math.round(1000 / (9 / 2.54))) }
 assert.ok(!placement(mk({x: 27}), tee, A).inside)
-for (const g of ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'cap']) {
-  const m = load(g), l = mk({panel: 'brim' in m.panels ? 'brim' : 'sleeve_l' in m.panels ? 'sleeve_l' : 'back', y: 5}); fitLayer(l, m, A); assert.ok(m.panels[l.panel].printable, g)
+for (const g of GARMENTS) {
+  const m = load(g), l = mk({panel: 'brim' in m.panels ? 'brim' : 'sleeve_l' in m.panels ? 'sleeve_l' : 'back' in m.panels ? 'back' : 'left', y: 5}); fitLayer(l, m, A); assert.ok(m.panels[l.panel].printable, g)
   const spec = {basis: 'retail', base: 'M', sizes: SIZES, unit: 'cm', rows: {}}, rows = specRows(g, spec)
-  for (const r of rows) { assert.ok(r.label && r.base > 0, g + r.code); if (g !== 'cap') { near(r.sizes.M, r.base); near(r.sizes.L - r.sizes.M, r.grade, .051) } }
+  const one = g === 'cap' || g === 'socks'
+  for (const r of rows) { assert.ok(r.label && r.base > 0, g + r.code); if (!one) { near(r.sizes.M, r.base); near(r.sizes.L - r.sizes.M, r.grade, .051) } }
   // base size change keeps the same garment; the model column matches the real pattern
-  if (g !== 'cap') { near(specRows(g, {...spec, base: 'L'})[0].sizes.M, rows[0].sizes.M, .051); const f = m.panels.front, band = rows.find(r => r.code === 'BDH')?.model || 0; near(rows.find(r => r.code === 'CH').model, f.w, .6); near(rows.find(r => r.code === 'L').model, -f.box[1] + band, .6) }
+  if (!one) { near(specRows(g, {...spec, base: 'L'})[0].sizes.M, rows[0].sizes.M, .051); const f = m.panels.front, band = rows.find(r => r.code === 'BDH')?.model || 0; near(rows.find(r => r.code === 'CH').model, f.w, .6); near(rows.find(r => r.code === 'L').model, -f.box[1] + band, .6) }
   for (const s of ['front', 'back']) { const F = flat(g, Object.fromEntries(rows.map(r => [r.code, r.base])), s); assert.ok(!/NaN|undefined/.test(F.svg), g + s); for (const [k, v] of Object.entries(F.pom)) if (v) assert.ok(v.flat().every(Number.isFinite), g + k) }
   for (const basis of ['retail', 'model']) { const m = baseValues(specRows(g, {...spec, basis})), seen = new Set()      // every arrow is as long as the measurement it shows
     for (const s of ['front', 'back', ...(g === 'cap' || g === 'hoodie' ? ['side'] : [])]) for (const [k, p] of Object.entries(flat(g, m, s).pom)) if (p) { seen.add(k); near(p.reduce((d, q, i) => i ? d + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), m[k], .02) }
     assert.deepEqual(Object.keys(m).filter(k => !seen.has(k)), g === 'cap' ? ['CIR'] : []) }
-  const P = {garment: g, colors: {base: '#112233', panels: {}}, layers: [l, mk({panel: 'front', name: '<b>x</b>'})], assets: A, spec, info: {style: '<script>1</script>', number: '', brand: '', fabric: 'c', gsm: '1'}}
+  const P = {garment: g, colors: {base: '#112233', panels: {}}, layers: [l, mk({panel: g === 'socks' ? 'right' : 'front', name: '<b>x</b>'})], assets: A, spec, info: {style: '<script>1</script>', number: '', brand: '', fabric: 'c', gsm: '1'}}
   const h = techPack(P, m, {}, {}, 'today').html; assert.ok(!/<script|<b>x<\/b>|NaN|undefined/.test(h), g + ' html ' + (h.match(/.{60}(NaN|undefined|<script).{40}/) || [])[0]); assert.ok(openItems(P, m).length > 4)
   for (const u of ['cm', 'in']) assert.equal(new Set(specCsvRows({...P, spec: {...spec, unit: u}}).map(r => r.length)).size, 1)
 }
@@ -76,7 +78,7 @@ for (const g of ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'ta
 assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
 { // a drawing follows every measurement, and numbers that cannot go together are pointed out
   const spec = {basis: 'retail', base: 'M', sizes: SIZES, unit: 'cm', rows: {}}
-  for (const g of ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'cap']) for (const r of specRows(g, spec)) for (const k of [.8, 1.2]) assert.deepEqual(unfit(g, baseValues(specRows(g, {...spec, rows: {[r.code]: {v: r.base * k}}}))), [], g + r.code)
+  for (const g of GARMENTS) for (const r of specRows(g, spec)) for (const k of [.8, 1.2]) assert.deepEqual(unfit(g, baseValues(specRows(g, {...spec, rows: {[r.code]: {v: r.base * k}}}))), [], g + r.code)
   assert.ok(unfit('tee', baseValues(specRows('tee', {...spec, rows: {CH: {v: 110}}}))).includes('AH'))
 }
 { // repeats cover the panel, the printed unit has the right spacing, limits follow the method
@@ -93,7 +95,7 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
 { // edges follow the rib or the body until they get their own colour, and then show up in the pack
   const c = {base: '#ffffff', rib: '#112233', cuff: null, hem: null, panels: {}}
   assert.deepEqual([partColors('tee', c).cuff, partColors('tee', c).hem, partColors('hoodie', c).cuff, partColors('hoodie', c).hem, partColors('tank', c).cuff], ['#ffffff', '#ffffff', '#112233', '#112233', '#112233']); assert.equal(partColors('tee', {...c, hem: '#aa0000'}).hem, '#aa0000'); assert.deepEqual(edges('cap'), {})
-  for (const g of ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'cap']) { const P = {garment: g, colors: {...c, cuff: '#aa0000', hem: '#00aa00'}, layers: [], assets: {}, spec: {basis: 'retail', base: 'M', sizes: ['M'], unit: 'cm', rows: {}}, info: {style: 'x', fabric: 'cotton', gsm: '200'}}, h = techPack(P, load(g), {}, {}, 'd').html, E = edges(g); assert.ok(!/NaN|undefined/.test(h), g); if (E.cuff) { assert.ok(h.includes('#AA0000') && h.includes('fill="#aa0000"') && h.includes('fill="#00aa00"'), g); assert.ok(h.includes(E.hem.label) && h.includes(E.cuff.label), g) } }
+  for (const g of GARMENTS) { const P = {garment: g, colors: {...c, cuff: '#aa0000', hem: '#00aa00'}, layers: [], assets: {}, spec: {basis: 'retail', base: 'M', sizes: ['M'], unit: 'cm', rows: {}}, info: {style: 'x', fabric: 'cotton', gsm: '200'}}, h = techPack(P, load(g), {}, {}, 'd').html, E = edges(g); assert.ok(!/NaN|undefined/.test(h), g); for (const [k, c] of [['cuff', '#aa0000'], ['hem', '#00aa00']]) if (E[k]) assert.ok(h.includes(c.toUpperCase()) && h.includes(`fill="${c}"`) && h.includes(E[k].label), g + k) }
 }
 { // the Rust part, and the video file
   await loadFast(fs.readFileSync(new URL('./fast.wasm', import.meta.url))); const n = 200, px = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) if (Math.hypot(i % n - 100, (i / n | 0) - 100) < 80) px.set([200, 30, 40, 255], i * 4)

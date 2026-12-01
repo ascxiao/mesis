@@ -15,7 +15,11 @@ export function handles(x, l, h, k, tol, px = 1) {
   for (const c of [...C, R]) { x.beginPath(); c === R ? x.arc(...c, rr, 0, 7) : x.rect(c[0] - rr * .8, c[1] - rr * .8, rr * 1.6, rr * 1.6); x.fillStyle = c === R ? '#5b9bff' : '#fff'; x.fill(); x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 1.4 * px; x.stroke() }
 }
 /** folded hem in its own colour on this panel, or null */
-function foldOf(n, P, E) { const k = n === 'front' || n === 'back' ? 'hem' : /^sleeve/.test(n) ? 'cuff' : null; return k && E[k] && !E[k].rib && P.colors[k] ? {color: P.colors[k], h: HEM_CM[k]} : null }
+function foldOf(n, P, E, p) {
+  const k = p.regions ? 'hem' : ['cuff', 'hem'].find(q => E[q]?.panel?.test(n)) || (n === 'front' || n === 'back' ? 'hem' : /^sleeve/.test(n) ? 'cuff' : null); if (!k || !E[k] || E[k].rib || !P.colors[k]) return null
+  const whole = E[k].panel; if (whole && !whole.test(n)) return null
+  return (x, s) => { x.fillStyle = P.colors[k]; if (!p.regions) return x.fillRect((p.box[0] - 2) * s, whole ? (-p.box[3] - 2) * s : -(p.box[1] + HEM_CM[k]) * s, (p.w + 4) * s, whole ? (p.h + 4) * s : (HEM_CM[k] + 2) * s); for (const g of p.regions) { x.beginPath(); g.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * s, -b * s)); x.fill() } }
+}
 /** outline only, for the other selected layers */
 function outline(x, l, h, k, px = 1) { x.beginPath(); corners(l, h).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * k, -b * k)); x.closePath(); x.setLineDash([6 * px, 4 * px]); x.strokeStyle = '#5b9bff'; x.lineWidth = 2 * px; x.stroke(); x.setLineDash([]) }
 export function paintAtlas(cv, P, meta, images, o = {}) {
@@ -25,14 +29,14 @@ export function paintAtlas(cv, P, meta, images, o = {}) {
   for (const [n, p] of Object.entries(meta.panels)) {
     if (p.material === 'rib') { const [a, b, c, d] = p.bbox_cm; x.fillStyle = /^(cuff|binding)/.test(n) ? pc.cuff : n === 'waistband' ? pc.hem : pc.rib; x.fillRect((a - .9) * k, N - (d + .9) * k, (c - a + 1.8) * k, (d - b + 1.8) * k); continue }
     if (p.material !== 'fabric') continue
-    const fold = foldOf(n, P, E)
+    const fold = foldOf(n, P, E, p)
     const ls = layersOn(P.layers, n, meta).filter(l => images[l.asset]), sel = o.sel && P.layers.find(l => l.id === o.sel && l.panel === n && l.visible && images[l.asset])
     if (!ov[n] && !ls.length && !o.grid && !fold) continue
     const [a, b, c, d] = p.bbox_cm, m = .9      // bleed past the seam; panels sit 2 cm apart
     x.save(); x.beginPath(); x.rect((a - m) * k, N - (d + m) * k, (c - a + 2 * m) * k, (d - b + 2 * m) * k); x.clip()
     if (ov[n]) { x.fillStyle = ov[n]; x.fillRect(0, 0, N, N) }
     x.translate(p.offset_cm[0] * k, N - p.offset_cm[1] * k)
-    if (fold) { x.fillStyle = fold.color; x.fillRect((p.box[0] - 2) * k, -(p.box[1] + fold.h) * k, (p.w + 4) * k, (fold.h + 2) * k) }
+    fold?.(x, k)
     for (const l of ls) drawLayer(x, l, images[l.asset], heightOf(l, P.assets), k, p.box)
     if (o.grid) { x.strokeStyle = 'rgba(128,128,128,.6)'; x.lineWidth = Math.max(1, k * .05); x.beginPath(); for (let i = Math.ceil(p.box[0] / 5) * 5; i <= p.box[2]; i += 5) { x.moveTo(i * k, -p.box[3] * k); x.lineTo(i * k, -p.box[1] * k) } for (let j = Math.ceil(p.box[1] / 5) * 5; j <= p.box[3]; j += 5) { x.moveTo(p.box[0] * k, -j * k); x.lineTo(p.box[2] * k, -j * k) } x.stroke() }
     for (const l of P.layers) if (o.also?.has(l.id) && l.panel === n && l.visible) outline(x, l, heightOf(l, P.assets), k, Math.max(1, k * .07))
@@ -47,7 +51,7 @@ export function paintPanel(cv, P, meta, images, n, sel, also, limit) {
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh); x.imageSmoothingQuality = 'high'; x.translate(ox, oy)
   const out = new Path2D(); p.out.forEach(([a, b], i) => out[i ? 'lineTo' : 'moveTo'](a * k, -b * k)); out.closePath()
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 10; x.shadowOffsetY = 2; x.fillStyle = P.colors.panels?.[n] || P.colors.base; x.fill(out); x.restore()
-  const fold = foldOf(n, P, edges(P.garment)); if (fold) { x.save(); x.clip(out); x.fillStyle = fold.color; x.fillRect((p.box[0] - 2) * k, -(p.box[1] + fold.h) * k, (p.w + 4) * k, (fold.h + 2) * k); x.restore() }
+  const fold = foldOf(n, P, edges(P.garment), p); if (fold) { x.save(); x.clip(out); fold(x, k); x.restore() }
   const ls = layersOn(P.layers, n, meta).filter(l => images[l.asset])
   x.save(); x.globalAlpha = .18; for (const l of ls) if (!l.repeat) drawLayer(x, {...l, opacity: l.opacity * .22}, images[l.asset], heightOf(l, P.assets), k); x.restore()   // faint outside the cut line
   x.save(); x.clip(out); for (const l of ls) drawLayer(x, l, images[l.asset], heightOf(l, P.assets), k, p.box); x.restore()

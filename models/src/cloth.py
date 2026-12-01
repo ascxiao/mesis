@@ -7,15 +7,15 @@ wp.init()
 DEV = "cuda:0" if wp.is_cuda_available() else "cpu"
 
 # ---- body (invisible mannequin): z, half width, half depth, y centre
-# size M: chest ~99 cm, waist ~84, hip ~98 (Gildan/Bella+Canvas M = 38-41 in chest)
-# Athletic human torso (never shown): broad shoulders, chest, waist taper, hips, natural spine curve.
+# Lean athletic torso, size M (never shown): broad shoulders and chest (~101 cm), slim waist (~80) and hips (~94), so cloth hangs from the chest and falls in slightly.
 TORSO = np.array([
- [-110,15.5,9.0,0.6],[-85,18.6,9.8,0.8],[-72,20.2,10.4,0.0],[-62,20.4,10.5,-0.2],[-52,19.6,10.2,-0.5],[-43,18.9,10.0,-0.7],[-35,19.3,10.3,-0.5],
- [-27,20.3,10.6,0.0],[-20,20.8,10.9,0.1],[-15,19.7,10.4,0.4],[-11,17.8,9.5,0.8],[-7,15.2,8.2,1.1],[-4,11.6,7.2,1.1],[-1.5,8.1,6.6,0.8],[2,6.5,6.1,0.2],[8,6.0,5.9,-0.8],[14,5.6,5.6,-1.2]])
+ [-110,14.8,8.9,0.6],[-85,17.4,9.6,0.7],[-72,18.4,10.0,0.2],[-62,18.1,9.8,0.0],[-52,17.0,9.2,-0.2],[-43,16.5,8.8,-0.3],[-35,17.4,9.2,-0.2],
+ [-27,19.6,10.2,0.0],[-20,21.4,11.0,0.1],[-15,20.5,10.7,0.4],[-11,18.3,9.8,0.8],[-7,15.5,8.4,1.1],[-4,11.8,7.2,1.1],[-1.5,8.1,6.6,0.8],[2,6.5,6.1,0.2],[8,6.0,5.9,-0.8],[14,5.6,5.6,-1.2]])
 ZT = np.arange(-110, 14.01, 1.0)
+DROP = .35      # how much of the form's size reaches the waist: 0 = lean, 1 = straight and boxy
 def make_tab(form):
     """form = chest half width of the body in cm (21 = size M/L); scales the torso below the shoulders"""
-    t = TORSO.copy(); k = form/20.8; w = np.clip((-t[:,0]-8)/10, 0, 1); t[:,1] *= 1+(k-1)*w; t[:,2] *= 1+(k-1)*w*.6
+    t = TORSO.copy(); k = form/20.8; w = np.clip((-t[:,0]-8)/10, 0, 1)*(1-(1-DROP)*np.clip((-t[:,0]-26)/14, 0, 1)); t[:,1] *= 1+(k-1)*w; t[:,2] *= 1+(k-1)*w*.5      # a bigger form widens the chest, not the waist
     return np.stack([PchipInterpolator(t[:,0], t[:,i])(ZT) for i in (1,2,3)], 1).astype(np.float32)
 
 @wp.func
@@ -42,7 +42,7 @@ def body_sdf(p0: wp.vec3, tab: wp.array(dtype=wp.vec3), arm: float, head: float)
     d = (e - 1.0)*wp.min(r[0], r[1])
     d = smin(d, cone(p, wp.vec3(4.6,-6.4,-18.5), wp.vec3(10.5,-5.6,-16.5), 4.6, 4.2), 5.0)     # pecs
     d = smin(d, cone(p, wp.vec3(7.5,6.6,-12.5), wp.vec3(9.5,7.2,-24.0), 4.0, 3.6), 5.0)        # shoulder blades
-    d = smin(d, cone(p, wp.vec3(8.0,5.2,-66.0), wp.vec3(8.5,5.4,-72.0), 7.0, 7.0), 5.0)        # seat
+    d = smin(d, cone(p, wp.vec3(7.4,4.6,-66.0), wp.vec3(7.8,4.8,-72.0), 6.2, 6.2), 5.0)        # seat
     if p[2] > 14.0:
         d = wp.max(d, p[2]-14.0)
     j = wp.vec3(17.6, 0.9, -9.0)

@@ -23,6 +23,7 @@ Needs Python with `numpy`, `scipy` and `warp-lang` in `.venv`, an NVIDIA GPU, an
 
 ```bash
 cd models/src
-../../.venv/Scripts/python make.py hoodie   # sew and drape
+../../.venv/Scripts/python make.py hoodie   # sew and drape on the mannequin (cloth.py)
 ./b.sh hoodie export                        # write models/out/hoodie.glb
+./preview.sh hoodie                         # both, plus a preview sheet in models/renders
 ```
