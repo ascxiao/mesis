@@ -18,6 +18,7 @@ import {FINISH, hasFx, paintFx, crack, clearFx} from './finish.js'
 import {WASHES, SURFACES, newWash, cleanWash, clearWash} from './cloth.js'
 import {batchDialog, rosterDialog, STORES} from './batch.js'
 import {homePage} from './home.js'
+import {garmentPicker, ORDER as GARMENTS} from './picker.js'
 
 const $ = id => document.getElementById(id), host = window.host, uid = () => crypto.randomUUID()
 const savedLimits = () => { try { return cleanLimits(JSON.parse(localStorage.limits || '{}')) } catch { return {} } }, cleanLimits = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => k in METHODS && (v === null || (Array.isArray(v) && v.length === 2 && v.every(n => n > 0 && n < 500)))))
@@ -42,7 +43,7 @@ addEventListener('unhandledrejection', e => say(e.reason?.message || 'Something 
 // ---------- drawing
 let raf = 0, want = {}
 function redraw(o = {}) { Object.assign(want, {live: !!o.live}); raf ||= requestAnimationFrame(() => { raf = 0; paint(want.live) }) }
-const tol3d = () => Math.max(.3, Math.min(meta.panels[panel]?.w || 50, 60) * .016)
+const tol3d = () => Math.max(.3, Math.min(meta.panels[panel]?.w || 50, (meta.panels[panel]?.h || 50) * 6, 60) * .016)
 const colsOf = c => partColors(P.garment, c)
 const dyes = new Map()      // recoloured copies of artwork, one small and one full size per layer
 const recolours = l => l.tint || Object.keys(l.inks || {}).length, worn = l => l.finish === 'crack' && !l.stitch, dyedLayer = l => recolours(l) || l.stitch || worn(l)
@@ -250,7 +251,7 @@ async function editRoster() {
 }
 
 // ---------- garment
-let wanted = null
+let wanted = null, picker = null
 async function setGarment(name, keep, still, quiet) {
   wanted = name
   $('stage').classList.add('busy'); $('loading').textContent = 'Loading ' + garment(name).label; try {
@@ -311,7 +312,7 @@ const CLOTH = [['White', '#ffffff'], ['Off-white', '#e8e6e1'], ['Grey', '#b9b8b4
 const LOOK = {left: 0, right: 180, front: 0, back: 180, sleeve_l: 80, sleeve_r: -80, hood_l: 70, hood_r: -70, side_l: 70, side_r: -70, back_l: 150, back_r: -150}
 function targets() {
   const c = P.colors, G = garment(P.garment), l = layer(), part = (key, label, reset) => ({key, label, value: c[key] || c.base, own: !!c[key], reset, set: v => { c[key] = v }})
-  return [part('base', 'Body'), ...(hasRib(P.garment) ? [part('rib', G.kind === 'cap' ? 'Trims' : 'Rib', 'Same as body')] : []), ...Object.entries(edges(P.garment)).map(([k, e]) => ({key: k, label: e.label, value: colsOf(c)[k], own: !!c[k], follows: e.rib ? 'As rib' : 'As body', reset: e.rib ? 'Same as rib' : 'Same as body', set: v => { c[k] = v }})), ...(G.kind === 'sock' ? [] : [part('thread', 'Stitching', 'Same as body')]), ...(G.cord ? [part('cord', G.cord, 'Same as body')] : []),
+  return [part('base', 'Body'), ...(hasRib(P.garment) ? [part('rib', G.kind === 'cap' ? 'Trims' : 'Rib', 'Same as body')] : []), ...Object.entries(edges(P.garment)).map(([k, e]) => ({key: k, label: e.label, value: colsOf(c)[k], own: !!c[k], follows: e.rib ? 'As rib' : 'As body', reset: e.rib ? 'Same as rib' : 'Same as body', set: v => { c[k] = v }})), ...(G.kind === 'sock' || G.kind === 'strap' ? [] : [part('thread', 'Stitching', 'Same as body')]), ...(G.cord ? [part('cord', G.cord, 'Same as body')] : []),
     ...(c.wash ? [[2, 'c2'], [3, 'c3']].filter(([i]) => WASHES[c.wash.k][i]).map(([i, k]) => ({key: 'wash' + i, label: WASHES[c.wash.k][i], value: c.wash[k], own: true, set: v => { if (v) c.wash = {...c.wash, [k]: v} }})) : []),
     {key: 'bg', label: 'Background', value: P.bg, own: true, set: v => { P.bg = v; showBg = true; backdrop() }},
     ...(l && !l.locked ? [{key: 'art', label: 'Artwork: ' + l.name, value: l.tint, own: !!l.tint, follows: recolours(l) ? 'Inks changed' : 'Original', reset: 'Original colours', set: v => { l.tint = v; if (!v) l.inks = {} }},
@@ -349,7 +350,7 @@ function docUi() {
 }
 function ui() {
   undoUi(); docUi()
-  for (const b of $('garments').children) { const on = b.dataset.g === (garment(P.garment).of || P.garment); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 }
+  picker?.show(garment(P.garment).of || P.garment)
   const GV = garment(P.garment); $('neck').hidden = !GV.v || !garments.includes(GV.v); for (const b of $('neck').children) b.setAttribute('aria-pressed', (b.dataset.n === 'v') === !!GV.of)
   if (!$('tab-col').hidden) { keepFocus($('tab-col'), clothUi); cp.render() }
   lightUi(); historyUi()
@@ -621,7 +622,7 @@ const picture = () => { const s = [sel, ...also], g = grid; sel = null; also.cle
 const remember = () => picture().then(t => host.recent(t, garment(P.garment).label)).catch(e => console.warn(e))
 const newDoc = g => { if (fresh()) return tell((async () => { await adopt(blank()); if (g && g !== P.garment) { P.garment = g; if (family(g) === 'body') P.lastBody = g; for (const k of ['fabric', 'gsm']) P.info[k] = FABRICS[g]?.[k] || ''; await setGarment(g, true); last = snap(); ui() } await settle(null); $('home')?.close() })(), 'Could not start a new design') }
 async function openHome() {
-  const r = await homePage({list: () => host.recents(), garments: garments.filter(g => !garment(g).of).map(g => [g, garment(g).label]), current: {name: P.info.style || (filePath ? filePath.split(/[\\/]/).pop().replace(/\.mockup$/, '') : 'Untitled style'), garment: garment(P.garment).label, file: filePath, saved: pristine(), empty: pristine() && !filePath && !P.layers.length, pic: await picture().catch(() => '')},
+  const r = await homePage({list: () => host.recents(), garments: garments.filter(g => !garment(g).of).map(g => [g, garment(g).label.replace('Lanyard, ', '').replace(/^./, c => c.toUpperCase())]), current: {name: P.info.style || (filePath ? filePath.split(/[\\/]/).pop().replace(/\.mockup$/, '') : 'Untitled style'), garment: garment(P.garment).label, file: filePath, saved: pristine(), empty: pristine() && !filePath && !P.layers.length, pic: await picture().catch(() => '')},
     fresh: g => newDoc(g), browse: () => openDoc(), forget: p => host.forget(p), open: p => tell((async () => { if (!fresh()) return; const q = await host.openRecent(p); await adopt(parse(q.text)); await settle(q.path); $('home')?.close() })(), 'Could not open that file')})
   return r
 }
@@ -678,10 +679,9 @@ addEventListener('keydown', e => {
 })
 window.ready = (async () => {
   await loadFast(fetch('fast.wasm').then(r => r.arrayBuffer())); await Promise.race([Promise.all(Object.keys(FONTS).map(font => loadFont({...blankText(), font}))), new Promise(r => setTimeout(r, 3000))])
-  garments = await host.garments(); const order = ['tee', 'tee_oversized', 'longsleeve', 'tank', 'crewneck', 'hoodie', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']; garments.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)
+  garments = await host.garments(); const at = g => (GARMENTS.indexOf(garment(g).of || g) + 99) % 99 + (garment(g).of ? .5 : 0); garments.sort((a, b) => at(a) - at(b))
   for (const b of $('neck').children) b.onclick = () => { const q = garment(P.garment), g = b.dataset.n === 'v' ? q.v : q.of || P.garment; if (g !== (wanted || P.garment)) tell(setGarment(g, false, true), 'Could not load that garment') }
-  for (const g of garments.filter(g => !garment(g).of)) { const b = el(`<button role="radio" data-g="${esc(g)}"><img alt="" src="thumbs/${esc(g)}.webp" width="56" height="49">${esc(garment(g).label)}</button>`); b.onclick = () => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'); const im = b.firstElementChild; im.onerror = () => im.remove(); $('garments').append(b) }
-  $('garments').onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const a = [...$('garments').children], n = a[(a.indexOf(document.activeElement) + d + a.length) % a.length]; n.focus(); n.click() }
+  picker = garmentPicker($('garments'), garments.filter(g => !garment(g).of).map(g => [g, garment(g).label.replace('Lanyard, ', '').replace(/^./, c => c.toUpperCase())]), g => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'), 4)
   let d = null, was = null, bad = false; if (!location.search.includes('cli')) try { was = await host.restore(); if (was) d = parse(was.text) } catch (e) { console.error(e); bad = true; await host.setAside() }
   await adopt(blank()); savedSnap = last
   if (d) try { await adopt(d); filePath = was.path; if (was.saved) savedSnap = last; await host.dirty(!pristine()) } catch (e) { console.error(e); bad = true; await host.setAside(); await adopt(blank()) }

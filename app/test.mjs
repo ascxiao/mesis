@@ -12,7 +12,7 @@ import {tiles, repeatUnit, layersOn} from './core.js'
 import {METHODS, limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
-const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'tee_v', 'tee_oversized_v', 'longsleeve_v', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']
+const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'tee_v', 'tee_oversized_v', 'longsleeve_v', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'polo', 'cap', 'socks', 'lanyard', 'lanyard_double', 'lanyard_detach']
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`)
 const load = n => prepMeta(JSON.parse(fs.readFileSync(new URL(`../models/out/${n}.json`, import.meta.url))))
 const A = {a: {w: 1000, h: 500, mime: 'image/png', data: 'data:image/png;base64,AA==', name: 'x.png'}}
@@ -29,9 +29,9 @@ near(tee.panels.front.neckY, -12.8, .3); near(tee.panels.back.neckY, -3, .3)    
 { const l = mk({}); applyPreset(l, presets('front', tee.panels.front)[0][1], A); const q = placement(l, tee, A); near(q.vert, 7); near(q.dx, 9.5); assert.equal(q.side, "wearer's left"); assert.ok(q.inside); assert.equal(q.dpi, Math.round(1000 / (9 / 2.54))) }
 assert.ok(!placement(mk({x: 27}), tee, A).inside)
 for (const g of GARMENTS) {
-  const m = load(g), l = mk({panel: 'brim' in m.panels ? 'brim' : 'sleeve_l' in m.panels ? 'sleeve_l' : 'back' in m.panels ? 'back' : 'left', y: 5}); fitLayer(l, m, A); assert.ok(m.panels[l.panel].printable, g)
+  const m = load(g), l = mk({panel: 'strap_l' in m.panels ? 'strap_l' : 'brim' in m.panels ? 'brim' : 'sleeve_l' in m.panels ? 'sleeve_l' : 'back' in m.panels ? 'back' : 'left', y: 5}); fitLayer(l, m, A); assert.ok(m.panels[l.panel].printable, g)
   const spec = {basis: 'retail', base: 'M', sizes: SIZES, unit: 'cm', rows: {}}, rows = specRows(g, spec)
-  const one = g === 'cap' || g === 'socks'
+  const one = g === 'cap' || g === 'socks' || /^lanyard/.test(g)
   for (const r of rows) { assert.ok(r.label && r.base > 0, g + r.code); if (!one) { near(r.sizes.M, r.base); near(r.sizes.L - r.sizes.M, r.grade, .051) } }
   // base size change keeps the same garment; the model column matches the real pattern
   if (!one) { near(specRows(g, {...spec, base: 'L'})[0].sizes.M, rows[0].sizes.M, .051); const f = m.panels.front, band = rows.find(r => r.code === 'BDH')?.model || 0; near(rows.find(r => r.code === 'CH').model, f.w, .6); near(rows.find(r => r.code === 'L').model, -f.box[1] + band, .6) }
@@ -39,8 +39,8 @@ for (const g of GARMENTS) {
   for (const basis of ['retail', 'model']) { const m = baseValues(specRows(g, {...spec, basis})), seen = new Set()      // every arrow is as long as the measurement it shows
     for (const s of ['front', 'back', ...(g === 'cap' || g === 'hoodie' ? ['side'] : [])]) for (const [k, p] of Object.entries(flat(g, m, s).pom)) if (p) { seen.add(k); near(p.reduce((d, q, i) => i ? d + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), m[k], .02) }
     assert.deepEqual(Object.keys(m).filter(k => !seen.has(k)), g === 'cap' ? ['CIR'] : []) }
-  const P = {garment: g, colors: {base: '#112233', panels: {}}, layers: [l, mk({panel: g === 'socks' ? 'right' : 'front', name: '<b>x</b>'})], assets: A, spec, info: {style: '<script>1</script>', number: '', brand: '', fabric: 'c', gsm: '1'}}
-  const h = techPack(P, m, {}, {}, 'today').html; assert.ok(!/<script|<b>x<\/b>|NaN|undefined/.test(h), g + ' html ' + (h.match(/.{60}(NaN|undefined|<script).{40}/) || [])[0]); assert.ok(openItems(P, m).length > 4)
+  const P = {garment: g, colors: {base: '#112233', panels: {}}, layers: [l, mk({panel: g === 'socks' ? 'right' : /^lanyard/.test(g) ? 'strap_r' : 'front', name: '<b>x</b>'})], assets: A, spec, info: {style: '<script>1</script>', number: '', brand: '', fabric: 'c', gsm: '1'}}
+  const h = techPack(P, m, {}, {}, 'today').html; assert.ok(!/<script|<b>x<\/b>|NaN|undefined/.test(h), g + ' html ' + (h.match(/.{60}(NaN|undefined|<script).{40}/) || [])[0]); assert.ok(openItems(P, m).length > (/^lanyard/.test(g) ? 3 : 4), g)
   for (const u of ['cm', 'in']) assert.equal(new Set(specCsvRows({...P, spec: {...spec, unit: u}}).map(r => r.length)).size, 1)
 }
 { const tank = load('tank'), cap = load('cap'), l = mk({panel: 'sleeve_l', x: 1, y: 2, w: 9}), f = mk({w: 34}); for (const q of [l, f]) { moveLayer(q, 'tee', 'cap', 'tee', cap, A); moveLayer(q, 'cap', 'tank', 'tee', tank, A); moveLayer(q, 'tank', 'tee', 'tank', tee, A) } assert.deepEqual([l.panel, l.x, l.y, l.w, f.w], ['sleeve_l', 1, 2, 9, 34]); moveLayer(f, 'tee', 'cap', 'tee', cap, A); assert.ok(f.w < 20) }

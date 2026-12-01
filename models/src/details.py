@@ -25,7 +25,7 @@ def soft(A,n):
     for _ in range(n): A[1:-1]=.25*A[:-2]+.5*A[1:-1]+.25*A[2:]
     return A
 
-def fold_collar(S,panels,stand=3.0,back=6.0,point=7.2,spread=3.0,gap=.5,name="collar"):
+def fold_collar(S,panels,stand=3.0,back=6.0,point=7.2,spread=3.0,gap=.5,name="collar",mat="fabric"):
     """stand rising from the neck seam, rolled over, falling on the shoulders"""
     E={p.name:p.edges["neck"] for p in panels if p.name in ("front","back")}
     f=resample(E["front"],240); cf=int(np.argmin(np.abs(f[:,0]))); f=f if f[0,0]>0 else f[::-1]
@@ -54,7 +54,7 @@ def fold_collar(S,panels,stand=3.0,back=6.0,point=7.2,spread=3.0,gap=.5,name="co
     if (make.normals(X,T).reshape(na,-1,3)[:,-3]*o).sum()<0: T=T[:,::-1]      # the visible side of the fall is the outside
     a=UV[T[0,1]]-UV[T[0,0]]; c=UV[T[0,2]]-UV[T[0,0]]
     if a[0]*c[1]-a[1]*c[0]<0: UV=UV*[-1,1]
-    return rect(name,-abs(u).max(),-v[-1],abs(u).max(),0.),X,T,UV
+    p=rect(name,-abs(u).max(),-v[-1],abs(u).max(),0.); p.mat=mat; return p,X,T,UV
 
 def box(c,a,b,n,sa,sb,sn):
     V=np.array([c+a*x*sa+b*y*sb+n*w*sn for x in (-1,1) for y in (-1,1) for w in (-1,1)]); return V,np.array([(0,1,3),(0,3,2),(4,6,7),(4,7,5),(0,4,5),(0,5,1),(2,3,7),(2,7,6),(0,2,6),(0,6,4),(1,5,7),(1,7,3)])

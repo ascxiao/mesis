@@ -138,7 +138,7 @@ def finish(name,g,m,panels,seams,X):
             if pn==p.name: disp[vid]=np.where(polydist(uv,np.array(pl,float))<.12,-.10,disp[vid])
         w=cl.get("placket")
         if w and p.name in ("front","waistband") and p.mat=="fabric":      # overlapped centre front
-            uc=np.abs(uv[:,0]-(0 if p.name=="front" else -cl["hw"]/2)); disp[vid]+=np.where(uc<w,g["t"]*.6,0)-np.where(np.abs(uc-w)<.1,.05,0)
+            uc=np.abs(uv[:,0]-(0 if p.name=="front" else -cl["hw"]/2)); on=uv[:,1]>cl.get("end",-1e9); disp[vid]+=np.where((uc<w)&on,g["t"]*.9,0)-np.where((np.abs(uc-w)<.1)&on,.05,0)
         for pn,en,w in g["hems"]:
             if pn!=p.name: continue
             dd=polydist(uv,p.edges[en]); s=1/(1+np.exp(np.clip((dd-w)/.06,-40,40))); np.maximum.at(thick,vid,g["t"]*(1+.75*s))
@@ -157,7 +157,7 @@ def finish(name,g,m,panels,seams,X):
     # --- stitches: short thread capsules laid on the surface along offset lines
     SV,ST=[],[]; oN=normals(Xo,T)
     runs=[(pn,panels[names.index(pn)].edges[en],off,rows) for pn,en,off,rows in g["stitches"]]+[(pn,np.array(pl,float),.28,r) for pn,pl,r in lines]
-    if cl: w=cl.get("placket",2.05)-.35; runs+=[("front",np.array([(s*w,-cl["L"]+.3),(s*w,-cl["nd"]-.8)]),0.,1) for s in (-1,1)]
+    if cl: w=cl.get("placket",2.05)-.35; runs+=[("front",np.array([(s*w,cl.get("end",-cl["L"]+.3)+.25),(s*w,-cl["nd"]-.8)]),0.,1) for s in (-1,1)]+([("front",np.array([(-w,v),(w,v)]),0.,1) for v in (cl["end"]+.25,cl["end"]+1.9)] if "end" in cl else [])
     for pn,pl,off,rows in runs:
         pi=names.index(pn); faces=np.where(tp==pi)[0]
         for r in range(rows):
@@ -202,8 +202,9 @@ def finish(name,g,m,panels,seams,X):
             bt=c["kind"]=="button"; store=metal if bt else trim; low=-c["L"]+(3.2 if c.get("band") else 4.); spots=[("front",(0,v)) for v in np.linspace(-c["nd"]-1.6,low,c["n"]-(1 if c.get("band") else 0))]
             if c.get("band"): spots.append(("waistband",(-c["hw"]/2,c["band"]/2)))
             if c.get("flaps"): spots+=[("flap_l",(0,-3.9)),("flap_r",(0,-3.9))]
+            if c["kind"]=="polo": spots=[("front",(0,v)) for v in np.linspace(-c["nd"]-1.1,c["end"]+3.2,c["n"])]
             if bt: spots+=[(n,(0.,2.7)) for n in ("cuff_l","cuff_r")]
-            for pn,q in spots: P3,n3=S3(pn,[q],.02); details.add(store,*details.disc(P3[0],n3[0],.85 if bt else .75,.22))
+            for pn,q in spots: P3,n3=S3(pn,[q],.02); details.add(store,*details.disc(P3[0],n3[0],.85 if bt else .56 if c["kind"]=="polo" else .75,.22))
         for nm,s_ in (("Trim",trim),("Metal",metal)):
             if s_[0]: ex["XV_"+nm]=np.concatenate(s_[0]); ex["X_"+nm]=np.concatenate(s_[1])
     np.savez(os.path.join(BUILD,name+".npz"),**ex,P=P,T=FT,U=FU,M=FM,SV=SV,ST=ST,S=S)

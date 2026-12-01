@@ -5,7 +5,7 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c])
 export const fileSafe = s => Array.from(String(s ?? '').replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60).join('').replace(/[. ]+$/, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1_') || 'untitled'
 
-const NAMES = {sleeve_l: 'Left sleeve', sleeve_r: 'Right sleeve', hood_l: 'Hood left', hood_r: 'Hood right', side_l: 'Left side', side_r: 'Right side', back_l: 'Back left', back_r: 'Back right', left: 'Left sock', right: 'Right sock', pocket_l: 'Left pocket', pocket_r: 'Right pocket', flap_l: 'Left flap', flap_r: 'Right flap', welt_l: 'Left welt', welt_r: 'Right welt', cuff_l: 'Left cuff', cuff_r: 'Right cuff', binding_l: 'Left binding', binding_r: 'Right binding'}
+const NAMES = {sleeve_l: 'Left sleeve', sleeve_r: 'Right sleeve', hood_l: 'Hood left', hood_r: 'Hood right', side_l: 'Left side', side_r: 'Right side', back_l: 'Back left', back_r: 'Back right', left: 'Left sock', right: 'Right sock', strap_l: 'Left strap', strap_r: 'Right strap', tab: 'Short strap', pocket_l: 'Left pocket', pocket_r: 'Right pocket', flap_l: 'Left flap', flap_r: 'Right flap', welt_l: 'Left welt', welt_r: 'Right welt', cuff_l: 'Left cuff', cuff_r: 'Right cuff', binding_l: 'Left binding', binding_r: 'Right binding'}
 export const panelLabel = n => NAMES[n] || n.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 
 /** adds local outline, box and neck point to every panel of a model's sidecar */
@@ -15,7 +15,7 @@ export function prepMeta(meta) {
     p.out = p.outline_uv.map(([u, v]) => [u * A - ox, v * A - oy])
     const [a, b, c, d] = p.bbox_cm; p.box = [a - ox, b - oy, c - ox, d - oy]
     p.w = c - a; p.h = d - b
-    p.printable = p.material === 'fabric' && Math.min(p.w, p.h) > 4 && !/^(welt|flap)/.test(n)
+    p.printable = p.material === 'fabric' && (Math.min(p.w, p.h) > 4 || /^(strap|tab)/.test(n)) && !/^(welt|flap)/.test(n)
     p.neckY = crossings(p.out, 0).at(-1) ?? p.box[3]      // top of the panel on its centre line = neck seam on front/back
   }
   return meta
@@ -70,7 +70,7 @@ export function drag(layer, mode, pt0, cxOf = () => 0) {
 }
 const PLACE = ['panel', 'x', 'y', 'w', 'rot'], pick = l => Object.fromEntries(PLACE.map(k => [k, l[k]]))
 /** garment change: each layer remembers where it sat on every garment. A new garment starts from the last one of the same family (body or cap). */
-export const family = n => n === 'cap' || n === 'socks' ? n : 'body'
+export const family = n => n === 'cap' || n === 'socks' ? n : /^lanyard/.test(n) ? 'lanyard' : 'body'
 export function moveLayer(l, from, to, lastBody, meta, assets) {
   l.at = {...l.at, [from]: pick(l)}
   if (from.replace(/_v$/, '') === to.replace(/_v$/, '')) return      // only the neckline changed
@@ -97,13 +97,14 @@ export function fitLayer(l, meta, assets) {
 }
 /** common print positions; y = top edge below the neck seam */
 export function presets(panel, p, name) {
+  if (/^lanyard/.test(name)) return [['Once', {w: Math.min(12, p.w * .7), maxH: 1.9, x: 0, cy: 0, repeat: null}], ['Repeat along the strap', {w: 8, maxH: 1.7, x: 0, cy: 0, repeat: {type: 'grid', gx: 4, gy: 20, all: true}}]]
   if (name === 'socks') return [['Leg', {w: 5.5, x: 0, cy: p.neckY - 7.5}], ['Below cuff', {w: 3.5, x: 0, cy: p.neckY - 3.5}], ['Foot', {w: 6, x: 0, cy: p.neckY - 25, rot: panel === 'left' ? -90 : 90}]]
   if (name === 'cap') return panel === 'front' ? [['Front logo', {w: 9, x: 0, cy: p.box[0 + 1] + 5.6}]] : [['Centre', {w: Math.min(6, p.w * .6), x: centreX(p), cy: (p.box[1] + p.box[3]) / 2}]]
   if (panel === 'front') return [['Left chest', {w: 9, x: 9.5, top: p.neckY - 7}], ['Centre chest', {w: 25, x: 0, top: p.neckY - 7}], ['Full front', {w: 34, x: 0, top: p.neckY - 7}]]
   if (panel === 'back') return [['Nape', {w: 7, x: 0, top: p.neckY - 3}], ['Upper back', {w: 28, x: 0, top: p.neckY - 8}], ['Full back', {w: 35, x: 0, top: p.neckY - 8}]]
   return [['Centre', {w: Math.min(9, p.w * .5), x: centreX(p), cy: (p.box[1] + p.box[3]) / 2}]]
 }
-export function applyPreset(l, q, assets) { l.w = q.w; l.rot = q.rot || 0; l.x = q.x; const h = heightOf(l, assets); l.y = q.cy ?? q.top - h / 2 }
+export function applyPreset(l, q, assets) { l.w = q.maxH ? Math.min(q.w, q.maxH * assets[l.asset].w / assets[l.asset].h) : q.w; if (q.repeat !== undefined) l.repeat = q.repeat && {...q.repeat}; l.rot = q.rot || 0; l.x = q.x; const h = heightOf(l, assets); l.y = q.cy ?? q.top - h / 2 }
 
 /** how a factory locates this print. Front/back from the neck seam + centre line, everything else from the panel's lower edge + centre line. */
 export function placement(l, meta, assets) {
@@ -166,7 +167,7 @@ export function tiles(l, h, [x0, y0, x1, y1]) {
   return out
 }
 /** everything drawn on a panel, bottom to top: its own layers plus repeats that cover the whole garment */
-export const layersOn = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel]))).map(l => l.panel === n ? l : {...l, panel: n, x: l.x - centreX(meta.panels[l.panel]) + centreX(meta.panels[n])})
+export const layersOn = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel]))).map(l => l.panel === n ? l : {...l, panel: n, x: n === 'strap_r' && l.panel === 'strap_l' ? l.x - 2 * meta.panels.strap_l.box[2] : n === 'strap_l' && l.panel === 'strap_r' ? l.x + 2 * meta.panels.strap_l.box[2] : l.x - centreX(meta.panels[l.panel]) + centreX(meta.panels[n])})      // the two lanyard straps are one ribbon, so the print runs on over the neck
 /** one repeat unit for the printer: size in cm and where the artwork sits in it (from the top left) */
 export function repeatUnit(l, h) {
   const w = l.w + l.repeat.gx, t = h + l.repeat.gy, c = [w / 2, t / 2]

@@ -55,6 +55,13 @@ def mesh(name,P,T,U=None,M=None,mats=()):
 FAB=META.get("fabric","jersey"); ft=(KN,1.5,.45,.9) if FAB=="jersey" else (KN,1.7,.5,.92) if FAB=="heavy" else (KN,1.1,.35,.92)
 if FAB=="denim": ft=(save_img("denim_normal",height_to_normal(twill(),2.6),True),1.6,1.0,.9)
 if FAB=="wool": ft=(save_img("wool_normal",height_to_normal(fleece()*1.2,1.),True),2.2,.7,.96)
+def pique():
+    """small raised diamonds"""
+    N=512; y,x=np.mgrid[0:N,0:N]/N; a=np.abs(np.sin((x*8+y*8)*np.pi)); b=np.abs(np.sin((x*8-y*8)*np.pi)); return np.minimum(a,b)**.6*1.3+.12*np.abs(np.sin(y*48*np.pi))
+def ribbon():
+    N=512; y,x=np.mgrid[0:N,0:N]/N; return .8*np.abs(np.sin((x*14+y*7)*np.pi))*np.abs(np.sin(y*28*np.pi))**.5
+if FAB=="pique": ft=(save_img("pique_normal",height_to_normal(pique(),2.2),True),1.35,.75,.93)
+if FAB=="ribbon": ft=(save_img("ribbon_normal",height_to_normal(ribbon(),2.2),True),1.2,.95,.82)
 if FAB=="nylon": ft=(save_img("nylon_normal",height_to_normal(plain(),.5),True),2.4,.35,.54)
 mats=[mat("Fabric",*ft),mat("Rib",RB,1.3,.8,.9),mat("Inside",*((FL,3.,.8,.95) if FAB=="fleece" else ft)),mat("InsideRib",RB,1.3,.8,.9),mat("Thread",None,1,0,.75)]
 EXTRA=[k[2:] for k in D.files if k.startswith("X_")]
@@ -62,7 +69,7 @@ body=mesh("Garment",D["P"],D["T"],D["U"],D["M"],mats[:4])
 objs=[body]
 if len(D["ST"]): objs.append(mesh("Stitches",D["SV"],D["ST"],None,None,[mats[4]]))
 for e in EXTRA:
-    d=D["X_"+e]; mm=mat(e,None,1,0,.8 if e!="Metal" else .3); mm.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=float(e=="Metal"); (mats.append(mm) if e!="Metal" else None); objs.append(mesh(e,D["XV_"+e],d,None,None,[mm]))
+    d=D["X_"+e]; mm=mat(e,None,1,0,(.5 if "lanyard" in NAME else .8) if e!="Metal" else .28); mm.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=float(e=="Metal"); (mats.append(mm) if e!="Metal" else None); objs.append(mesh(e,D["XV_"+e],d,None,None,[mm]))
 
 # print lies on the same UVs: META outlines give the app its panels
 def view_layer_select(os_):
@@ -101,7 +108,7 @@ for spec in [a for a in A if a.startswith("render:")]:
         area((-2.2,-1.1,.7),.8,62); area((2.2,-1.6,.2),1.8,9); area((1.6,1.6,1.3),.8,45); area((-1.8,1.6,.3),1.0,26); sc.render.film_transparent=False
         cam=bpy.data.objects.new("cam",bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); sc.camera=cam; cam.data.lens=85
     cam=sc.camera
-    V=np.concatenate([np.array([(o.matrix_world@v.co)[:] for v in o.data.vertices]) for o in objs[:1]]); lo,hi=V.min(0),V.max(0); c=Vector(((lo+hi)/2).tolist()); size=max((hi-lo)[2]*1.0,(hi-lo)[0],.0)*(1.0 if NAME not in ("cap","socks") else 1.45)
+    V=np.concatenate([np.array([(o.matrix_world@v.co)[:] for v in o.data.vertices]) for o in objs[:1]]); lo,hi=V.min(0),V.max(0); c=Vector(((lo+hi)/2).tolist()); size=max((hi-lo)[2]*1.0,(hi-lo)[0],.0)*(1.0 if NAME not in ("cap","socks") and "lanyard" not in NAME else 1.45)
     for v in views.split(","):
         tgt=c.copy(); dist=size*1.16*85/36
         if v=="front": d=(0,-1,.06)
