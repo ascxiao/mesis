@@ -16,14 +16,14 @@ def blob(c,ax,half,e=.35,nu=32,nv=20):
     """rounded box: superellipsoid. ax = 3 unit vectors, half = half sizes"""
     u=np.linspace(-np.pi,np.pi,nu); v=np.linspace(-np.pi/2,np.pi/2,nv); U,V=np.meshgrid(u,v,indexing="ij"); p=lambda x,k: np.sign(x)*np.abs(x)**k
     L=np.stack([p(np.cos(V),e)*p(np.cos(U),e),p(np.cos(V),e)*p(np.sin(U),e),p(np.sin(V),e)],-1)*half; return outward((L@np.array(ax)+c).reshape(-1,3),grid(nu,nv),c)
-def plate(c,ax,out,th,bev=.12):
+def plate(c,ax,out,th,bev=.12,dome=0.,soft=3):
     """flat part cut from an outline (x across, y down), with rounded edges. The outline must be visible from its centre."""
     P=np.array(out,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[P,P[:1]],axis=0),axis=1))]; s=np.linspace(0,d[-1],160,endpoint=False); P=np.stack([np.interp(s,d,np.r_[P,P[:1]][:,k]) for k in (0,1)],1)
-    for _ in range(3): P=.25*np.roll(P,1,0)+.5*P+.25*np.roll(P,-1,0)
+    for _ in range(soft): P=.25*np.roll(P,1,0)+.5*P+.25*np.roll(P,-1,0)
     t=np.roll(P,-1,0)-np.roll(P,1,0); n=unit(np.stack([t[:,1],-t[:,0]],1)); m=P.mean(0); n*=np.sign((n*(P-m)).sum())
     a=np.linspace(0,np.pi/2,6); rings=[(bev*(1-np.sin(x)),-th/2+bev*(1-np.cos(x))) for x in a[::1]]; prof=[(bev*(1-np.sin(x)),-th/2+bev*(1-np.cos(x))) for x in a]+[(bev*(1-np.sin(x)),th/2-bev*(1-np.cos(x))) for x in a[::-1]]
-    prof=[(1e3,-th/2)]+prof+[(1e3,th/2)]; R=[]
-    for o,z in prof: q=(m+(P-m)*.001 if o>100 else P-n*o); R.append(np.c_[q,np.full(len(q),z)])
+    cap=list(2+np.linspace(.04,.97,9)); up=lambda c: th/2+dome*np.sin(min(1.,c-2.)*np.pi/2); prof=[(c,-up(c)) for c in cap[::-1]]+prof+[(c,up(c)) for c in cap]; R=[]
+    for o,z in prof: q=(m+((P-n*bev)-m)*(3.-o) if o>2 else P-n*o); R.append(np.c_[q,np.full(len(q),z)])
     R=np.stack(R); R=np.concatenate([R,R[:,:1]],1); X=R.reshape(-1,3)[:,[0,2,1]]@np.array(ax)+c; return outward(X,grid(len(prof),R.shape[1]),c+np.array(ax[0])*m[0]+np.array(ax[2])*m[1])
 
 def sweep(P,r,n,flat=1.,closed=False,k=18):
@@ -39,6 +39,11 @@ def sweep(P,r,n,flat=1.,closed=False,k=18):
 def dense(pts,n=140):
     """smooth curve through a few points"""
     p=np.array(pts,float); t=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(p,axis=0),axis=1)))]; q=CubicSpline(t,p)(np.linspace(0,t[-1],n*4)); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; u=np.linspace(0,d[-1],n); return np.stack([np.interp(u,d,q[:,k]) for k in range(q.shape[1])],1)
+def loft(C,across,n,hw,ht,e=.55,round_=.12,k=40):
+    """smooth solid through centres C: half widths hw along `across`, half thicknesses ht along n, rounded at both ends"""
+    C=np.array(C,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; u=np.unique(np.r_[round_*(1-np.cos(np.linspace(0,np.pi/2,9))),np.linspace(round_,L[-1]-round_,40),L[-1]-round_*(1-np.cos(np.linspace(0,np.pi/2,9)))]); at=lambda v:np.interp(u,L,v); X0=np.stack([at(C[:,i]) for i in range(3)],1); w,t=at(np.array(hw,float)),at(np.array(ht,float))
+    q=np.clip(np.minimum(u,L[-1]-u)/round_,0,1); cap=np.sqrt(np.maximum(1-(1-q)**2,1e-5)); inset=np.minimum(round_,w)*(1-cap); w=np.maximum(w-inset,w*.02*0+1e-3); t=np.maximum(t*cap,1e-3); an=np.linspace(0,2*np.pi,k+1); ca,sa=np.sign(np.cos(an))*np.abs(np.cos(an))**e,np.sign(np.sin(an))*np.abs(np.sin(an))**e
+    X=X0[:,None]+across*(w[:,None]*ca)[:,:,None]+n*(t[:,None]*sa)[:,:,None]; X=np.concatenate([np.repeat(X0[:1,None],k+1,1),X,np.repeat(X0[-1:,None],k+1,1)]); V=X.reshape(-1,3); T=grid(len(X),k+1); p=V[T]; N=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]); good=np.linalg.norm(N,axis=1)>1e-12; T,N,p=T[good],N[good],p[good]; mid=X0.mean(0); return V,(T[:,::-1] if (N*(p.mean(1)-mid)).sum()<0 else T)
 def lathe(c,d,s,n,prof,k=32):
     """turned part: prof = (radius, distance along d)"""
     p=dense(prof,60); an=np.linspace(0,2*np.pi,k+1); X=c+d[None,None]*p[:,1,None,None]+(s[None,None]*np.cos(an)[None,:,None]+n[None,None]*np.sin(an)[None,:,None])*np.maximum(p[:,0],1e-4)[:,None,None]; V=X.reshape(-1,3); T=grid(len(p),k+1); q=V[T]; N=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); good=np.linalg.norm(N,axis=1)>1e-12; T,N,q=T[good],N[good],q[good]; ax=c+d*((q.mean(1)-c)@d)[:,None]; return V,(T[:,::-1] if (N*(q.mean(1)-ax)).sum()<0 else T)
@@ -59,29 +64,30 @@ def build(name):
         if seam is not None: b=b[~((row==seam%n).all(1))]      # the other strap goes on here, no edge
         rim=np.concatenate([np.stack([b[:,1],b[:,0],b[:,0]+m],1),np.stack([b[:,1],b[:,0]+m,b[:,1]+m],1)]); tt=np.concatenate([T,T[:,::-1]+m,rim]); u2=UV.reshape(-1,2); ui=np.c_[2*u2[:,0].mean()-u2[:,0],u2[:,1]]      # the inside carries the same part of the design, the right way round
         k2=len(T); T_.append(tt+base); M_.append(np.zeros(len(tt),int)); oth=np.concatenate([u2,u2])[rim]
-        U_.append((u2[T],panel)); U_.append((ui[T[:,::-1]],panel)); U_.append((oth,panel))
-        for n_,u_ in ((panel,u2),): panels[n_]=np.concatenate([u_]+([panels[n_]] if n_ in panels else []))
+        U_.append((u2[T],panel)); un=panel.replace("strap","inside"); U_.append((ui[T[:,::-1]],un)); U_.append((oth,panel))      # the underside is a part of its own
+        for n_,u_ in ((panel,u2),)+(((un,ui),) if un!=panel else ()): panels[n_]=np.concatenate([u_]+([panels[n_]] if n_ in panels else []))
     def fold(p,d,n,depth,back=FOLD,m=26):
         """the strap end turns round a bar at p and comes back up behind. depth = distance between the two layers"""
         a=np.linspace(0,np.pi,m); r=depth/2; c=p-n*r; arc=c+n*(r*np.cos(a))[:,None]+d*(r*np.sin(a))[:,None]; up=arc[-1]-d*np.linspace(0,back,30)[1:,None]; na=n*np.cos(a)[:,None]+d*np.sin(a)[:,None]
         return np.concatenate([arc[1:],up]),np.concatenate([na[1:],np.tile(-n,(len(up),1))])
     def rivet(p,n): s=unit(np.cross(n,down)); add("Metal",lathe(p,n,s,np.cross(n,s),[(.0,.17),(.16,.165),(.30,.14),(.40,.10),(.455,.06),(.50,.04),(.51,.0),(.49,-.03)],48))
-    def bar_ring(p,d,n):
-        """D-ring: the straight side lies in the fold, the bow hangs below"""
-        s=unit(np.cross(d,n)); w=W/2+.24; t=np.linspace(0,np.pi,60); bow=[(w*np.cos(x),1.12*np.sin(x)) for x in t]; bar=[(x,0) for x in np.linspace(-w,w,30)[1:-1]]; q=np.array(bow+bar)
-        for _ in range(5): q=.25*np.roll(q,1,0)+.5*q+.25*np.roll(q,-1,0)
-        add("Metal",sweep([p+s*x+d*y for x,y in q],.1,n,closed=True)); return p+d*1.10
+    def bar_ring(p,d,n): return p
     def hook(top,d,n,tilt=.0):
-        """swivel trigger hook: an eye round the D-ring, a turned swivel, a one-piece hook and a sprung gate with a thumb lever. 4 cm"""
-        s=unit(np.cross(d,n)); d=unit(d+s*tilt); s=unit(np.cross(d,n)); at=lambda a,b,c=0.: top+s*a+d*b+n*c
-        an=np.linspace(0,2*np.pi,40,endpoint=False); add("Metal",sweep([at(0,.10+.25*np.sin(x),.21*np.cos(x)) for x in an],.085,s,closed=True))      # the eye stands square to the ring, so it goes round its wire
-        add("Metal",lathe(top,d,s,n,[(.0,.36),(.15,.40),(.17,.50),(.11,.58),(.11,.64),(.27,.70),(.30,.78),(.27,.86),(.13,.92),(.13,1.0),(.0,1.04)]))
-        # hook: shoulders, down the left side, round the bottom, up to the tip on the right
-        sh=dense([(.40,1.30),(.22,1.04),(-.02,.98),(-.28,1.08),(-.50,1.42),(-.62,1.95),(-.64,2.55),(-.54,3.15),(-.30,3.62),(.02,3.78),(.34,3.62),(.55,3.22),(.61,2.92)],200); u=np.linspace(0,1,len(sh)); r=np.interp(u,[0,.10,.2,.45,.7,.92,1],[.16,.20,.21,.175,.165,.15,.135]); add("Metal",sweep([at(x,y) for x,y in sh],r,n,.82))
-        add("Metal",blob(at(.02,1.12),[s,n,d],np.array([.40,.17,.20]),.7))
-        gate=dense([(.36,1.22),(.50,1.55),(.585,2.0),(.615,2.5),(.61,2.97)],80); add("Metal",sweep([at(x,y) for x,y in gate],np.interp(np.linspace(0,1,80),[0,.2,1],[.15,.125,.115]),n,.9))
-        lev=dense([(.46,1.42),(.66,1.36),(.84,1.22),(.95,1.04)],50); add("Metal",sweep([at(x,y) for x,y in lev],np.interp(np.linspace(0,1,50),[0,.6,1],[.10,.105,.15]),n,1.15)); add("Metal",blob(at(.40,1.30),[s,d,n],np.array([.115,.115,.2]),.9,20,12))      # lever, and the pin the gate turns on
-    def end(p,d,n,depth): rivet(p-d*1.45+n*(TH/2),n); rivet(p-d*1.45-n*(depth+TH/2),-n); return bar_ring(p-n*depth/2+d*(depth/2-TH/2-.155),d,n)
+        """D-ring and trigger hook, traced from a photo of a real one (25 mm strap, 41 mm tall). K cm per photo pixel, bar of the ring at (512,120); x runs to the viewer's right"""
+        s=-unit(np.cross(d,n)); K=.00495; at=lambda px,py,c=0.: top+s*((px-512)*K)+d*((py-120)*K)+n*c; ax=[s,n,d]; tr=lambda q: [at(x,y) for x,y in q]
+        ring=np.array([(300,120),(512,119),(724,120),(772,134),(799,172),(803,215),(790,262),(762,306),(722,344),(670,375),(610,394),(512,402),(414,394),(354,375),(302,344),(262,306),(234,262),(221,215),(225,172),(252,134)],float)
+        for _ in range(4): q=np.roll(ring,-1,0); ring=np.stack([.75*ring+.25*q,.25*ring+.75*q],1).reshape(-1,2)      # rounds it without moving it
+        add("Metal",sweep(tr(ring),.115,n,closed=True))
+        lat=lambda prof,k=40: add("Metal",lathe(at(512,120),d,s,n,prof,k)); Y=lambda py:(py-120)*K
+        add("Metal",blob(at(514,401),ax,np.array([.50,.19,.165]),.6)); lat([(.0,Y(345)),(.17,Y(346)),(.21,Y(352)),(.21,Y(366)),(.0,Y(368))]); lat([(.0,Y(430)),(.14,Y(431)),(.14,Y(444)),(.0,Y(446))])      # boss, post head, post
+        lat([(.0,Y(436)),(.30,Y(437)),(.355,Y(442)),(.36,Y(454)),(.355,Y(466)),(.30,Y(471)),(.0,Y(472))])      # collar
+        rows=[(464,455,591,.165),(500,449,595,.185),(560,440,602,.19),(610,430,609,.175),(652,420,613,.15)]; add("Metal",loft([at((l+r)/2,y) for y,l,r,_ in rows],s,n,[(r-l)/2*K for _,l,r,_ in rows],[q for *_,q in rows],.5,.07))      # tapered body
+        loop=dense([(462,540),(438,612),(418,690),(411,760),(421,828),(452,884),(500,914),(552,912),(600,886),(634,842),(648,806),(649,786)],220); u=np.linspace(0,1,220); add("Metal",sweep(tr(loop),np.interp(u,[0,.18,.35,.6,.9,1],[.16,.135,.122,.122,.118,.112]),n,1.05))
+        gate=dense([(588,596),(606,648),(624,712),(645,772)],90); add("Metal",sweep(tr(gate),np.interp(np.linspace(0,1,90),[0,.3,1],[.12,.105,.10]),n,1.0))
+        for side in (1,-1):      # pivot: a hollow rivet through the body
+            c=at(513,580,side*.175); an=np.linspace(0,2*np.pi,40,endpoint=False); add("Metal",sweep([c+s*.115*np.cos(x)+d*.115*np.sin(x) for x in an],.042,n,closed=True,k=12))
+        add("Metal",loft([at(x,y) for x,y in ((452,620),(400,627),(350,634),(316,640))],unit(d+s*.1),n,[.19,.205,.21,.20],[.06,.062,.062,.058],.6,.17))      # thumb tab
+    def end(p,d,n,depth): rivet(p-d*1.45+n*(TH/2),n); rivet(p-d*1.45-n*(depth+TH/2),-n); return bar_ring(p-n*depth/2+d*.03,d,n)
 
     if name=="lanyard_double":      # worn: flat on the chest, over the shoulders, round the back of the neck
         def half(zb):
@@ -93,7 +99,7 @@ def build(name):
         L,_=half(lo); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; g=TOTAL/2-d      # distance from the middle of the neck
         key=np.array([0,3.,6.5,9.5,13.,18.,24.,46.]); vec=np.array([(0,.90,.44),(0,.90,.44),(-.38,.66,.65),(-.62,.05,.80),(-.55,-.55,.62),(-.38,-.86,.30),(-.14,-.98,.06),(0,-1,0)]); NL=unit(np.stack([np.interp(g,key,vec[:,k]) for k in range(3)],1))
         for _ in range(60): NL[1:-1]=.25*NL[:-2]+.5*NL[1:-1]+.25*NL[2:]; NL[-1]=unit(NL[-2]*[0,1,1])
-        tw=.05*np.sin(d*.22); NL=unit(NL+np.stack([tw,0*tw,0*tw],1)); R=L[::-1]*[-1,1,1]; NR=NL[::-1]*[-1,1,1]; dp=.34
+        tw=.05*np.sin(d*.22); NL=unit(NL+np.stack([tw,0*tw,0*tw],1)); R=L[::-1]*[-1,1,1]; NR=NL[::-1]*[-1,1,1]; dp=.36
         for side,(pth,nr,panel) in enumerate(((L,NL,"strap_l"),(R,NR,"strap_r"))):
             e=pth[0] if side==0 else pth[-1]; nn=front; dd=unit((pth[0]-pth[4]) if side==0 else (pth[-1]-pth[-5])); fp,fn=fold(e,dd,nn,dp)
             ribbon(panel,pth,nr,-TOTAL/4,-1 if side==0 else 0); ribbon(panel,np.r_[[e],fp],np.r_[[nn],fn],-TOTAL/4 if side==0 else TOTAL/4,0,1 if side==0 else -1)
@@ -107,7 +113,7 @@ def build(name):
         lo,hi=.5,1.6
         for _ in range(50):
             m=(lo+hi)/2; lo,hi=(lo,m) if walk(m)[2]>TOTAL/2 else (m,hi)
-        R,NR,_=walk(lo); L,NL=R[::-1]*[-1,-1,1],NR[::-1]*[-1,-1,1]; dp=.34; fp,fn=fold(L[0],down,front,dp)
+        R,NR,_=walk(lo); L,NL=R[::-1]*[-1,-1,1],NR[::-1]*[-1,-1,1]; dp=.36; fp,fn=fold(L[0],down,front,dp)
         ribbon("strap_l",L,NL,-TOTAL/4,-1); ribbon("strap_l",np.r_[L[:1],fp],np.r_[[front],fn],-TOTAL/4,0); ribbon("strap_r",R[:-4],NR[:-4],-TOTAL/4,0)      # the back strap ends between the layers of the fold
         e=L[0]
         if name=="lanyard": hook(end(e,down,front,dp),down,front)
@@ -128,7 +134,7 @@ def build(name):
 
     class Q: pass
     objs=[]
-    for n,u in panels.items():
+    for n,u in sorted(panels.items(),key=lambda q:q[0].startswith("inside")):
         q=Q(); q.name=n; q.mat="fabric"; lo_,hi_=u.min(0),u.max(0); q.edges={"box":np.array([lo_,[hi_[0],lo_[1]],hi_,[lo_[0],hi_[1]],lo_])}; objs.append(q)
     pos,S=make.pack(objs); U=np.concatenate([(u+np.array(pos[n]))/S for u,n in U_]); ex={}
     for k,(V,F) in extra.items():

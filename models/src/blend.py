@@ -69,7 +69,7 @@ body=mesh("Garment",D["P"],D["T"],D["U"],D["M"],mats[:4])
 objs=[body]
 if len(D["ST"]): objs.append(mesh("Stitches",D["SV"],D["ST"],None,None,[mats[4]]))
 for e in EXTRA:
-    d=D["X_"+e]; mm=mat(e,None,1,0,(.5 if "lanyard" in NAME else .8) if e!="Metal" else .28); mm.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=float(e=="Metal"); (mats.append(mm) if e!="Metal" else None); objs.append(mesh(e,D["XV_"+e],d,None,None,[mm]))
+    d=D["X_"+e]; mm=mat(e,None,1,0,(.5 if "lanyard" in NAME else .8) if e!="Metal" else (.17 if "lanyard" in NAME else .28)); mm.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=float(e=="Metal"); (mats.append(mm) if e!="Metal" else None); objs.append(mesh(e,D["XV_"+e],d,None,None,[mm]))
 
 # print lies on the same UVs: META outlines give the app its panels
 def view_layer_select(os_):

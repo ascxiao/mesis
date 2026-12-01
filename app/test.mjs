@@ -9,7 +9,7 @@ import {specRows, construction, SIZES, baseValues} from './specs.js'
 import {flat, unfit} from './flats.js'
 import {techPack, openItems, specCsvRows} from './techpack.js'
 import {tiles, repeatUnit, layersOn} from './core.js'
-import {fitTo, otherStrap} from './core.js'
+import {fitTo, otherStrap, setUnder, panelColors} from './core.js'
 import {METHODS, limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
@@ -121,6 +121,9 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
   let l = L({asset: 's', fit: 'stretch', span: true, panel: 'strap_r'}); fitTo(l, m, As); assert.equal(l.panel, 'strap_l'); near(l.w, 91.2); near(heightOf(l, As), 2.5); near(l.x, m.panels.strap_l.box[2], .001)
   const r = layersOn([l], 'strap_r', m)[0]; near(r.x, -m.panels.strap_l.box[2], .001); l.turn = true; const t = layersOn([l], 'strap_r', m)[0]; near(t.x, m.panels.strap_l.box[2], .001); assert.equal(Math.abs(t.rot), 180); assert.equal(layersOn([l], 'tab' in m.panels ? 'tab' : 'strap_l', m).length, 1)
   l = L({asset: 't', fit: 'stretch'}); fitTo(l, m, As); assert.equal(l.rot, 90); near(l.w, 2.5); l = L({asset: 'q', fit: 'cover'}); fitTo(l, m, As); assert.ok(heightOf(l, As) >= 2.5 && l.w >= 45); assert.ok(placement(l, m, {...As, q: {...As.q, mime: 'image/png'}}).inside)
+  // underside: follows the front until it has its own
+  const at = n => layersOn([L({asset: 's', x: 0, y: 0, w: 10}), L({asset: 's', panel: 'inside_l', x: 0, y: 0, w: 10, id: 'u'})], n, m).map(q => q.id); setUnder(m, false); assert.deepEqual(at('inside_l'), at('strap_l')); assert.ok(!m.panels.inside_l.printable); near(m.panels.inside_l.w, 45, .4); assert.equal(panelColors({base: '#111111', under: '#ff0000', panels: {strap_l: '#00ff00'}}, m).inside_l, '#00ff00')
+  setUnder(m, true); assert.deepEqual(at('inside_l'), ['u']); assert.ok(m.panels.inside_l.printable); assert.equal(panelColors({base: '#111111', under: '#ff0000', panels: {strap_l: '#00ff00'}}, m).inside_l, '#ff0000'); const all = L({asset: 's', x: 0, y: 0, w: 5, repeat: {type: 'grid', gx: 1, gy: 9, all: true}}); assert.equal(layersOn([all], 'inside_r', m).length, 0); assert.equal(layersOn([{...all, panel: 'inside_l'}], 'inside_r', m).length, 1); l = L({asset: 's', panel: 'inside_r', fit: 'stretch', span: true}); fitTo(l, m, As); assert.equal(l.panel, 'inside_l'); assert.equal(layersOn([l], 'inside_r', m).length, 1); assert.equal(layersOn([l], 'strap_r', m).length, 0); setUnder(m, false)
   const back = otherStrap(otherStrap({panel: 'strap_r', pt: [3, 1]}, m), m); near(back.pt[0], 3); assert.equal(back.panel, 'strap_r'); const b2 = otherStrap(otherStrap({panel: 'strap_r', pt: [3, 1]}, m, true), m, true); near(b2.pt[0], 3); near(b2.pt[1], 1)
   l = L({asset: 'q', fit: 'cover', sy: 1, span: true, at: {}}); moveLayer(l, 'lanyard', 'tee', 'tee', load('tee'), As); assert.ok(!l.fit && !l.span && l.sy === 1) }
 // text, names and numbers, dyes: what comes from a file is checked

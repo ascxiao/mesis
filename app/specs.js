@@ -40,9 +40,9 @@ const BASE = {
   coach: {label: 'Coach jacket', kind: 'jacket', long: true, collar: 'fold', close: 'snap', shell: true, cord: 'Snaps', welt: [17, 54], m: {L: [74, 73], CH: [57, 58], HEM: [57, 57.5], SW: [49, 50], SL: [63, 62], AH: [25.5, 23.3], BIC: [23, 23], CUFF: [10, 10.4], NW: [18, 18.5], ND: [8.5, 8.6], NDB: [2.2, 2.2], SLOPE: [4.5, 5.6], CPT: [7.4, 7.4], CFH: [3, 3], HH: [2.5, 2.5]}},
   denim_jacket: {label: 'Denim jacket', kind: 'jacket', long: true, collar: 'fold', close: 'button', shell: true, chest: 12.6, yoke: [19.4, 16.5], m: {L: [63, 63], CH: [57.5, 57.5], HEM: [52, 52], SW: [46, 47.5], SL: [64, 63.5], AH: [24.5, 22.2], BIC: [21.5, 21.9], CUFF: [11.5, 11.6], NW: [18.5, 18.5], ND: [9, 9], NDB: [2.2, 2.2], SLOPE: [4.5, 5.4], CPT: [8, 8], CFH: [5.5, 5.5], BDH: [4.5, 4.5], BDW: [50, 50.4], PKW: [12.4, 12.4], PKH: [13.6, 13.6]}},
   socks: {label: 'Socks', kind: 'sock', oneSize: true, views: ['Left sock, outside', 'Right sock, outside'], m: {LEG: [25, 25.6], FOOT: [24, 22], LEGW: [9, 9.2], FOOTW: [8.5, 7], CFH: [5, 5]}},
-  lanyard: {label: 'Lanyard, one hook', kind: 'strap', shell: true, oneSize: true, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [5.2, 5]}},
-  lanyard_double: {label: 'Lanyard, two hooks', kind: 'strap', shell: true, oneSize: true, hooks: 2, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [5.2, 5]}},
-  lanyard_detach: {label: 'Lanyard, detachable', kind: 'strap', shell: true, oneSize: true, cord: 'Buckle', m: {TOT: [80, 80], SWD: [2.5, 2.5], BKL: [4.8, 4.7], TAB: [7, 7], HKL: [5.2, 5]}},
+  lanyard: {label: 'Lanyard, one hook', kind: 'strap', shell: true, oneSize: true, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [4, 3.9]}},
+  lanyard_double: {label: 'Lanyard, two hooks', kind: 'strap', shell: true, oneSize: true, hooks: 2, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [4, 3.9]}},
+  lanyard_detach: {label: 'Lanyard, detachable', kind: 'strap', shell: true, oneSize: true, cord: 'Buckle', m: {TOT: [80, 80], SWD: [2.5, 2.5], BKL: [4.8, 4.7], TAB: [7, 7], HKL: [4, 3.9]}},
   cap: {label: 'Cap', kind: 'cap', oneSize: true, m: {CIR: [58, 60], CRN: [16, 17], BRL: [7, 7.1], BRW: [18, 18.4], SWB: [3.2, 3.1], STR: [1.6, 1.6]}},
 }
 // V-neck cuts of the same garment: `of` names the round-neck one

@@ -5,7 +5,7 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c])
 export const fileSafe = s => Array.from(String(s ?? '').replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60).join('').replace(/[. ]+$/, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1_') || 'untitled'
 
-const NAMES = {sleeve_l: 'Left sleeve', sleeve_r: 'Right sleeve', hood_l: 'Hood left', hood_r: 'Hood right', side_l: 'Left side', side_r: 'Right side', back_l: 'Back left', back_r: 'Back right', left: 'Left sock', right: 'Right sock', strap_l: 'Left strap', strap_r: 'Right strap', tab: 'Short strap', pocket_l: 'Left pocket', pocket_r: 'Right pocket', flap_l: 'Left flap', flap_r: 'Right flap', welt_l: 'Left welt', welt_r: 'Right welt', cuff_l: 'Left cuff', cuff_r: 'Right cuff', binding_l: 'Left binding', binding_r: 'Right binding'}
+const NAMES = {sleeve_l: 'Left sleeve', sleeve_r: 'Right sleeve', hood_l: 'Hood left', hood_r: 'Hood right', side_l: 'Left side', side_r: 'Right side', back_l: 'Back left', back_r: 'Back right', left: 'Left sock', right: 'Right sock', strap_l: 'Left strap', strap_r: 'Right strap', tab: 'Short strap', inside_l: 'Left underside', inside_r: 'Right underside', pocket_l: 'Left pocket', pocket_r: 'Right pocket', flap_l: 'Left flap', flap_r: 'Right flap', welt_l: 'Left welt', welt_r: 'Right welt', cuff_l: 'Left cuff', cuff_r: 'Right cuff', binding_l: 'Left binding', binding_r: 'Right binding'}
 export const panelLabel = n => NAMES[n] || n.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 
 /** adds local outline, box and neck point to every panel of a model's sidecar */
@@ -15,7 +15,7 @@ export function prepMeta(meta) {
     p.out = p.outline_uv.map(([u, v]) => [u * A - ox, v * A - oy])
     const [a, b, c, d] = p.bbox_cm; p.box = [a - ox, b - oy, c - ox, d - oy]
     p.w = c - a; p.h = d - b
-    p.printable = p.material === 'fabric' && (Math.min(p.w, p.h) > 4 || /^(strap|tab)/.test(n)) && !/^(welt|flap)/.test(n)
+    p.printable = p.material === 'fabric' && (Math.min(p.w, p.h) > 4 || /^(strap|tab|inside)/.test(n)) && !/^(welt|flap)/.test(n)
     p.neckY = crossings(p.out, 0).at(-1) ?? p.box[3]      // top of the panel on its centre line = neck seam on front/back
   }
   return meta
@@ -90,15 +90,15 @@ export function reframe(l, [x0, y0, x1, y1], W, H, back) {
 }
 /** pulls a layer inside its panel; a panel this garment lacks (tank sleeves) is left alone, so the layer just hides */
 /** the two lanyard straps are one ribbon: how long each is, and the same spot seen from the other one */
-const STRAP = /^strap_[lr]$/, strapLen = meta => 2 * meta.panels.strap_l.box[2]
-export const otherStrap = ({panel, pt: [x, y]}, meta, turn) => panel === 'strap_r' ? {panel: 'strap_l', pt: turn ? [strapLen(meta) - x, -y] : [x + strapLen(meta), y]} : {panel: 'strap_r', pt: turn ? [strapLen(meta) - x, -y] : [x - strapLen(meta), y]}
+const STRAP = /^(strap|inside)_[lr]$/, half = n => n.slice(-1), strapLen = meta => 2 * meta.panels.strap_l.box[2]
+export const otherStrap = ({panel, pt: [x, y]}, meta, turn) => half(panel) === 'r' ? {panel: panel.slice(0, -1) + 'l', pt: turn ? [strapLen(meta) - x, -y] : [x + strapLen(meta), y]} : {panel: panel.slice(0, -1) + 'r', pt: turn ? [strapLen(meta) - x, -y] : [x - strapLen(meta), y]}
 /** sizes a layer to its whole part. fit: cover (keeps its shape, cut at the edges) or stretch. span = across both straps of a lanyard */
 export function fitTo(l, meta, assets) {
-  if (l.span && meta.panels.strap_l) l.panel = 'strap_l'; else l.span = false
+  if (l.span && meta.panels.strap_l && STRAP.test(l.panel)) l.panel = l.panel.slice(0, -1) + 'l'; else l.span = false
   const p = meta.panels[l.panel]; if (!p?.printable || !l.fit) return
   let [x0, y0, x1, y1] = p.box; const bleed = .6
-  if (meta.panels.strap_l) { const h = strapLen(meta) / 2; if (l.span) { x0 = -h - bleed; x1 = 3 * h + bleed } else if (l.panel === 'strap_l') { x0 = -h - bleed; x1 = h } else if (l.panel === 'strap_r') { x0 = -h; x1 = h + bleed } else if (l.panel === 'tab') { const t = 3.5 + bleed; x0 = -t; x1 = t } }
-  const W = x1 - x0, H = y1 - y0, a = assets[l.asset], tall = a.h / a.w, upright = l.panel === 'strap_l' ? 90 : -90      // art drawn as a tall strip has its top at the neck
+  if (meta.panels.strap_l) { const h = strapLen(meta) / 2; if (l.span) { x0 = -h - bleed; x1 = 3 * h + bleed } else if (l.panel === 'strap_l') { x0 = -h - bleed; x1 = h } else if (l.panel === 'strap_r') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_l') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_r') { x0 = -h - bleed; x1 = h } else if (l.panel === 'tab') { const t = 3.5 + bleed; x0 = -t; x1 = t } }
+  const W = x1 - x0, H = y1 - y0, a = assets[l.asset], tall = a.h / a.w, upright = l.panel === 'strap_l' || l.panel === 'inside_r' ? 90 : -90      // art drawn as a tall strip has its top at the neck
   if (meta.panels.strap_l && !l.span) l.rot = tall > 1.6 ? upright : Math.abs(l.rot) === 180 ? 180 : 0; else if (l.span) l.rot = tall > 1.6 ? 90 : Math.abs(l.rot) === 180 ? 180 : 0; else l.rot = Math.round(l.rot / 90) * 90
   const turned = Math.abs(l.rot) === 90, rw = turned ? H : W, rh = turned ? W : H
   l.x = (x0 + x1) / 2; l.y = (y0 + y1) / 2; l.repeat = null
@@ -184,9 +184,16 @@ export function tiles(l, h, [x0, y0, x1, y1]) {
   return out
 }
 /** everything drawn on a panel, bottom to top: its own layers plus repeats that cover the whole garment */
-export const layersOn = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel]) || (l.span && STRAP.test(n) && STRAP.test(l.panel)))).map(l => {
+/** the underside of a lanyard: the same as the front, or (own) with its own colour and artwork. Returns the part that is shown on part n */
+export const shownOn = (n, meta) => /^inside_/.test(n) && !meta.ownUnder ? n.replace('inside', 'strap') : n
+export function setUnder(meta, own) { meta.ownUnder = !!own; for (const n of ['inside_l', 'inside_r']) if (meta.panels[n]) meta.panels[n].printable = !!own }
+/** every part's colour, with the underside filled in */
+export const panelColors = (c, meta) => { const o = {...c.panels}; for (const s of ['l', 'r']) if (meta.panels['inside_' + s]) o['inside_' + s] = meta.ownUnder ? c.panels?.['inside_' + s] || c.under || c.base : c.panels?.['strap_' + s] || c.base; return o }
+const faces = (a, b) => /^inside/.test(a) === /^inside/.test(b)      // front artwork never wraps onto an underside that has its own
+export const layersOn = (list, n0, meta) => layersAt(list, shownOn(n0, meta), meta)
+const layersAt = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel] && faces(n, l.panel)) || (l.span && STRAP.test(n) && STRAP.test(l.panel) && faces(n, l.panel)))).map(l => {
   if (l.panel === n) return l
-  if (STRAP.test(n) && STRAP.test(l.panel)) { const d = (n === 'strap_r' ? -1 : 1) * strapLen(meta); return l.span && l.turn ? {...l, panel: n, x: -(l.x + d), y: -l.y, rot: l.rot + 180} : {...l, panel: n, x: l.x + d} }      // the print runs on over the neck
+  if (STRAP.test(n) && STRAP.test(l.panel)) { const d = (half(n) === 'r' ? -1 : 1) * (l.span || !/^inside/.test(n) ? 1 : -1) * strapLen(meta); return l.span && l.turn ? {...l, panel: n, x: -(l.x + d), y: -l.y, rot: l.rot + 180} : {...l, panel: n, x: l.x + d} }      // the print runs on over the neck
   return {...l, panel: n, x: l.x - centreX(meta.panels[l.panel]) + centreX(meta.panels[n])}
 })
 /** one repeat unit for the printer: size in cm and where the artwork sits in it (from the top left) */
