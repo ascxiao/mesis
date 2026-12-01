@@ -1,0 +1,116 @@
+// Technical flat drawings, drawn from the spec measurements (cm; x right, y down, high shoulder point at y=0, centre line x=0).
+import {garment} from './specs.js'
+const f = v => Math.round(v * 100) / 100
+const P = (...a) => a.map(v => typeof v === 'number' ? f(v) : v).join(' ')
+
+/** {svg, box:[x0,y0,x1,y1], pom:{code:[[x,y],[x,y],...]}, neck: y of neck seam on the centre line}. Every pom line is as long as the measurement it shows.
+ *  side: front, back, or side (cap profile / hood pulled flat) */
+export function flat(name, m, side, fill = '#ffffff', rib = fill, ov = {}) {
+  const G = garment(name), fl = G.kind === 'cap' ? (side === 'side' ? capSide(m, ov.side_r || fill, ov.brim || fill) : capFlat(m, side, ov[side] || fill, ov.brim || fill)) : side === 'side' ? hoodSide(m, ov.hood_l || fill) : bodyFlat(G, m, side, ov[side] || fill, rib, {cuff: ov.edge?.cuff || rib, hem: ov.edge?.hem || rib, fold: ov.edge || {}, l: ov.sleeve_l || fill, r: ov.sleeve_r || fill, hood: ov.hood_l || fill, pocket: ov.pocket || fill})
+  if (lum(ov[side] || fill) < .3) fl.svg = fl.svg.replace(/stroke="#(111|222|333)"/g, 'stroke="#b4b9c2"')      // light lines on dark cloth
+  return fl
+}
+const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255 }
+function bodyFlat(G, m, side, fill, ribc, C) {
+  const back = side === 'back', nw = m.NW / 2, nd = back ? m.NDB : m.ND, sw = m.SW / 2, sl = m.SLOPE, ch = m.CH / 2, hem = m.HEM / 2, band = m.BDH || 0, L = m.L, Lb = L - band, rib = G.hood ? 0 : m.RIB
+  const ay = sl + Math.sqrt(Math.max(4, m.AH ** 2 - (ch - sw) ** 2)), hasS = !!m.SL, bw = m.BDW ? m.BDW / 2 : hem
+  const arm = s => `C ${P(s * (sw - 1.6), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(s * ch, ay)}`
+  const neck = (d, r) => `C ${P(nw - r - .2, d * .6)} ${P((nw - r) * .6, d)} 0 ${f(d)} S ${P(-(nw - r) + .2, d * .6)} ${P(-(nw - r), -r * .35)}`
+  const dim = hasS ? '' : 1, o = []
+  const st = (d, w = .16) => `<path d="${d}" fill="none" stroke="#222" stroke-width="${w}" stroke-dasharray=".7 .45"/>`
+  const ln = (d, w = .22, fl = 'none') => `<path d="${d}" fill="${fl}" stroke="#111" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
+  const pom = {}
+  let x1 = ch, yMin = -rib - 1
+  // sleeves, behind the body
+  if (hasS) for (const s of [-1, 1]) {
+    const ux = ch - sw, uy = ay - sl, ah = Math.hypot(ux, uy), phi = Math.atan2(uy, ux), t = Math.min(1.08, Math.max(.2, phi - Math.asin(Math.min(1, Math.max(0, (m.BIC - (G.long ? 8 : 1.2)) / ah))))), d = [s * Math.cos(t), Math.sin(t)], q = [-s * Math.sin(t), Math.cos(t)], at = (a, b) => [s * sw + d[0] * a + q[0] * b, sl + d[1] * a + q[1] * b]
+    const cf = m.CFH || 0, oc = m.CUFF * (cf ? 1.22 : 1), bodyEnd = m.SL - cf, A = at(bodyEnd, 0), B = at(bodyEnd, oc), off = cf ? (oc - m.CUFF) / 2 : 0, ua = ah * Math.cos(phi - t), ub = ah * Math.sin(phi - t), top = at(ua, ub - m.BIC), k = Math.hypot(ua, ub - m.BIC) * .4, sh = Math.hypot(sw - nw, sl) || 1, tl = Math.hypot(A[0] - top[0], A[1] - top[1]) || 1      // the sleeve is as wide as BIC across the underarm
+    o.push(ln(`M ${P(s * sw, sl)} C ${P(s * (sw + (sw - nw) / sh * k), sl + sl / sh * k)} ${P(top[0] - (A[0] - top[0]) / tl * k, top[1] - (A[1] - top[1]) / tl * k)} ${P(...top)} L ${P(...A)} L ${P(...B)} Q ${P(...at((bodyEnd + ua) / 2, (oc + ub) / 2 + (G.long ? 1 : .2)))} ${P(s * ch, ay)} L ${P(s * (sw - 7), ay)} L ${P(s * (sw - 7), sl + 4)} Z`, .28, (s > 0) === (side === 'front') ? C.l : C.r))
+    if (cf) { const a = at(bodyEnd, off), b = at(bodyEnd, oc - off), c = at(m.SL, oc - off), e = at(m.SL, off); o.push(ln(`M ${P(...a)} L ${P(...e)} L ${P(...c)} L ${P(...b)} Z`, .28, C.cuff), ribs(a, b, e, c)) }
+    else o.push(C.fold.cuffFold ? ln(`M ${P(...at(bodyEnd - 2, 0))} L ${P(...at(bodyEnd, 0))} L ${P(...at(bodyEnd, oc))} L ${P(...at(bodyEnd - 2, oc))} Z`, .28, C.fold.cuffFold) : '', st(`M ${P(...at(bodyEnd - 2, 0))} L ${P(...at(bodyEnd - 2, oc))}`), st(`M ${P(...at(bodyEnd - 1.4, 0))} L ${P(...at(bodyEnd - 1.4, oc))}`))
+    if (s === 1) { pom.SL = [[sw, sl], at(Math.sqrt(m.SL ** 2 - off ** 2), off)]; pom.CUFF = [at(m.SL, off), at(m.SL, off + m.CUFF)]; pom.BIC = [[ch, ay], top]; pom.CFH = cf ? [at(bodyEnd, oc - off), at(m.SL, oc - off)] : undefined }
+    x1 = Math.max(x1, Math.abs(at(m.SL, 0)[0]), Math.abs(top[0]))
+  }
+  // body
+  const body = `M ${P(nw, 0)} L ${P(sw, sl)} ${arm(1)} L ${P(hem, Lb)} L ${P(-hem, Lb)} L ${P(-ch, ay)} ${`C ${P(-(sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(-(sw - 1.6), sl + (ay - sl) * .45)} ${P(-sw, sl)}`} L ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z`; o.push(ln(body, .28, fill))
+  if (hasS) for (const s of [-1, 1]) o.push(ln(`M ${P(s * sw, sl)} ${arm(s)}`))
+  else for (const s of [-1, 1]) { const r = m.RIB; o.push(ln(`M ${P(s * (sw - r), sl - .2)} C ${P(s * (sw - 1.6 - r), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25 - r), ay - 1)} ${P(s * (ch - .3), ay + r)}`, .16)); if (C.cuff !== fill) for (const s of [-1, 1]) o.push(`<path d="M ${P(s * sw, sl)} ${arm(s)} L ${P(s * (ch - .3), ay + m.RIB)} C ${P(s * (sw - 1.2 + (ch - sw) * .25 - m.RIB), ay - 1)} ${P(s * (sw - 1.6 - m.RIB), sl + (ay - sl) * .45)} ${P(s * (sw - m.RIB), sl - .2)} Z" fill="${C.cuff}" stroke="#111" stroke-width=".2"/>`) }
+  if (band) { const y0 = Lb, y1 = L; o.push(ln(`M ${P(-hem, y0)} Q ${P(-hem, y0 + 1)} ${P(-bw, y0 + 1.6)} L ${P(-bw, y1)} L ${P(bw, y1)} L ${P(bw, y0 + 1.6)} Q ${P(hem, y0 + 1)} ${P(hem, y0)} Z`, .28, C.hem), ribs([-bw, y0 + .4], [bw, y0 + .4], [-bw, y1], [bw, y1], 46), st(`M ${P(-hem, y0 - .6)} L ${P(hem, y0 - .6)}`)) }
+  else o.push(C.fold.hemFold ? ln(`M ${P(-hem, L - m.HH)} L ${P(hem, L - m.HH)} L ${P(hem, L)} L ${P(-hem, L)} Z`, .28, C.fold.hemFold) : '', st(`M ${P(-hem, L - m.HH)} L ${P(hem, L - m.HH)}`), st(`M ${P(-hem, L - m.HH + .6)} L ${P(hem, L - m.HH + .6)}`))
+  // neck
+  if (!G.hood) {
+    const ring = (d, r) => `M ${P(nw, 0)} C ${P(nw - .2, d * .6)} ${P(nw * .6, d)} ${P(0, d)} S ${P(-nw + .2, d * .6)} ${P(-nw, 0)} L ${P(-nw + r * .75, -r * .7)} C ${P(-(nw - r * .75) + .1, (d - r) * .6)} ${P(-(nw - r) * .6, d - r)} ${P(0, d - r)} S ${P(nw - r * .75 - .1, (d - r) * .6)} ${P(nw - r * .75, -r * .7)} Z`
+    if (!back) o.push(`<path d="M ${P(nw, 0)} C ${P(nw * .7, m.NDB)} ${P(-nw * .7, m.NDB)} ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z" fill="${shade(fill, .82)}"/>`, ln(`M ${P(nw - rib * .75, -rib * .7)} C ${P(nw * .7, m.NDB - rib)} ${P(-nw * .7, m.NDB - rib)} ${P(-nw + rib * .75, -rib * .7)} L ${P(-nw, 0)} C ${P(-nw * .7, m.NDB + .5)} ${P(nw * .7, m.NDB + .5)} ${P(nw, 0)} Z`, .2, shade(ribc, .86)), ln(`M ${P(nw - .6, .5)} C ${P(nw * .6, m.NDB + 1)} ${P(-nw * .6, m.NDB + 1)} ${P(-nw + .6, .5)} C ${P(-nw + .6, nd * .5)} ${P(-nw * .55, nd - rib * .5)} ${P(0, nd - rib * .5)} S ${P(nw - .6, nd * .5)} ${P(nw - .6, .5)} Z`, .01, shade(fill, .82)))
+    o.push(ln(ring(nd, rib), .24, ribc), st(`M ${P(nw + .4, .5)} C ${P(nw + .1, nd * .66)} ${P(nw * .63, nd + .6)} ${P(0, nd + .6)} S ${P(-nw - .1, nd * .66)} ${P(-nw - .4, .5)}`))
+  } else {
+    const H = m.HDH * .86, W = m.HDW * .52; yMin = -H - 1
+    if (back) o.push(ln(`M ${P(-nw - 1, nd * .4)} C ${P(-W - 2, -H * .3)} ${P(-W * .9, -H)} ${P(0, -H)} S ${P(W + 2, -H * .3)} ${P(nw + 1, nd * .4)} Q ${P(0, nd + 2)} ${P(-nw - 1, nd * .4)} Z`, .28, C.hood), ln(`M ${P(0, -H)} L ${P(0, nd + .9)}`), st(`M ${P(.6, -H)} L ${P(.6, nd + .9)}`))
+    else {
+      o.push(ln(`M 0 ${f(nd)} C ${P(-nw - 1, nd * .7)} ${P(-nw - 2, 0)} ${P(-W, -H * .35)} C ${P(-W * 1.1, -H * .85)} ${P(-W * .6, -H)} ${P(0, -H)} S ${P(W * 1.1, -H * .85)} ${P(W, -H * .35)} C ${P(nw + 2, 0)} ${P(nw + 1, nd * .7)} ${P(0, nd)} Z`, .28, C.hood))
+      o.push(ln(`M 0 ${f(nd)} C ${P(-6.5, 0)} ${P(-W * .74, -H * .3)} ${P(-W * .68, -H * .58)} C ${P(-W * .6, -H * .86)} ${P(W * .6, -H * .86)} ${P(W * .68, -H * .58)} C ${P(W * .74, -H * .3)} ${P(6.5, 0)} ${P(0, nd)} Z`, .24, shade(C.hood, .82)))
+      o.push(st(`M ${P(-1.2, nd)} C ${P(-8.6, 0)} ${P(-W * .86, -H * .3)} ${P(-W * .8, -H * .6)} C ${P(-W * .68, -H * .95)} ${P(W * .68, -H * .95)} ${P(W * .8, -H * .6)} C ${P(W * .86, -H * .3)} ${P(8.6, 0)} ${P(1.2, nd)}`))
+      for (const s of [-1, 1]) o.push(ln(`M ${P(s * 4.6, nd - 4.5)} C ${P(s * 4.2, nd + 4)} ${P(s * 5, nd + 9)} ${P(s * 4.4, nd + 17)}`, .5), `<circle cx="${f(s * 4.6)}" cy="${f(nd - 4.5)}" r=".7" fill="#ccc" stroke="#111" stroke-width=".2"/>`)
+      const pw = m.PKW / 2, top = Lb - m.PKH; o.push(ln(`M ${P(-pw, Lb - .3)} L ${P(-pw, Lb - 5)} L ${P(-pw * .66, top)} L ${P(pw * .66, top)} L ${P(pw, Lb - 5)} L ${P(pw, Lb - .3)} Z`, .24, C.pocket))
+      for (const s of [-1, 1]) o.push(st(`M ${P(s * (pw - 1.6), Lb - 5)} L ${P(s * (pw * .66 - 1.6), top)}`))
+      o.push(st(`M ${P(-pw * .66, top + .6)} L ${P(pw * .66, top + .6)}`)); pom.PKW = [[-pw, Lb - 1], [pw, Lb - 1]]; pom.PKH = [[pw * .5, Lb], [pw * .5, top]]
+    }
+  }
+  if (!back) Object.assign(pom, {L: [[nw, 0], [nw, L]], CH: [[-ch, ay + 2.5], [ch, ay + 2.5]], SW: [[-sw, sl], [sw, sl]], NW: [[-nw, 0], [nw, 0]], ND: [[0, 0], [0, nd]], AH: [[-sw, sl], [-ch, ay]], SLOPE: [[sw, 0], [sw, sl]]}, band ? {BDW: [[-bw, L], [bw, L]], BDH: [[-bw + 3, Lb], [-bw + 3, L]], HEM: [[-hem, Lb - 2], [hem, Lb - 2]]} : {HEM: [[-hem, L], [hem, L]], HH: [[-hem + 3, L - m.HH], [-hem + 3, L]]}, rib ? {RIB: ribAt(nw, nd, rib)} : {})
+  else { for (const k in pom) delete pom[k]; Object.assign(pom, {NDB: [[0, 0], [0, nd]]}) }
+  return {svg: o.join(''), box: [-x1 - 2, yMin, x1 + 2, L + 2], pom, neck: nd, clip: body}
+}
+function ribs(a, b, c, d, n = 14) { let p = ''; for (let i = 1; i < n; i++) { const t = i / n; p += `M ${P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)} L ${P(c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t)} ` } return `<path d="${p}" stroke="#333" stroke-width=".09" fill="none"/>` }
+/** across the collar rib, square to the neck seam */
+function ribAt(nw, d, r) {
+  const t = .7, u = 1 - t, B = (a, b, c, e) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * e, D = (a, b, c, e) => u * u * (b - a) + 2 * u * t * (c - b) + t * t * (e - c), x = [nw, nw - .2, nw * .6, 0], y = [0, d * .6, d, d], p = [B(...x), B(...y)], q = [D(...x), D(...y)], n = Math.hypot(...q)
+  return [[p[0] - q[1] / n * r, p[1] + q[0] / n * r], p]
+}
+const ink = (w, d, fl = 'none') => `<path d="${d}" fill="${fl}" stroke="#111" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
+const dash = (d, w, a) => `<path d="${d}" fill="none" stroke="#222" stroke-width="${w}" stroke-dasharray="${a}"/>`
+/** hood pulled flat to one side: front edge at x=0, neck seam at the bottom */
+function hoodSide(m, fill) {
+  const H = m.HDH, D = m.HDW, t = 5, b = H + t, d = `M 0 ${f(b)} L 0 ${f(t)} C ${P(D * .55, t)} ${P(D, t + H * .12)} ${P(D, t + H * .45)} C ${P(D, t + H * .75)} ${P(D * .86, b - 3)} ${P(D * .7, b + 1.5)} Q ${P(D * .34, b + 3)} ${P(0, b)} Z`
+  return {svg: ink(.28, d, fill) + dash(`M 2.5 ${f(t + .1)} L 2.5 ${f(b + .8)}`, .16, '.7 .45') + `<circle cx="1.3" cy="${f(b - 3)}" r=".6" fill="#ccc" stroke="#111" stroke-width=".18"/>`, box: [-2, t - 2, D + 2, b + 5], pom: {HDH: [[0, b], [0, t]], HDW: [[0, t + H * .45], [D, t + H * .45]]}, neck: 0, clip: d}
+}
+/** cap profile, brim to the left. The crown keeps the 3D model's shape, sized so the front seam measures CRN. */
+const profile = Array.from({length: 41}, (_, i) => { const c = i / 40; return [-10.1 * (1 - c ** 2.12) ** (.98 / 2.12), -11.2 * (1 - (1 - c) ** 1.18)] })
+const span = a => a.reduce((s, p, i) => i ? s + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), crownSize = m => m.CRN / span(profile)
+/** height seen from the front of a point v cm up the front seam */
+export const crownHeight = (m, v) => {
+  const k = crownSize(m); let d = Math.max(0, v) / k
+  for (let i = 1; i < profile.length; i++) { const s = span([profile[i - 1], profile[i]]); if (d <= s) return -k * (profile[i - 1][1] + (profile[i][1] - profile[i - 1][1]) * d / s); d -= s }
+  return 11.2 * k
+}
+function capSide(m, fill, brim) {
+  const k = crownSize(m), fr = profile.map(([x, y]) => [x * k, y * k]), w = 10.1 * k, h = 11.2 * k, st = d => dash(d, .07, '.35 .22'), dome = 'M ' + [...fr, ...fr.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(p => P(...p)).join(' L ') + ' Z'
+  const tip = [-w - m.BRL * Math.cos(.34), m.BRL * Math.sin(.34)], s = m.STR
+  const svg = ink(.14, dome, fill) + [-1, 1].map(q => ink(.08, `M 0 ${f(-h)} C ${P(q * w * .3, -h * .9)} ${P(q * w * .46, -h * .5)} ${P(q * w * .46, 0)}`)).join('') + `<circle cx="0" cy="${f(-h * .66)}" r=".32" fill="none" stroke="#111" stroke-width=".09"/><rect x="-.8" y="${f(-h - .45)}" width="1.6" height=".55" rx=".25" fill="${fill}" stroke="#111" stroke-width=".1"/>`
+    + ink(.1, `M ${P(w * .99, -3.2 * k)} Q ${P(w * .74, -3 * k)} ${P(w * .7, 0)} L ${P(w, 0)} Z`, shade(fill, .82)) + ink(.1, `M ${P(w * .7, -.1)} L ${P(w, -.1)} L ${P(w, -.1 - s)} L ${P(w * .71, -.1 - s)} Z`, fill)
+    + ink(.14, `M ${P(-w, 0)} L ${P(...tip)} C ${P(tip[0] + 1.6, tip[1] + 1.7)} ${P(-w * .62, 2)} ${P(-w * .3, 0)} Z`, brim) + st(`M ${P(-w + .2, .6)} L ${P(tip[0] + 1.2, tip[1] + .25)}`) + st(`M ${P(-w * .98, -m.SWB)} L ${P(w * .66, -m.SWB)}`)
+  return {svg, box: [tip[0] - 2, -h - 2, w + 2, Math.max(tip[1], 2) + 2], pom: {CRN: fr, BRL: [[-w, 0], tip], SWB: [[w * .2, 0], [w * .2, -m.SWB]]}, neck: 0, clip: dome}
+}
+function capFlat(m, side, fill, brim) {
+  const w = 9 * m.CIR / 60, h = 11.2 * crownSize(m), ln = (d, sw = .12, fl = 'none') => `<path d="${d}" fill="${fl}" stroke="#111" stroke-width="${sw}" stroke-linejoin="round"/>`, st = d => `<path d="${d}" fill="none" stroke="#222" stroke-width=".07" stroke-dasharray=".35 .22"/>`, o = []
+  const dome = `M ${P(-w, 0)} C ${P(-w, -h * .75)} ${P(-w * .55, -h)} ${P(0, -h)} S ${P(w, -h * .75)} ${P(w, 0)}`
+  o.push(ln(dome + ' Z', .14, fill), `<rect x="-.8" y="${f(-h - .5)}" width="1.6" height=".6" rx=".3" fill="${fill}" stroke="#111" stroke-width=".1"/>`)
+  for (const s of [-1, 1]) o.push(ln(`M ${P(0, -h)} C ${P(s * w * .45, -h * .9)} ${P(s * w * .62, -h * .4)} ${P(s * w * .62, 0)}`, .08), `<circle cx="${f(s * w * .42)}" cy="${f(-h * .72)}" r=".32" fill="none" stroke="#111" stroke-width=".09"/>`)
+  o.push(ln(`M ${P(0, -h)} L 0 0`, .08), st(`M .5 ${f(-h + .2)} L .5 0`), st(`M -.5 ${f(-h + .2)} L -.5 0`))
+  if (side === 'back') o.push(ln('M -5 0 C -5 -4.4 5 -4.4 5 0 Z', .12, shade(fill, .82)), ln(`M -5.1 -1.9 L 5.1 -1.9 L 5 ${f(-1.9 + m.STR)} L -5 ${f(-1.9 + m.STR)} Z`, .1, fill), `<rect x="1" y="-2.2" width="1.4" height="2.2" fill="#bbb" stroke="#111" stroke-width=".1"/>`)
+  else { const b = m.BRW / 2, l = m.BRL * .62; o.push(ln(`M ${P(-b, 0)} C ${P(-b, l * .9)} ${P(-b * .6, l + .6)} ${P(0, l + .6)} S ${P(b, l * .9)} ${P(b, 0)} C ${P(b * .5, -.2)} ${P(-b * .5, -.2)} ${P(-b, 0)} Z`, .14, brim)); for (let i = 1; i < 6; i++) { const t = i / 6; o.push(st(`M ${P(-b + .25, .2 + t * .8)} C ${P(-b * .9, l * .9 * t + .5)} ${P(-b * .6, (l - .4) * t + .95)} ${P(0, (l - .4) * t + 1)} S ${P(b * .9, l * .9 * t + .5)} ${P(b - .25, .2 + t * .8)}`)) } }
+  const l = m.BRL * .62
+  return {svg: o.join(''), box: [-w - 2, -h - 2, w + 2, side === 'back' ? 2 : l + 2], pom: side === 'back' ? {STR: [[-3, -1.9], [-3, -1.9 + m.STR]]} : {BRW: [[-m.BRW / 2, 0], [m.BRW / 2, 0]]}, neck: 0, clip: dome + ' Z'}
+}
+export const sides = name => ['front', 'back', ...(garment(name).kind === 'cap' || garment(name).hood ? ['side'] : [])]
+/** measurements that cannot all be true on one garment: the arrow comes out a different length from the number. [codes] */
+export const unfit = (name, m) => [...new Set(sides(name).flatMap(s => Object.entries(flat(name, m, s).pom).filter(([k, p]) => p && !(Math.abs(span(p) - m[k]) < .1)).map(([k]) => k)))]
+export function shade(hex, k) { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('') }
+/** measurement arrows with their letters; a line with more than two points follows a curve */
+export function pomMarks(fl, rows, size = 1) {
+  return rows.filter(r => fl.pom[r.code]).map(r => {
+    const p = fl.pom[r.code], L = span(p) || 1, t = r.code === 'HEM' ? .22 : r.code === 'BDW' ? .78 : r.code === 'SW' ? .27 : r.code === 'SL' ? .7 : L > 12 ? .34 + (r.letter.charCodeAt(0) % 4) * .1 : .5, off = L < 5 * size ? 1.7 * size : 0
+    let i = 1, d = L * t; for (; i < p.length - 1; i++) { const s = span([p[i - 1], p[i]]); if (d <= s) break; d -= s }
+    const [ax, ay] = p[i - 1], [bx, by] = p[i], s = Math.hypot(bx - ax, by - ay) || 1, mx = ax + (bx - ax) * d / s - (by - ay) / s * off, my = ay + (by - ay) * d / s + (bx - ax) / s * off
+    return `<polyline points="${p.map(q => f(q[0]) + ',' + f(q[1])).join(' ')}" fill="none" stroke="#d6361c" stroke-width="${f(.2 * size)}" marker-start="url(#ar)" marker-end="url(#ar)"/><circle cx="${f(mx)}" cy="${f(my)}" r="${f(1.25 * size)}" fill="#fff" stroke="#d6361c" stroke-width="${f(.18 * size)}"/><text x="${f(mx)}" y="${f(my + .6 * size)}" font-size="${f(1.7 * size)}" text-anchor="middle" fill="#d6361c" font-weight="700">${r.letter}</text>`
+  }).join('')
+}
+export const svgWrap = (fl, inner, pad = 3, style = '') => `<svg viewBox="${f(fl.box[0] - pad)} ${f(fl.box[1] - pad)} ${f(fl.box[2] - fl.box[0] + 2 * pad)} ${f(fl.box[3] - fl.box[1] + 2 * pad)}" style="${style}" font-family="Segoe UI,Arial"><defs><marker id="ar" viewBox="0 0 6 6" refX="5.4" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 .6 L6 3 L0 5.4 Z" fill="#d6361c"/></marker></defs>${inner}</svg>`

@@ -1,0 +1,92 @@
+const {app, BrowserWindow, ipcMain, dialog, protocol, net, shell, Menu, nativeTheme} = require('electron')
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), {pathToFileURL} = require('url')
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'models', 'out'), SERVE = ['app', 'models/out', 'node_modules/three', 'node_modules/three-mesh-bvh'].map(p => path.join(ROOT, p) + path.sep)
+const cli = process.argv.indexOf('--export')      // electron . --export design.mockup outFolder : whole pipeline without the window
+protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, stream: true}}])
+Menu.setApplicationMenu(null); nativeTheme.themeSource = 'dark'; app.commandLine.appendSwitch('force_high_performance_gpu')      // laptops: use the dedicated card
+if (process.env.MOCKUP_USERDATA) app.setPath('userData', process.env.MOCKUP_USERDATA)   // tests keep away from the real autosave
+if (cli < 0 && !app.requestSingleInstanceLock()) app.exit(0)      // two windows would share one autosave
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
+let win, dirty = false, closing = false
+const auto = () => path.join(app.getPath('userData'), 'autosave.mockup')
+const writeSafe = (f, data) => { const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f) }
+const known = new Set()        // design files the person picked
+const allowed = new Set()      // folders this run created for exports
+
+/** PNG with its physical resolution stored, so print shops open it at the right size */
+function withDpi(buf, dpi) {
+  const ppm = Math.round(dpi / .0254), d = Buffer.alloc(21); d.writeUInt32BE(9, 0); d.write('pHYs', 4, 'latin1'); d.writeUInt32BE(ppm, 8); d.writeUInt32BE(ppm, 12); d[16] = 1; d.writeUInt32BE(zlib.crc32(d.subarray(4, 17)), 17)
+  return Buffer.concat([buf.subarray(0, 33), d, buf.subarray(33)])
+}
+app.whenReady().then(() => {
+  protocol.handle('app', async req => {
+    const f = path.normalize(path.join(ROOT, decodeURIComponent(new URL(req.url).pathname)))
+    if (!SERVE.some(s => f.startsWith(s))) return new Response('no', {status: 403})
+    const r = await net.fetch(pathToFileURL(f).href).catch(() => null)
+    return r ? new Response(r.body, {headers: {'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-store'}}) : new Response('missing', {status: 404})
+  })
+  win = new BrowserWindow({width: 1560, height: 940, minWidth: 1080, minHeight: 640, show: cli < 0 && !process.env.MOCKUP_HIDE, backgroundColor: '#161616', title: 'Mockup Generator', titleBarStyle: 'hidden', titleBarOverlay: {color: '#232323', symbolColor: '#c8c8c8', height: 39},
+    webPreferences: {preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false}})
+  if (cli < 0 && !process.env.MOCKUP_HIDE) win.maximize()
+  if (cli >= 0) { win.setOpacity(0); win.setSkipTaskbar(true); win.setIgnoreMouseEvents(true); win.showInactive() }      // a truly hidden window stops producing frames and the pictures never finish
+  win.webContents.setWindowOpenHandler(() => ({action: 'deny'})); win.webContents.on('will-navigate', e => e.preventDefault())
+  win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F12') win.webContents.toggleDevTools() })
+  win.on('close', e => {
+    if (cli >= 0) return
+    e.preventDefault(); if (closing) return      // already saving the last edits
+    if (busy) { dialog.showMessageBoxSync(win, {type: 'info', message: 'An export is still running.', detail: 'Close the app when it has finished.'}); return }
+    if (dirty && !process.env.MOCKUP_HIDE && !process.env.MOCKUP_NOASK) {
+      const r = dialog.showMessageBoxSync(win, {type: 'question', buttons: ['Close', 'Keep working'], defaultId: 1, cancelId: 1, message: 'This design has changes you have not saved to a file.', detail: 'The app keeps an automatic copy and reopens it next time.'})
+      if (r === 1) return
+    }
+    closing = true; Promise.race([win.webContents.executeJavaScript('window.flush?.()'), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).finally(() => win.destroy())      // the last edits reach the automatic copy
+  })
+  win.loadURL('app://local/app/index.html' + (cli >= 0 ? '?cli' + (process.argv.includes('--video') ? '&video' : '') : ''))
+  if (cli >= 0) {
+    win.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message) })
+    win.webContents.once('did-finish-load', async () => {
+      try {
+        const [file, dir] = process.argv.slice(cli + 1); if (!file || !dir) throw Error('usage: electron . --export design.mockup outFolder')
+        const r = await win.webContents.executeJavaScript(`(async()=>{await window.ready;return window.cliExport(${JSON.stringify(fs.readFileSync(file, 'utf8'))},${JSON.stringify(path.resolve(dir))})})()`)
+        console.log(r); app.exit(0)
+      } catch (e) { console.error(e.message || e); app.exit(1) }
+    })
+  }
+})
+app.on('window-all-closed', () => app.quit())
+
+const H = (n, f) => ipcMain.handle(n, (e, ...a) => { if (e.senderFrame?.url.startsWith('app://local/')) return f(...a); throw Error('refused') })
+H('garments', () => fs.readdirSync(OUT).filter(f => f.endsWith('.glb') && fs.existsSync(path.join(OUT, f.replace('.glb', '.json')))).map(f => f.slice(0, -4)))
+H('open', async () => { const r = await dialog.showOpenDialog(win, {filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (!r.canceled) known.add(r.filePaths[0]); return r.canceled ? null : {path: r.filePaths[0], text: fs.readFileSync(r.filePaths[0], 'utf8')} })
+let savePath = null
+H('save', async (text, name, as) => {
+  if (as || !savePath) { const r = await dialog.showSaveDialog(win, {defaultPath: path.join(app.getPath('documents'), name + '.mockup'), filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (r.canceled) return null; savePath = r.filePath }
+  writeSafe(savePath, text); known.add(savePath); note(); return savePath
+})
+H('opened', p => { savePath = known.has(p) ? p : null; note() })
+H('dirty', d => { if (dirty !== !!d) { dirty = !!d; note() } })
+H('setAside', () => { if (fs.existsSync(auto())) fs.renameSync(auto(), path.join(app.getPath('userData'), `autosave.bad ${Date.now()}.mockup`)) })
+H('autosave', text => writeSafe(auto(), text))
+const side = () => path.join(app.getPath('userData'), 'session.json')      // which file the automatic copy belongs to, and whether it matched
+const note = () => { try { writeSafe(side(), JSON.stringify({path: savePath, saved: !dirty})) } catch { /* only a convenience */ } }
+H('restore', () => {
+  if (!fs.existsSync(auto())) return null
+  let s = {}; try { s = JSON.parse(fs.readFileSync(side(), 'utf8')) } catch { /* first run */ }
+  if (typeof s.path === 'string' && s.path.endsWith('.mockup') && fs.existsSync(s.path)) { savePath = s.path; known.add(s.path) }
+  return {text: fs.readFileSync(auto(), 'utf8'), path: savePath, saved: !!savePath && s.saved === true}
+})
+let busy = false; H('busy', b => { busy = !!b })
+H('exportDir', async (name, given) => {
+  let parent = cli >= 0 || process.env.MOCKUP_USERDATA ? given : null; name = path.basename(String(name))
+  if (!parent) { const r = await dialog.showOpenDialog(win, {title: 'Choose where to put the export folder', properties: ['openDirectory', 'createDirectory'], defaultPath: app.getPath('documents'), buttonLabel: 'Export here'}); if (r.canceled) return null; parent = r.filePaths[0] }
+  let d = path.join(parent, name), i = 2; while (fs.existsSync(d)) d = path.join(parent, `${name} ${i++}`)      // never overwrite an earlier export
+  fs.mkdirSync(d, {recursive: true}); allowed.add(d); return d
+})
+const inside = (dir, rel) => { const f = path.normalize(path.join(dir, rel)); if (!allowed.has(dir) || !f.startsWith(dir + path.sep)) throw Error('refused'); fs.mkdirSync(path.dirname(f), {recursive: true}); return f }
+H('write', (dir, rel, data, dpi) => { const b = typeof data === 'string' ? data : Buffer.from(data); fs.writeFileSync(inside(dir, rel), dpi ? withDpi(b, dpi) : b) })
+H('pdf', async (dir, rel, html) => {
+  const f = inside(dir, rel), tmp = path.join(app.getPath('temp'), `techpack-${process.pid}.html`); fs.writeFileSync(tmp, html)
+  const w = new BrowserWindow({show: false, webPreferences: {sandbox: true, javascript: false}})
+  try { await w.loadFile(tmp); fs.writeFileSync(f, await w.webContents.printToPDF({printBackground: true, preferCSSPageSize: true})) } finally { w.destroy(); fs.rmSync(tmp, {force: true}) }
+})
+H('reveal', d => { if (allowed.has(d)) shell.openPath(d) })

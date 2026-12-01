@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Garment models</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font:14px system-ui;background:#e9e9e7;color:#222}#b{position:fixed;left:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}select,input,label.f{font:inherit;padding:6px 10px;border:1px solid #bbb;border-radius:8px;background:#fff}input[type=color]{padding:2px;height:34px;width:44px}#m{color:#555}</style>
+<div id="b"><select id="g" aria-label="Garment"></select><input id="c" type="color" value="#e8e6e1" aria-label="Fabric colour"><label class="f">Image on front <input id="i" type="file" accept="image/*" style="border:0;padding:0"></label><label><input id="t" type="checkbox"> cm grid</label><span id="m"></span></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {OrbitControls} from 'three/addons/controls/OrbitControls.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+const $=id=>document.getElementById(id), q=new URLSearchParams(location.search)
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); document.body.append(r.domElement); r.setPixelRatio(Math.min(devicePixelRatio,2)); r.toneMapping=THREE.NeutralToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap
+const s=new THREE.Scene(); s.background=new THREE.Color('#e9e9e7'); s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture; s.environmentIntensity=.42
+const key=new THREE.DirectionalLight('#fff',2.2); key.position.set(-1.8,1.5,0); key.castShadow=true; key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-.8,right:.8,top:.8,bottom:-.8}); key.shadow.bias=-.0006; key.shadow.normalBias=.004
+const cam=new THREE.PerspectiveCamera(24,1,.05,20), o=new OrbitControls(cam,r.domElement); o.enableDamping=true; s.add(cam); cam.add(key); s.add(key.target) // light follows the view
+let cur,meta,img
+const size=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}; addEventListener('resize',size); size()
+function paint(){ if(!cur)return; const N=4096,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),k=N/meta.atlas_cm
+ x.fillStyle=$('c').value;x.fillRect(0,0,N,N)
+ if($('t').checked){x.fillStyle='rgba(220,60,50,.55)';for(let a=0;a*2<meta.atlas_cm;a++)for(let b=0;b*2<meta.atlas_cm;b++)if((a+b)%2)x.fillRect(a*2*k,b*2*k,2*k,2*k)}
+ if(img){const [x0,y0,x1,y1]=meta.panels.front.bbox_cm,cap=meta.name=='cap',w=cap?9:28,h=w*img.height/img.width,cx=(x0+x1)/2,cy=cap?y0+5.6:y1-17-h/2;x.drawImage(img,(cx-w/2)*k,N-(cy+h/2)*k,w*k,h*k)}   // canvas y is down, pattern y is up
+ const t=new THREE.CanvasTexture(cv);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16
+ cur.traverse(m=>{if(!m.isMesh)return;const n=m.material.name; if(n=='Fabric'){m.material.map?.dispose();m.material.map=t;m.material.color.set('#fff');m.material.needsUpdate=true}else if(n!='Metal')m.material.color.set($('c').value)}) }
+async function load(n){ $('m').textContent='loading…'; const [g,j]=await Promise.all([new GLTFLoader().loadAsync(`out/${n}.glb`),fetch(`out/${n}.json`).then(x=>x.json())]); if(cur)s.remove(cur); cur=g.scene;meta=j;s.add(cur);let tri=0
+ cur.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;tri+=m.geometry.index.count/3}})
+ const B=new THREE.Box3().setFromObject(cur),c=B.getCenter(new THREE.Vector3()),d=B.getSize(new THREE.Vector3()),D=Math.max(d.y,Math.max(d.x,d.z)/Math.max(cam.aspect,.4))*1.2/(2*Math.tan(Math.PI*12/180))
+ o.target.copy(c);const a=(+(q.get('a')||20))*Math.PI/180;cam.position.set(c.x+Math.sin(a)*D,c.y+D*.06,c.z+Math.cos(a)*D);o.update();paint();$('m').textContent=`${Math.round(tri/1000)}k triangles`;document.title='ready '+n }
+for(const n of ['tee','tee_oversized','longsleeve','crewneck','hoodie','tank','cap'])$('g').add(new Option(n.replace('_',' '),n))
+$('g').onchange=e=>load(e.target.value);$('c').oninput=paint;$('t').onchange=paint
+$('i').onchange=async e=>{img=e.target.files[0]?await createImageBitmap(e.target.files[0]).catch(()=>($('m').textContent='Could not read that image',null)):null;paint()}
+if(q.get('c'))$('c').value='#'+q.get('c'); if(q.get('demo')){const d=document.createElement('canvas');d.width=d.height=900;const x=d.getContext('2d');x.fillStyle='#ff5a36';x.beginPath();x.arc(450,450,430,0,7);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font='bold 190px Arial';x.fillText('FRONT',450,440);x.font='bold 110px Arial';x.fillText('28 cm wide',450,610);img=d}
+$('g').value=q.get('g')||'tee'; load($('g').value).catch(e=>{$('m').textContent='Failed: '+e.message;document.title='error '+e.message}); r.setAnimationLoop(()=>{o.update();r.render(s,cam)})
+</script>

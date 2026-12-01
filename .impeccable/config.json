@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "app/index.html"
+        ],
+        "createdAt": "2026-11-30T11:54:35.819Z",
+        "reason": "Claude: both hits are segmented controls (view switcher, Artwork/Tech pack tabs) whose 2px trough is the standard pattern; each button inside has its own 10px padding"
+      }
+    ]
+  }
+}
