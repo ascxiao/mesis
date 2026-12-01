@@ -193,14 +193,14 @@ async function addFiles(files, spot) {
 
 // ---------- garment
 let wanted = null
-async function setGarment(name, keep) {
+async function setGarment(name, keep, still) {
   wanted = name
   $('stage').classList.add('busy'); $('loading').textContent = 'Loading ' + garment(name).label; try {
   const [m, ok] = await Promise.all([fetch(`app://local/models/out/${name}.json`).then(r => r.json()), view.load(name)]); if (!ok || wanted !== name) return
   const first = !meta, old = P.garment; meta = prepMeta(m); P.garment = name
-  if (!keep && name !== old) { P.layers.forEach(l => moveLayer(l, old, name, P.lastBody, meta, P.assets)); if (family(name) === 'body') P.lastBody = name; (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {}; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
+  if (!keep && name !== old) { P.layers.forEach(l => moveLayer(l, old, name, P.lastBody, meta, P.assets)); if (family(name) === 'body') P.lastBody = name; if (garment(old).v !== garment(name).v || !garment(name).v) { (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {} } else delete P.spec.rows.ND; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
   if (!meta.panels[panel]?.printable) panel = Object.keys(meta.panels).find(n => meta.panels[n].printable)
-  view.look(0); if (!keep) commit(); redraw() } finally { if (wanted === name) { wanted = null; $('stage').classList.remove('busy'); $('loading').textContent = '' } }
+  if (!still) view.look(0); if (!keep) commit(); redraw() } finally { if (wanted === name) { wanted = null; $('stage').classList.remove('busy'); $('loading').textContent = '' } }
 }
 
 // ---------- pointer: same gestures on the 3D garment and the flat panel
@@ -280,7 +280,8 @@ function docUi() {
 }
 function ui() {
   undoUi(); docUi()
-  for (const b of $('garments').children) { b.setAttribute('aria-checked', b.dataset.g === P.garment); b.tabIndex = b.dataset.g === P.garment ? 0 : -1 }
+  for (const b of $('garments').children) { const on = b.dataset.g === (garment(P.garment).of || P.garment); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 }
+  const GV = garment(P.garment); $('neck').hidden = !GV.v || !garments.includes(GV.v); for (const b of $('neck').children) b.setAttribute('aria-pressed', (b.dataset.n === 'v') === !!GV.of)
   if (!$('tab-col').hidden) cp.render()
   lightUi(); historyUi()
   $('bg').style.setProperty('--c', P.bg); $('start').hidden = !!P.layers.length; keepFocus($('ways'), waysUi); keepFocus($('layers'), layersUi)
@@ -558,7 +559,8 @@ addEventListener('keydown', e => {
 window.ready = (async () => {
   await loadFast(fetch('fast.wasm').then(r => r.arrayBuffer()))
   garments = await host.garments(); const order = ['tee', 'tee_oversized', 'longsleeve', 'tank', 'crewneck', 'hoodie', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']; garments.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)
-  for (const g of garments) { const b = el(`<button role="radio" data-g="${esc(g)}"><img alt="" src="thumbs/${esc(g)}.webp" width="56" height="49">${esc(garment(g).label)}</button>`); b.onclick = () => g !== (wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'); const im = b.firstElementChild; im.onerror = () => im.remove(); $('garments').append(b) }
+  for (const b of $('neck').children) b.onclick = () => { const q = garment(P.garment), g = b.dataset.n === 'v' ? q.v : q.of || P.garment; if (g !== (wanted || P.garment)) tell(setGarment(g, false, true), 'Could not load that garment') }
+  for (const g of garments.filter(g => !garment(g).of)) { const b = el(`<button role="radio" data-g="${esc(g)}"><img alt="" src="thumbs/${esc(g)}.webp" width="56" height="49">${esc(garment(g).label)}</button>`); b.onclick = () => g !== (garment(wanted || P.garment).of || wanted || P.garment) && tell(setGarment(g), 'Could not load that garment'); const im = b.firstElementChild; im.onerror = () => im.remove(); $('garments').append(b) }
   $('garments').onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const a = [...$('garments').children], n = a[(a.indexOf(document.activeElement) + d + a.length) % a.length]; n.focus(); n.click() }
   let d = null, was = null, bad = false; if (!location.search.includes('cli')) try { was = await host.restore(); if (was) d = parse(was.text) } catch (e) { console.error(e); bad = true; await host.setAside() }
   await adopt(blank()); savedSnap = last

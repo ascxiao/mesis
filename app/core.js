@@ -73,6 +73,7 @@ const PLACE = ['panel', 'x', 'y', 'w', 'rot'], pick = l => Object.fromEntries(PL
 export const family = n => n === 'cap' || n === 'socks' ? n : 'body'
 export function moveLayer(l, from, to, lastBody, meta, assets) {
   l.at = {...l.at, [from]: pick(l)}
+  if (from.replace(/_v$/, '') === to.replace(/_v$/, '')) return      // only the neckline changed
   if (l.at[to]) { Object.assign(l, l.at[to]); return }
   if (family(to) === 'body' && l.at[lastBody]) Object.assign(l, l.at[lastBody])
   if (family(from) !== family(to) && !meta.panels[l.panel]?.printable) { l.panel = Object.keys(meta.panels).find(n => meta.panels[n].printable); applyPreset(l, presets(l.panel, meta.panels[l.panel], meta.name)[0][1], assets) }

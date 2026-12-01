@@ -9,13 +9,13 @@ import {tiles, repeatUnit, layersOn} from './core.js'
 import {limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
-const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']
+const GARMENTS = ['tee', 'tee_oversized', 'longsleeve', 'crewneck', 'hoodie', 'tank', 'tee_v', 'tee_oversized_v', 'longsleeve_v', 'windbreaker', 'bomber', 'varsity', 'coach', 'denim_jacket', 'cap', 'socks']
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`)
 const load = n => prepMeta(JSON.parse(fs.readFileSync(new URL(`../models/out/${n}.json`, import.meta.url))))
 const A = {a: {w: 1000, h: 500, mime: 'image/png', data: 'data:image/png;base64,AA==', name: 'x.png'}}
 const mk = o => ({id: '1', asset: 'a', name: 'logo', panel: 'front', x: 0, y: -25, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, method: '', pantone: '', note: '', ...o})
 const tee = load('tee')
-near(tee.panels.front.neckY, -10, .3); near(tee.panels.back.neckY, -2.4, .3)                       // neck seam matches the pattern
+near(tee.panels.front.neckY, -12.4, .3); near(tee.panels.back.neckY, -3, .3)                       // neck seam matches the pattern
 { const l = mk({rot: 37}), p = [3, -20], q = fromLocal(l, toLocal(l, p)); near(q[0], p[0]); near(q[1], p[1]) }
 { const l = mk({}), t = 1; assert.equal(hit([l], A, 'front', [9.9, -29.9], '1', t).mode, 'scale'); assert.equal(hit([l], A, 'front', [0, -25], null, t).mode, 'move'); assert.equal(hit([l], A, 'front', rotHandle(l, 10, t), '1', t).mode, 'rotate'); assert.equal(hit([l], A, 'back', [0, -25], null, t), null); assert.equal(hit([{...l, locked: true}], A, 'front', [0, -25], null, t), null) }
 { const l = mk({}); drag(l, 'scale', [10, -20])('front', [20, -15]); near(l.w, 40) }

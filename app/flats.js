@@ -15,7 +15,7 @@ function bodyFlat(G, m, side, fill, ribc, C) {
   const back = side === 'back', nw = m.NW / 2, nd = back ? m.NDB : m.ND, sw = m.SW / 2, sl = m.SLOPE, ch = m.CH / 2, hem = m.HEM / 2, band = m.BDH || 0, L = m.L, Lb = L - band, rib = G.hood || G.collar ? 0 : m.RIB, soft = !G.shell
   const ay = sl + Math.sqrt(Math.max(4, m.AH ** 2 - (ch - sw) ** 2)), hasS = !!m.SL, bw = m.BDW ? m.BDW / 2 : hem
   const arm = s => `C ${P(s * (sw - 1.6), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(s * ch, ay)}`
-  const neck = (d, r) => `C ${P(nw - r - .2, d * .6)} ${P((nw - r) * .6, d)} 0 ${f(d)} S ${P(-(nw - r) + .2, d * .6)} ${P(-(nw - r), -r * .35)}`
+  const V = G.neck === 'v' && !back, nk = (w, d, e = 0) => V ? `C ${P(w - .5, d * .34)} ${P(w * .36, d * .74)} 0 ${f(d)} C ${P(-w * .36, d * .74)} ${P(-w + .5, d * .34)} ${P(-w, e)}` : `C ${P(w - .2, d * .6)} ${P(w * .6, d)} 0 ${f(d)} S ${P(-w + .2, d * .6)} ${P(-w, e)}`      // neck seam from the wearer's left to the right
   const dim = hasS ? '' : 1, o = []
   const st = (d, w = .16) => `<path d="${d}" fill="none" stroke="#222" stroke-width="${w}" stroke-dasharray=".7 .45"/>`
   const ln = (d, w = .22, fl = 'none') => `<path d="${d}" fill="${fl}" stroke="#111" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -32,7 +32,7 @@ function bodyFlat(G, m, side, fill, ribc, C) {
     x1 = Math.max(x1, Math.abs(at(m.SL, 0)[0]), Math.abs(top[0]))
   }
   // body
-  const body = `M ${P(nw, 0)} L ${P(sw, sl)} ${arm(1)} L ${P(hem, Lb)} L ${P(-hem, Lb)} L ${P(-ch, ay)} ${`C ${P(-(sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(-(sw - 1.6), sl + (ay - sl) * .45)} ${P(-sw, sl)}`} L ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z`; o.push(ln(body, .28, fill))
+  const body = `M ${P(nw, 0)} L ${P(sw, sl)} ${arm(1)} L ${P(hem, Lb)} L ${P(-hem, Lb)} L ${P(-ch, ay)} ${`C ${P(-(sw - 1.2 + (ch - sw) * .25), ay - 2.2)} ${P(-(sw - 1.6), sl + (ay - sl) * .45)} ${P(-sw, sl)}`} L ${P(-nw, 0)} ${V ? `C ${P(-nw + .5, nd * .34)} ${P(-nw * .36, nd * .74)} ${P(0, nd)} C ${P(nw * .36, nd * .74)} ${P(nw - .5, nd * .34)} ${P(nw, 0)}` : `C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)}`} Z`; o.push(ln(body, .28, fill))
   if (hasS) for (const s of [-1, 1]) o.push(ln(`M ${P(s * sw, sl)} ${arm(s)}`))
   else for (const s of [-1, 1]) { const r = m.RIB; o.push(ln(`M ${P(s * (sw - r), sl - .2)} C ${P(s * (sw - 1.6 - r), sl + (ay - sl) * .45)} ${P(s * (sw - 1.2 + (ch - sw) * .25 - r), ay - 1)} ${P(s * (ch - .3), ay + r)}`, .16)); if (C.cuff !== fill) for (const s of [-1, 1]) o.push(`<path d="M ${P(s * sw, sl)} ${arm(s)} L ${P(s * (ch - .3), ay + m.RIB)} C ${P(s * (sw - 1.2 + (ch - sw) * .25 - m.RIB), ay - 1)} ${P(s * (sw - 1.6 - m.RIB), sl + (ay - sl) * .45)} ${P(s * (sw - m.RIB), sl - .2)} Z" fill="${C.cuff}" stroke="#111" stroke-width=".2"/>`) }
   if (band) { const y0 = Lb, y1 = L; o.push(ln(`M ${P(-hem, y0)} Q ${P(-hem, y0 + 1)} ${P(-bw, y0 + 1.6)} L ${P(-bw, y1)} L ${P(bw, y1)} L ${P(bw, y0 + 1.6)} Q ${P(hem, y0 + 1)} ${P(hem, y0)} Z`, .28, C.hem), soft ? ribs([-bw, y0 + .4], [bw, y0 + .4], [-bw, y1], [bw, y1], 46) : st(`M ${P(-bw, y1 - .6)} L ${P(bw, y1 - .6)}`), st(`M ${P(-hem, y0 - .6)} L ${P(hem, y0 - .6)}`)) }
@@ -41,9 +41,10 @@ function bodyFlat(G, m, side, fill, ribc, C) {
   if (G.collar) {
     const J = jacketTop(G, m, back, nw, nd, Lb, fill, C, ln, st); o.push(J.svg); yMin = J.top - 1; Object.assign(pom, J.pom)
   } else if (!G.hood) {
-    const ring = (d, r) => `M ${P(nw, 0)} C ${P(nw - .2, d * .6)} ${P(nw * .6, d)} ${P(0, d)} S ${P(-nw + .2, d * .6)} ${P(-nw, 0)} L ${P(-nw + r * .75, -r * .7)} C ${P(-(nw - r * .75) + .1, (d - r) * .6)} ${P(-(nw - r) * .6, d - r)} ${P(0, d - r)} S ${P(nw - r * .75 - .1, (d - r) * .6)} ${P(nw - r * .75, -r * .7)} Z`
-    if (!back) o.push(`<path d="M ${P(nw, 0)} C ${P(nw * .7, m.NDB)} ${P(-nw * .7, m.NDB)} ${P(-nw, 0)} C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)} Z" fill="${shade(fill, .82)}"/>`, ln(`M ${P(nw - rib * .75, -rib * .7)} C ${P(nw * .7, m.NDB - rib)} ${P(-nw * .7, m.NDB - rib)} ${P(-nw + rib * .75, -rib * .7)} L ${P(-nw, 0)} C ${P(-nw * .7, m.NDB + .5)} ${P(nw * .7, m.NDB + .5)} ${P(nw, 0)} Z`, .2, shade(ribc, .86)), ln(`M ${P(nw - .6, .5)} C ${P(nw * .6, m.NDB + 1)} ${P(-nw * .6, m.NDB + 1)} ${P(-nw + .6, .5)} C ${P(-nw + .6, nd * .5)} ${P(-nw * .55, nd - rib * .5)} ${P(0, nd - rib * .5)} S ${P(nw - .6, nd * .5)} ${P(nw - .6, .5)} Z`, .01, shade(fill, .82)))
-    o.push(ln(ring(nd, rib), .24, ribc), st(`M ${P(nw + .4, .5)} C ${P(nw + .1, nd * .66)} ${P(nw * .63, nd + .6)} ${P(0, nd + .6)} S ${P(-nw - .1, nd * .66)} ${P(-nw - .4, .5)}`))
+    const ring = (d, r) => V ? vRing(d, r) : `M ${P(nw, 0)} C ${P(nw - .2, d * .6)} ${P(nw * .6, d)} ${P(0, d)} S ${P(-nw + .2, d * .6)} ${P(-nw, 0)} L ${P(-nw + r * .75, -r * .7)} C ${P(-(nw - r * .75) + .1, (d - r) * .6)} ${P(-(nw - r) * .6, d - r)} ${P(0, d - r)} S ${P(nw - r * .75 - .1, (d - r) * .6)} ${P(nw - r * .75, -r * .7)} Z`
+    const vRing = (d, r) => { const t = Math.atan2(nw * .36, d * .26), c = d - r / Math.sin(t), q = nw - r * .75; return `M ${P(nw, 0)} ${nk(nw, d)} L ${P(-q, -r * .7)} C ${P(-q + .5, c * .34)} ${P(-q * .36, c * .76)} ${P(0, c)} C ${P(q * .36, c * .76)} ${P(q - .5, c * .34)} ${P(q, -r * .7)} Z M ${P(0, c)} L ${P(0, d)}` }
+    if (!back) o.push(`<path d="M ${P(nw, 0)} C ${P(nw * .7, m.NDB)} ${P(-nw * .7, m.NDB)} ${P(-nw, 0)} ${V ? `C ${P(-nw + .5, nd * .34)} ${P(-nw * .36, nd * .74)} ${P(0, nd)} C ${P(nw * .36, nd * .74)} ${P(nw - .5, nd * .34)} ${P(nw, 0)}` : `C ${P(-nw + .2, nd * .6)} ${P(-nw * .6, nd)} ${P(0, nd)} S ${P(nw - .2, nd * .6)} ${P(nw, 0)}`} Z" fill="${shade(fill, .82)}"/>`, ln(`M ${P(nw - rib * .75, -rib * .7)} C ${P(nw * .7, m.NDB - rib)} ${P(-nw * .7, m.NDB - rib)} ${P(-nw + rib * .75, -rib * .7)} L ${P(-nw, 0)} C ${P(-nw * .7, m.NDB + .5)} ${P(nw * .7, m.NDB + .5)} ${P(nw, 0)} Z`, .2, shade(ribc, .86)), V ? '' : ln(`M ${P(nw - .6, .5)} C ${P(nw * .6, m.NDB + 1)} ${P(-nw * .6, m.NDB + 1)} ${P(-nw + .6, .5)} C ${P(-nw + .6, nd * .5)} ${P(-nw * .55, nd - rib * .5)} ${P(0, nd - rib * .5)} S ${P(nw - .6, nd * .5)} ${P(nw - .6, .5)} Z`, .01, shade(fill, .82)))
+    o.push(ln(ring(nd, rib), .24, ribc), V ? st(`M ${P(nw + .5, .5)} ${nk(nw + .5, nd + .9, .5)}`) : st(`M ${P(nw + .4, .5)} C ${P(nw + .1, nd * .66)} ${P(nw * .63, nd + .6)} ${P(0, nd + .6)} S ${P(-nw - .1, nd * .66)} ${P(-nw - .4, .5)}`))
   } else {
     const H = m.HDH * .86, W = m.HDW * .52; yMin = -H - 1
     if (back) o.push(ln(`M ${P(-nw - 1, nd * .4)} C ${P(-W - 2, -H * .3)} ${P(-W * .9, -H)} ${P(0, -H)} S ${P(W + 2, -H * .3)} ${P(nw + 1, nd * .4)} Q ${P(0, nd + 2)} ${P(-nw - 1, nd * .4)} Z`, .28, C.hood), ln(`M ${P(0, -H)} L ${P(0, nd + .9)}`), st(`M ${P(.6, -H)} L ${P(.6, nd + .9)}`))
@@ -57,14 +58,14 @@ function bodyFlat(G, m, side, fill, ribc, C) {
       o.push(st(`M ${P(-pw * .66, top + .6)} L ${P(pw * .66, top + .6)}`)); pom.PKW = [[-pw, Lb - 1], [pw, Lb - 1]]; pom.PKH = [[pw * .5, Lb], [pw * .5, top]]
     }
   }
-  if (!back) Object.assign(pom, {L: [[nw, 0], [nw, L]], CH: [[-ch, ay + 2.5], [ch, ay + 2.5]], SW: [[-sw, sl], [sw, sl]], NW: [[-nw, 0], [nw, 0]], ND: [[0, 0], [0, nd]], AH: [[-sw, sl], [-ch, ay]], SLOPE: [[sw, 0], [sw, sl]]}, band ? {BDW: [[-bw, L], [bw, L]], BDH: [[-bw + 3, Lb], [-bw + 3, L]], HEM: [[-hem, Lb - 2], [hem, Lb - 2]]} : {HEM: [[-hem, L], [hem, L]], HH: [[-hem + 3, L - m.HH], [-hem + 3, L]]}, rib ? {RIB: ribAt(nw, nd, rib)} : {})
+  if (!back) Object.assign(pom, {L: [[nw, 0], [nw, L]], CH: [[-ch, ay + 2.5], [ch, ay + 2.5]], SW: [[-sw, sl], [sw, sl]], NW: [[-nw, 0], [nw, 0]], ND: [[0, 0], [0, nd]], AH: [[-sw, sl], [-ch, ay]], SLOPE: [[sw, 0], [sw, sl]]}, band ? {BDW: [[-bw, L], [bw, L]], BDH: [[-bw + 3, Lb], [-bw + 3, L]], HEM: [[-hem, Lb - 2], [hem, Lb - 2]]} : {HEM: [[-hem, L], [hem, L]], HH: [[-hem + 3, L - m.HH], [-hem + 3, L]]}, rib ? {RIB: ribAt(nw, nd, rib, V)} : {})
   else { for (const k in pom) delete pom[k]; Object.assign(pom, {NDB: [[0, 0], [0, nd]]}) }
   return {svg: o.join(''), box: [-x1 - 2, yMin, x1 + 2, L + 2], pom, neck: nd, clip: body}
 }
 function ribs(a, b, c, d, n = 14) { let p = ''; for (let i = 1; i < n; i++) { const t = i / n; p += `M ${P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)} L ${P(c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t)} ` } return `<path d="${p}" stroke="#333" stroke-width=".09" fill="none"/>` }
 /** across the collar rib, square to the neck seam */
-function ribAt(nw, d, r) {
-  const t = .7, u = 1 - t, B = (a, b, c, e) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * e, D = (a, b, c, e) => u * u * (b - a) + 2 * u * t * (c - b) + t * t * (e - c), x = [nw, nw - .2, nw * .6, 0], y = [0, d * .6, d, d], p = [B(...x), B(...y)], q = [D(...x), D(...y)], n = Math.hypot(...q)
+function ribAt(nw, d, r, v) {
+  const t = .7, u = 1 - t, B = (a, b, c, e) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * e, D = (a, b, c, e) => u * u * (b - a) + 2 * u * t * (c - b) + t * t * (e - c), x = v ? [nw, nw - .5, nw * .36, 0] : [nw, nw - .2, nw * .6, 0], y = v ? [0, d * .34, d * .74, d] : [0, d * .6, d, d], p = [B(...x), B(...y)], q = [D(...x), D(...y)], n = Math.hypot(...q)
   return [[p[0] - q[1] / n * r, p[1] + q[0] / n * r], p]
 }
 const ink = (w, d, fl = 'none') => `<path d="${d}" fill="${fl}" stroke="#111" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`

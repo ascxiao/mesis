@@ -20,14 +20,14 @@ export const POM = {
   BRW: ['Brim width', 'Straight, corner to corner', 0, .5], SWB: ['Sweatband height', 'Edge to edge', 0, .2], STR: ['Strap width', 'Edge to edge', 0, .1],
 }
 // [retail size chart, what the 3D model is cut to]. Sources for the retail column: Gildan 5000/18500, Bella+Canvas 3001, published tech-pack templates and boxy size guides.
-const tee = {L: [71, 62], CH: [54, 56], HEM: [54, 53.5], SW: [45, 46.5], SL: [21, 21], AH: [22.5, 21.9], BIC: [19.5, 21], CUFF: [17.5, 18.5], NW: [18, 19], ND: [9, 10], NDB: [2, 2.4], RIB: [2, 2], SLOPE: [4.5, 4.6], HH: [2.2, 2.2]}
+const tee = {L: [71, 62], CH: [54, 56], HEM: [54, 53.5], SW: [45, 46.5], SL: [21, 21], AH: [22.5, 21.9], BIC: [19.5, 21], CUFF: [17.5, 18.5], NW: [18.5, 19], ND: [11, 12.4], NDB: [2.5, 3], RIB: [2, 2], SLOPE: [4.5, 4.6], HH: [2.2, 2.2]}
 const fleece = {SLOPE: [4.5, 5.7], NW: [19, 19.5], ND: [9, 9.6], NDB: [2, 2.4], RIB: [2.5, 2.6], CFH: [6.5, 6.5], BDH: [6.5, 6.5]}
 const {RIB: _, ...hoodFleece} = fleece      // a hood replaces the collar
 const BASE = {
   tee: {label: 'Tee', kind: 'tee', m: tee},
-  tee_oversized: {label: 'Oversized tee', kind: 'tee', m: {...tee, L: [73, 71], CH: [58.5, 59], HEM: [58, 58], SW: [54, 54], SL: [27, 27], AH: [24, 22.6], BIC: [21.5, 21], CUFF: [20.5, 20.5], NW: [19, 19], ND: [9.5, 9.6], RIB: [2.5, 2.5], SLOPE: [5.5, 6]}},      // Uniqlo U AIRism oversized, size M: back length 72, width 58.5, shoulder 54, sleeve 55 from centre back (28 from the seam)
+  tee_oversized: {label: 'Oversized tee', kind: 'tee', m: {...tee, L: [73, 71], CH: [58.5, 59], HEM: [58, 58], SW: [54, 54], SL: [27, 27], AH: [24, 22.6], BIC: [21.5, 21], CUFF: [20.5, 20.5], NW: [19, 19], ND: [11, 12.2], RIB: [2.5, 2.5], SLOPE: [5.5, 6]}},      // Uniqlo U AIRism oversized, size M: back length 72, width 58.5, shoulder 54, sleeve 55 from centre back (28 from the seam)
   longsleeve: {label: 'Long sleeve', kind: 'tee', long: true, m: {...tee, SL: [62, 62], CUFF: [8.5, 8.2], CFH: [5, 5]}},
-  crewneck: {label: 'Crewneck', kind: 'fleece', long: true, m: {...fleece, L: [71, 66], CH: [56, 58], HEM: [54, 54], SW: [50, 52], SL: [60, 59], AH: [24.5, 22], BIC: [22, 23], CUFF: [9, 8.6], BDW: [47, 50]}},
+  crewneck: {label: 'Crewneck', kind: 'fleece', long: true, m: {...fleece, ND: [10.5, 12], NDB: [2.5, 3], L: [71, 66], CH: [56, 58], HEM: [54, 54], SW: [50, 52], SL: [60, 59], AH: [24.5, 22], BIC: [22, 23], CUFF: [9, 8.6], BDW: [47, 50]}},
   hoodie: {label: 'Hoodie', kind: 'fleece', long: true, hood: true, cord: 'Drawcord', m: {...hoodFleece, L: [71, 66], CH: [56, 59], HEM: [54, 55], SW: [51, 53], SL: [60, 58.5], AH: [25, 22.3], BIC: [22.5, 23], CUFF: [9, 8.8], NW: [20, 21.5], ND: [9.5, 10], BDW: [47, 51], HDH: [34, 32], HDW: [26, 30], PKW: [35, 34], PKH: [19, 18]}},
   tank: {label: 'Tank', kind: 'tank', m: {L: [71, 62], CH: [51, 49.5], HEM: [51, 50], SW: [34, 34], AH: [24, 22.3], NW: [22, 23], ND: [15, 15.5], NDB: [7, 7], RIB: [1.1, 1.1], SLOPE: [3.6, 3.6], HH: [2.2, 2.2]}},
   // Outerwear. collar: stand | fold; close: zip | snap | button; shell = cuffs and waistband in the main fabric; cord = what the trim colour paints
@@ -39,6 +39,8 @@ const BASE = {
   socks: {label: 'Socks', kind: 'sock', oneSize: true, views: ['Left sock, outside', 'Right sock, outside'], m: {LEG: [30, 33], FOOT: [25, 26.5], LEGW: [8.5, 9.4], FOOTW: [8.5, 8], CFH: [5, 5.2]}},
   cap: {label: 'Cap', kind: 'cap', oneSize: true, m: {CIR: [58, 60], CRN: [16, 17], BRL: [7, 7.1], BRW: [18, 18.4], SWB: [3.2, 3.1], STR: [1.6, 1.6]}},
 }
+// V-neck cuts of the same garment: `of` names the round-neck one
+for (const n of ['tee', 'tee_oversized', 'longsleeve']) { BASE[n].v = n + '_v'; BASE[n + '_v'] = {...BASE[n], v: n + '_v', of: n, neck: 'v', label: BASE[n].label + ', V-neck', m: {...BASE[n].m, ND: [16, 16.5]}} }
 export const garment = n => BASE[n] || {...BASE.tee, label: n.replace(/_/g, ' ')}
 export const letters = keys => Object.fromEntries(keys.map((k, i) => [k, String.fromCharCode(65 + i % 26)]))
 
@@ -64,6 +66,7 @@ export const FABRICS = {
   crewneck: {fabric: '80% cotton / 20% polyester, brushed-back fleece', gsm: '320'}, hoodie: {fabric: '80% cotton / 20% polyester, brushed-back fleece', gsm: '330'}, tank: {fabric: '100% combed ring-spun cotton, single jersey', gsm: '180'}, cap: {fabric: '100% cotton twill', gsm: '260'},
   windbreaker: {fabric: '100% nylon ripstop, water-repellent finish', gsm: '90'}, bomber: {fabric: '100% nylon twill, polyester lining and light padding', gsm: '180'}, varsity: {fabric: '80% wool / 20% polyester melton, quilted lining', gsm: '480'}, coach: {fabric: '100% nylon taslan, polyester lining', gsm: '120'}, denim_jacket: {fabric: '100% cotton denim, 14 oz', gsm: '475'}, socks: {fabric: '80% combed cotton / 17% polyamide / 3% elastane', gsm: ''},
 }
+for (const n of ['tee', 'tee_oversized', 'longsleeve']) FABRICS[n + '_v'] = FABRICS[n]
 /** construction rows: [area, how it is made, stitch] */
 /** m = base size values in cm, so the text always agrees with the measurement table */
 export function construction(name, m, unit) {
@@ -73,7 +76,7 @@ export function construction(name, m, unit) {
   if (G.kind === 'jacket') return jacketRows(G, L)
   const fl = G.kind === 'fleece', rows = [['Side seams', 'Overlocked', '4-thread overlock 514'], ['Shoulder seams', 'Overlocked, shoulder-to-shoulder tape', '4-thread overlock 514 + twin needle'], ['Neck tape', 'Self-fabric or herringbone, inside back neck', 'Lockstitch 301']]
   if (G.hood) rows.push(['Hood', 'Two panels, lined in self fabric, centre seam', 'Overlock 514, twin-needle topstitch'], ['Hood opening', `Turned ${unit === 'in' ? '1 in' : '2.5 cm'} tunnel, drawcord through metal eyelets`, 'Twin needle 406'], ['Pocket', `Kangaroo pocket ${L('PKW')} x ${L('PKH')}, slanted openings`, 'Twin needle on openings, lockstitch edges, bar tacks at corners'])
-  else rows.push(['Neck', `Rib collar, ${L('RIB')} finished`, 'Overlock 514, twin-needle coverstitch 406 on body side'])
+  else rows.push(['Neck', G.neck === 'v' ? `Rib V-neck, ${L('RIB')} finished, mitred at centre front` : `Rib collar, ${L('RIB')} finished`, 'Overlock 514, twin-needle coverstitch 406 on body side'])
   if (c.BDH) rows.push(['Waistband', `1x1 rib, ${L('BDH')} finished, folded`, 'Overlock 514 + twin-needle coverstitch'])
   else rows.push(['Bottom hem', `Turned ${L('HH')}`, 'Twin-needle coverstitch 406, 6 mm gauge'])
   if (c.CFH) rows.push(['Cuffs', `1x1 rib, ${L('CFH')} finished, folded`, fl ? 'Overlock 514 + twin-needle coverstitch' : 'Overlock 514'])

@@ -17,12 +17,12 @@ def bodice(name, half, side, y0, lift, split=False):
     e.append(("sideL",mirror(R["side"])))
     return Panel(name,e,lambda u,v:(s*u, s*y0, v+lift))
 
-def half_outline(cw,hw,L,sw,slope,ah,nw,nd,scoop,ww):
+def half_outline(cw,hw,L,sw,slope,ah,nw,nd,scoop,ww,v=False):
     """cw chest/2, hw hem/2, L length, sw shoulder/2, ah armhole depth, nw neck/2, nd neck drop, scoop armhole inset"""
     tip=(sw,-slope); ua=(cw,-ah); hps=(nw,0.)
     return dict(hem=line((0,-L),(hw,-L)), side=bez((hw,-L),(hw-.1,-L*.82),(ww,-L*.66),ua) if ww else line((hw,-L),ua),
         arm=bez(ua,(cw-(cw-sw)*.55-scoop*.9,-ah+.2),(sw-scoop*1.35,-ah*.62-slope*.3),tip),
-        sh=line(tip,hps), neck=bez(hps,(nw-.15,-nd*.62),(nw*.55,-nd),(0.,-nd)))
+        sh=line(tip,hps), neck=bez(hps,(nw-.5,-nd*.34),(nw*.36,-nd*.74),(0.,-nd)) if v else bez(hps,(nw-.15,-nd*.62),(nw*.55,-nd),(0.,-nd)))
 
 def arm_frame(s,deg):
     a=np.radians(deg); d=np.array([s*np.sin(a),0,-np.cos(a)]); e=np.array([s*np.cos(a),0,np.sin(a)])
@@ -57,6 +57,14 @@ def collar(nF,nB,ratio,hgt,lift,r=9.,name="collar",mat="rib"):
     return Panel(name,[("botF",line((x0,0),(x0+a,0))),("botB",line((x0+a,0),(x0+w,0))),("endR",line((x0+w,0),(x0+w,hgt))),
         ("top",line((x0+w,hgt),(x0,hgt))),("endL",line((x0,hgt),(x0,0)))],place,mat)
 
+def v_collar(nF,nB,ratio,hgt,lift,nd,theta,name="collar"):
+    """rib for a V: starts and ends at centre front, mitred there. nF = one front half, theta = angle of the neckline to the centre line"""
+    a,b=nF*ratio,nB*ratio; w=2*a+b; x0=-w/2; cut=hgt/np.tan(theta)
+    def place(u,v):
+        t=(u-x0)/w; f=-np.pi/2+t*2*np.pi; d=min(t,1-t)*w/a; return (9.*np.cos(f),9.*np.sin(f)*.95+.5,v+lift-nd*.75*max(0.,1-d))
+    p=Panel(name,[("botFL",line((x0,0),(x0+a,0))),("botB",line((x0+a,0),(x0+a+b,0))),("botFR",line((x0+a+b,0),(x0+w,0))),("endR",line((x0+w,0),(x0+w-cut,hgt))),("top",line((x0+w-cut,hgt),(x0+cut,hgt))),("endL",line((x0+cut,hgt),(x0,0)))],place,"rib")
+    p.shrink=(2*np.pi*hgt*.42/w,hgt); return p
+
 def band(name,a,b,hgt,z,rx,ry,mat="rib"):
     """waistband: top edge sews to the front hem then the back hem"""
     w=a+b; x0=-w/2
@@ -87,11 +95,11 @@ def hood(name,s,nf,nb,H,lift):
     return Panel(name,ed,lambda u,v:(s*14., -14+s*u*1.05, v+lift+1.5))
 
 def top(cw=56,hw=53.5,ww=25.6,L=62,sw=46.5,slope=4.6,ah=26.0,nw=19.0,ndf=10.0,ndb=2.4,scoopf=2.2,scoopb=1.2,
-        ch=10.0,SL=21,cuffw=18.5,deg=58,collar_h=2.0,collar_ratio=.90,cuff_h=0,cuff_w=0,band_h=0,band_ratio=.93,hood_h=0,sleeves=True,bind_h=0,lift=3.5,y0=15.,collar_mat="rib",cuff_mat="rib",band_mat="rib"):
+        ch=10.0,SL=21,cuffw=18.5,deg=58,collar_h=2.0,collar_ratio=.90,cuff_h=0,cuff_w=0,band_h=0,band_ratio=.93,hood_h=0,sleeves=True,bind_h=0,lift=3.5,y0=15.,collar_mat="rib",cuff_mat="rib",band_mat="rib",flat=0.,v=False):
     """T-shirt block. Widths are flat-lay measurements like a size chart; L and SL exclude rib bands."""
-    F=half_outline(cw/2,hw/2,L,sw/2,slope,ah,nw/2,ndf,scoopf,ww); B=half_outline(cw/2,hw/2,L,sw/2,slope,ah,nw/2,ndb,scoopb,ww)
+    F=half_outline(cw/2,hw/2,L,sw/2,slope,ah,nw/2,ndf,scoopf,ww,v); B=half_outline(cw/2,hw/2,L,sw/2,slope,ah,nw/2,ndb,scoopb,ww)
     sp=bool(hood_h)
-    P=[bodice("front",F,"F",-y0,lift,sp),bodice("back",B,"B",-y0,lift,sp)]
+    P=[bodice("front",F,"F",-y0,lift,sp or v),bodice("back",B,"B",-y0,lift,sp)]
     S=[(("front","sideR"),("back","sideL")),(("front","sideL"),("back","sideR")),(("front","shR"),("back","shL")),(("front","shL"),("back","shR"))]
     info={}; lf,lb=length(F["arm"]),length(B["arm"]); info["armhole"]=lf+lb
     if sleeves:
@@ -109,8 +117,12 @@ def top(cw=56,hw=53.5,ww=25.6,L=62,sw=46.5,slope=4.6,ah=26.0,nw=19.0,ndf=10.0,nd
     if hood_h:
         P+=[hood("hood_l",1,hf,hb,hood_h,lift),hood("hood_r",-1,hf,hb,hood_h,lift)]
         S+=[(("hood_l","botF"),("front","neckR")),(("hood_l","botB"),("back","neckL")),(("hood_r","botB"),("back","neckR")),(("hood_r","botF"),("front","neckL")),(("hood_l","crown"),("hood_r","crown"))]
+    elif v:
+        P.append(v_collar(hf,2*hb,collar_ratio,collar_h,lift,ndf,np.arctan2(nw/2*.36,ndf*.26)*.9+.1))
+        S+=[(("collar","botFL"),("front","neckR")),(("collar","botB"),("back","neck")),(("collar","botFR"),("front","neckL")),(("collar","endR"),("collar","endL"))]
     elif collar_h:
         P.append(collar(2*hf,2*hb,collar_ratio,collar_h,lift,mat=collar_mat))
+        if flat: w_=(2*hf+2*hb)*collar_ratio; P[-1].shrink=(2*np.pi*collar_h*flat/w_,collar_h)
         S+=[(("collar","botF"),("front","neck")),(("collar","botB"),("back","neck")),(("collar","endR"),("collar","endL"))]
     if band_h:
         P.append(band("waistband",hw*band_ratio,hw*band_ratio,band_h,lift-L,hw*.5,13.,band_mat)); S+=[(("front","hem"),("waistband","topF")),(("back","hem"),("waistband","topB")),(("waistband","endR"),("waistband","endL"))]
@@ -119,6 +131,7 @@ def top(cw=56,hw=53.5,ww=25.6,L=62,sw=46.5,slope=4.6,ah=26.0,nw=19.0,ndf=10.0,nd
 def both(edge,*r): return [(n,edge,*r) for n in ("sleeve_l","sleeve_r")]
 def fb(edge,*r): return [(n,edge,*r) for n in ("front","back")]
 TEE_ST=fb("hem",2.1,2)+both("cuff",2.0,2)+fb("neck",.25,2); TEE_HEM=fb("hem",2.4)+both("cuff",2.3)
+V_ST=[("front","neckR",.25,2),("front","neckL",.25,2),("back","neck",.25,2)]
 RIB_ST=fb("hem",.3,2)+both("cuff",.3,2)
 ARM_ST=fb("armR",.3,2)+fb("armL",.3,2)
 def pouch():
@@ -142,10 +155,13 @@ def chest(x): return [(lambda n=n,pts=pts,sw=sw:D.poly(n,pts,PEN,sw),"front",(sx
 # oversized M: Uniqlo U AIRism 72 x 58.5, shoulder 54, sleeve 55 from centre back (28 from the seam); AS Colour 5082 74 x 55, sleeve 24.
 # sleeve 20.5-21.6; neck 18 wide, 9 front / 2 back drop, 2 rib; hoodie (Gildan 18500) 55.9x71.1, sleeve 86.4 from centre back.
 GARMENTS={
- "tee":dict(fn=lambda:top(), form=21, h=.72, gsm=185, bend=30, rib_bend=260, arm=31, t=.11, stitches=TEE_ST, hems=TEE_HEM),
- "tee_oversized":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=2.5,nw=19,ndf=9.6,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=350, arm=33, t=.14, stitches=TEE_ST, hems=TEE_HEM, fabric="heavy", seed=21),
- "longsleeve":dict(fn=lambda:top(SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=260, arm=31, t=.12, stitches=fb("hem",2.1,2)+fb("neck",.25,2)+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
- "crewneck":dict(fn=lambda:top(cw=58,hw=54,ww=26.8,L=59.5,sw=52,slope=5.7,ah=27.5,ch=8.5,SL=52.5,cuffw=12,nw=19.5,ndf=9.6,collar_h=2.6,collar_ratio=.88,cuff_h=6.5,cuff_w=8.6,band_h=6.5), form=21.2, h=.82, gsm=320, bend=170, rib_bend=420, arm=31, t=.22, crease=.016, stitches=RIB_ST+fb("neck",.3,2)+ARM_ST, hems=[], fabric="fleece", seed=7),
+ "tee":dict(fn=lambda:top(nw=19,ndf=12.4,ndb=3,collar_ratio=.95,flat=.95), form=21, h=.72, gsm=185, bend=30, rib_bend=90, arm=31, t=.11, stitches=TEE_ST, hems=TEE_HEM),
+ "tee_oversized":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=2.5,nw=19,ndf=12.2,ndb=3,collar_ratio=.95,flat=.9,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=150, arm=33, t=.14, stitches=TEE_ST, hems=TEE_HEM, fabric="heavy", seed=21),
+ "tee_v":dict(fn=lambda:top(nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True), form=21, h=.72, gsm=185, bend=30, rib_bend=70, arm=31, t=.11, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM),
+ "tee_oversized_v":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=2.5,nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=110, arm=33, t=.14, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM, fabric="heavy", seed=21),
+ "longsleeve_v":dict(fn=lambda:top(nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=90, arm=31, t=.12, stitches=fb("hem",2.1,2)+V_ST+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
+ "longsleeve":dict(fn=lambda:top(nw=19,ndf=12.4,ndb=3,collar_ratio=.95,flat=.95,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=110, arm=31, t=.12, stitches=fb("hem",2.1,2)+fb("neck",.25,2)+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
+ "crewneck":dict(fn=lambda:top(cw=58,hw=54,ww=26.8,L=59.5,sw=52,slope=5.7,ah=27.5,ch=8.5,SL=52.5,cuffw=12,nw=19.5,ndf=12,ndb=3,collar_h=2.6,collar_ratio=.94,flat=.9,cuff_h=6.5,cuff_w=8.6,band_h=6.5), form=21.2, h=.82, gsm=320, bend=170, rib_bend=260, arm=31, t=.22, crease=.016, stitches=RIB_ST+fb("neck",.3,2)+ARM_ST, hems=[], fabric="fleece", seed=7),
  "hoodie":dict(fn=lambda:top(cw=59,hw=55,ww=27.3,L=59.5,sw=53,slope=5.9,ah=28,ch=8.5,SL=52,cuffw=12.2,nw=21.5,ndf=10,hood_h=32,cuff_h=6.5,cuff_w=8.8,band_h=6.5), form=21.2, h=.85, gsm=330, bend=190, rib_bend=420, arm=31, t=.24, crease=.016, head=1.,
         stitches=RIB_ST+fb("neckR",.3,2)+fb("neckL",.3,2)+[("hood_l","face",2.4,2),("hood_r","face",2.4,2),("hood_l","crown",.35,1),("hood_r","crown",.35,1)]+ARM_ST+[("pocket","top",.4,2),("pocket","sideL",.4,1),("pocket","sideR",.4,1),("pocket","openL",1.6,2),("pocket","openR",1.6,2)],
         hems=[("hood_l","face",2.7),("hood_r","face",2.7)], patches=[(pouch,"front",(0.,-59.3))], strings=True, fabric="fleece", seed=12),

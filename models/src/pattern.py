@@ -16,6 +16,7 @@ class Panel:
     def __init__(s,name,edges,place,mat="fabric"):
         """edges: CCW [(name, polyline)] seen from the OUTSIDE of the garment; place(u,v)->start xyz"""
         s.name,s.edges,s.place,s.mat=name,dict(edges),place,mat
+        s.shrink=None      # (fraction, height): the sewn length of rows falls linearly with v, so a rib band lies flat instead of standing up
         pts=[p for _,p in edges]
         for a,b in zip(pts,pts[1:]+pts[:1]): assert np.allclose(a[-1],b[0],atol=1e-6),(name,a[-1],b[0])
         P=np.concatenate(pts); area=0.5*np.sum(P[:,0]*np.roll(P[:,1],-1)-P[:,1]*np.roll(P[:,0],-1)); assert area>0,(name,"must be CCW")
@@ -67,7 +68,7 @@ def build(panels,seams,h):
     T=W[TRI]; acc={}
     for t2,t in zip(TRI.tolist(),T.tolist()):
         for k in range(3):
-            i,j=t[k],t[(k+1)%3]; l=np.linalg.norm(V2[t2[k]]-V2[t2[(k+1)%3]])
+            i,j=t[k],t[(k+1)%3]; e2=V2[t2[k]]-V2[t2[(k+1)%3]]; sk=panels[PID[t2[0]]].shrink; l=np.linalg.norm(e2) if not sk else np.hypot(e2[0]*(1-sk[0]*(V2[t2[k]][1]+V2[t2[(k+1)%3]][1])/2/sk[1]),e2[1])
             acc.setdefault((min(i,j),max(i,j)),[]).append(l)
     assert all(len(v)<=2 for v in acc.values()),"non-manifold sew"
     EL={e:float(np.mean(l)) for e,l in acc.items()}
