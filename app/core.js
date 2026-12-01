@@ -97,7 +97,7 @@ export function fitTo(l, meta, assets) {
   if (l.span && meta.panels.strap_l && STRAP.test(l.panel)) l.panel = l.panel.slice(0, -1) + 'l'; else l.span = false
   const p = meta.panels[l.panel]; if (!p?.printable || !l.fit) return
   let [x0, y0, x1, y1] = p.box; const bleed = .6
-  if (meta.panels.strap_l) { const h = strapLen(meta) / 2; if (l.span) { x0 = -h - bleed; x1 = 3 * h + bleed } else if (l.panel === 'strap_l') { x0 = -h - bleed; x1 = h } else if (l.panel === 'strap_r') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_l') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_r') { x0 = -h - bleed; x1 = h } else if (l.panel === 'tab') { const t = 3.5 + bleed; x0 = -t; x1 = t } }
+  if (meta.panels.strap_l) { const h = strapLen(meta) / 2; if (l.span) { x0 = -h - bleed; x1 = 3 * h + bleed } else if (l.panel === 'strap_l') { x0 = -h - bleed; x1 = h } else if (l.panel === 'strap_r') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_l') { x0 = -h; x1 = h + bleed } else if (l.panel === 'inside_r') { x0 = -h - bleed; x1 = h } else if (l.panel === 'tab') { const t = p.w / 2 + bleed; x0 = -t; x1 = t } }
   const W = x1 - x0, H = y1 - y0, a = assets[l.asset], tall = a.h / a.w, upright = l.panel === 'strap_l' || l.panel === 'inside_r' ? 90 : -90      // art drawn as a tall strip has its top at the neck
   if (meta.panels.strap_l && !l.span) l.rot = tall > 1.6 ? upright : Math.abs(l.rot) === 180 ? 180 : 0; else if (l.span) l.rot = tall > 1.6 ? 90 : Math.abs(l.rot) === 180 ? 180 : 0; else l.rot = Math.round(l.rot / 90) * 90
   const turned = Math.abs(l.rot) === 90, rw = turned ? H : W, rh = turned ? W : H

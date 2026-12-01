@@ -113,7 +113,7 @@ function refine() {
 }
 /** the underside parts of a lanyard can only be used when they have their own look */
 function syncUnder() { if (!meta?.panels.inside_l) return; setUnder(meta, P.under === 'own'); if (!meta.panels[panel]?.printable) panel = Object.keys(meta.panels).find(n => meta.panels[n].printable) }
-function setUnderside(own) { P.under = own ? 'own' : 'same'; syncUnder(); if (own) { panel = 'inside_l'; if (layer()?.panel !== panel) one(null); view.look(meta.name === 'lanyard_double' ? 180 : 28) } commit() }
+function setUnderside(own) { P.under = own ? 'own' : 'same'; syncUnder(); if (own) { panel = 'inside_l'; if (layer()?.panel !== panel) one(null); view.look(180) } commit() }
 function paint(live, fine) {
   if (!meta) return; syncUnder()
   clearTimeout(fineT); if (!live && !fine && !busy && !wanted) fineT = setTimeout(refine, 320)

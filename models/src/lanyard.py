@@ -1,10 +1,10 @@
 """Lanyards, modelled directly: lanyard (one hook), lanyard_double (two hooks, as worn), lanyard_detach (side-release buckle and a short strap). cm. Front = -Y.
-Strap 25 mm x 900 mm (the 1 in size; Koozify, Lanyvo and iBetterPlus list 90 cm as standard), about 45 cm drop. Detachable: 40 cm drop plus a 7 cm strap (AMGS 400 + 70 mm; Lanyard Store 15.5 + 3 in).
+Strap 25 mm x 900 mm (the 1 in size; Koozify, Lanyvo and iBetterPlus list 90 cm as standard), about 45 cm drop. Detachable: 45 cm drop plus a 5 cm strap (AMGS 450 + 50 mm).
 Ends are folded through a D-ring (or the buckle bar) and riveted. Writes build/<name>.npz like make.py. Usage: python lanyard.py"""
 import numpy as np, json, os
 from scipy.interpolate import CubicSpline
 import make
-W, TH, FOLD = 2.5, .10, 2.8
+W, TH, FOLD, TAB = 2.5, .10, 2.8, 5.
 
 def grid(nu,nv):
     i=np.arange(nu*nv).reshape(nu,nv); a,b,c,d=i[:-1,:-1].ravel(),i[1:,:-1].ravel(),i[1:,1:].ravel(),i[:-1,1:].ravel(); return np.concatenate([np.stack([a,b,c],1),np.stack([a,c,d],1)])
@@ -49,7 +49,7 @@ def lathe(c,d,s,n,prof,k=32):
     p=dense(prof,60); an=np.linspace(0,2*np.pi,k+1); X=c+d[None,None]*p[:,1,None,None]+(s[None,None]*np.cos(an)[None,:,None]+n[None,None]*np.sin(an)[None,:,None])*np.maximum(p[:,0],1e-4)[:,None,None]; V=X.reshape(-1,3); T=grid(len(p),k+1); q=V[T]; N=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); good=np.linalg.norm(N,axis=1)>1e-12; T,N,q=T[good],N[good],q[good]; ax=c+d*((q.mean(1)-c)@d)[:,None]; return V,(T[:,::-1] if (N*(q.mean(1)-ax)).sum()<0 else T)
 
 def build(name):
-    TOTAL=80. if name=="lanyard_detach" else 90.
+    TOTAL=90.
     P_,T_,U_,M_=[],[],[],[]; panels={}; extra={"Metal":([],[]),"Trim":([],[])}; X_=np.array([1.,0,0]); down=np.array([0,0,-1.]); front=np.array([0,-1.,0])
     def add(kind,mesh): V,F=mesh; s=extra[kind]; s[1].append(F+sum(map(len,s[0]))); s[0].append(V)
     def ribbon(panel,path,nrm,u0,seam=None,su=1):
@@ -89,32 +89,28 @@ def build(name):
         add("Metal",loft([at(x,y) for x,y in ((452,620),(400,627),(350,634),(316,640))],unit(d+s*.1),n,[.19,.205,.21,.20],[.06,.062,.062,.058],.6,.17))      # thumb tab
     def end(p,d,n,depth): rivet(p-d*1.45+n*(TH/2),n); rivet(p-d*1.45-n*(depth+TH/2),-n); return bar_ring(p-n*depth/2+d*.03,d,n)
 
-    if name=="lanyard_double":      # worn: flat on the chest, over the shoulders, round the back of the neck
+    # every lanyard is a mirror image left and right with both fronts facing forward; the underside shows only inside the neck
+    def loop(shape,key,vec):
+        """shape(zb): control points of the wearer's right half, end to middle of the neck. zb is solved so the strap has its real length. key, vec: outward direction by distance from the middle of the neck"""
         def half(zb):
-            pts=np.array([(-4.4,-7.0,zb),(-4.5,-7.15,zb*.8),(-4.9,-7.5,zb*.55),(-5.6,-7.4,zb*.33),(-6.5,-6.3,-6.2),(-7.0,-3.9,-1.8),(-6.6,-.8,.6),(-5.2,2.4,1.5),(-2.9,4.3,1.9),(0,5.0,2.1)])
-            s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; p=CubicSpline(s,pts,bc_type=((2,np.zeros(3)),(1,np.array([1.,0,0]))))(np.linspace(0,s[-1],500)); return p,np.linalg.norm(np.diff(p,axis=0),axis=1).sum()
-        lo,hi=-70.,-15.
-        for _ in range(50):
+            pts=np.array(shape(zb),float); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; p=CubicSpline(t,pts,bc_type=((2,np.zeros(3)),(1,np.array([1.,0,0]))))(np.linspace(0,t[-1],700)); return p,np.linalg.norm(np.diff(p,axis=0),axis=1).sum()
+        lo,hi=-75.,-12.
+        for _ in range(60):
             m=(lo+hi)/2; lo,hi=(m,hi) if half(m)[1]>TOTAL/2 else (lo,m)
-        L,_=half(lo); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; g=TOTAL/2-d      # distance from the middle of the neck
-        key=np.array([0,3.,6.5,9.5,13.,18.,24.,46.]); vec=np.array([(0,.90,.44),(0,.90,.44),(-.38,.66,.65),(-.62,.05,.80),(-.55,-.55,.62),(-.38,-.86,.30),(-.14,-.98,.06),(0,-1,0)]); NL=unit(np.stack([np.interp(g,key,vec[:,k]) for k in range(3)],1))
-        for _ in range(60): NL[1:-1]=.25*NL[:-2]+.5*NL[1:-1]+.25*NL[2:]; NL[-1]=unit(NL[-2]*[0,1,1])
-        tw=.05*np.sin(d*.22); NL=unit(NL+np.stack([tw,0*tw,0*tw],1)); R=L[::-1]*[-1,1,1]; NR=NL[::-1]*[-1,1,1]; dp=.36
+        L,_=half(lo); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; g=TOTAL/2-d; NL=unit(np.stack([np.interp(g,key,np.array(vec)[:,k]) for k in range(3)],1))
+        for _ in range(80): NL[1:-1]=.25*NL[:-2]+.5*NL[1:-1]+.25*NL[2:]; NL[-1]=unit(NL[-2]*[0,1,1])
+        NL=unit(NL); return L,NL,L[::-1]*[-1,1,1],NL[::-1]*[-1,1,1]
+    VEC=[(0,.90,.44),(0,.90,.44),(-.38,.66,.65),(-.62,.05,.80),(-.55,-.55,.62),(-.38,-.86,.30),(-.14,-.98,.06),(0,-1,0)]; dp=.36
+    if name=="lanyard_double":      # worn: flat on the chest, over the shoulders, round the back of the neck
+        L,NL,R,NR=loop(lambda z:[(-4.4,-7.0,z),(-4.5,-7.15,z*.8),(-4.9,-7.5,z*.55),(-5.6,-7.4,z*.33),(-6.5,-6.3,-6.2),(-7.0,-3.9,-1.8),(-6.6,-.8,.6),(-5.2,2.4,1.5),(-2.9,4.3,1.9),(0,5.0,2.1)],[0,3.,6.5,9.5,13.,18.,24.,46.],VEC)
         for side,(pth,nr,panel) in enumerate(((L,NL,"strap_l"),(R,NR,"strap_r"))):
             e=pth[0] if side==0 else pth[-1]; nn=front; dd=unit((pth[0]-pth[4]) if side==0 else (pth[-1]-pth[-5])); fp,fn=fold(e,dd,nn,dp)
             ribbon(panel,pth,nr,-TOTAL/4,-1 if side==0 else 0); ribbon(panel,np.r_[[e],fp],np.r_[[nn],fn],-TOTAL/4 if side==0 else TOTAL/4,0,1 if side==0 else -1)
             hook(end(e,dd,nn,dp),down,front)
-    else:      # hung from a peg: a drop-shaped loop, the same on both sides, turning from edge-on at the top to flat at the bottom where the two straps lie on each other
-        pts=np.array([(0,0),(.95,.32),(1.72,1.4),(2.15,3.4),(2.25,6.5),(2.02,11),(1.5,17),(.9,24),(.42,30),(.14,36),(.06,40),(.06,44)])      # half width, depth below the top
-        def side(k):
-            q=pts.copy(); m=q[:,1]>6.5; q[m,1]=6.5+(q[m,1]-6.5)*k; t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; c=CubicSpline(t,q,bc_type=((1,np.array([1.,0])),(1,np.array([0,1.])))); u=np.linspace(0,t[-1],700); return c(u),c(u,1)
-        def walk(k):
-            p,d=side(k); w=p[:,1]; be=np.radians(150-60*smooth(1.,w[-1]*.74,w)); e=np.stack([np.cos(be),np.sin(be),0*be],1); n2=unit(np.stack([d[:,1],-d[:,0]],1)); X=e*p[:,:1]+down*w[:,None]; return X,unit(e*n2[:,:1]+down*n2[:,1:]),np.linalg.norm(np.diff(X,axis=0),axis=1).sum()
-        lo,hi=.5,1.6
-        for _ in range(50):
-            m=(lo+hi)/2; lo,hi=(lo,m) if walk(m)[2]>TOTAL/2 else (m,hi)
-        R,NR,_=walk(lo); L,NL=R[::-1]*[-1,-1,1],NR[::-1]*[-1,-1,1]; dp=.36; fp,fn=fold(L[0],down,front,dp)
-        ribbon("strap_l",L,NL,-TOTAL/4,-1); ribbon("strap_l",np.r_[L[:1],fp],np.r_[[front],fn],-TOTAL/4,0); ribbon("strap_r",R[:-4],NR[:-4],-TOTAL/4,0)      # the back strap ends between the layers of the fold
+    else:      # the two straps meet in a V and lie on each other down to the hook
+        L,NL,R,NR=loop(lambda z:[(0,-5.2,z),(0,-5.2,z*.95),(-.03,-5.2,z*.89),(-.45,-5.22,z*.80),(-1.35,-5.3,z*.66),(-2.55,-5.35,z*.50),(-3.75,-5.15,z*.33),(-4.75,-4.3,z*.165),(-5.25,-2.5,-1.9),(-5.0,-.3,.1),(-4.0,1.9,1.1),(-2.2,3.4,1.6),(0,3.95,1.75)],[0,2.5,5.2,7.8,11.,16.,22.,46.],VEC)
+        w=smooth(2.0,.6,np.abs(L[:,0]))[:,None]; L=L+front*(TH*.62)*w; R=R-front*(TH*.62)*w[::-1]; fp,fn=fold(L[0],down,front,dp)
+        ribbon("strap_l",L,NL,-TOTAL/4,-1); ribbon("strap_l",np.r_[L[:1],fp],np.r_[[front],fn],-TOTAL/4,0); ribbon("strap_r",R[:-4],NR[:-4],-TOTAL/4,0)      # the right strap ends between the layers of the fold
         e=L[0]
         if name=="lanyard": hook(end(e,down,front,dp),down,front)
         else:
@@ -128,8 +124,8 @@ def build(name):
             for s in (-1,1): add("Trim",blob(b+X_*s*1.52+down*3.78,ax,np.array([.17,.26,.5]),.45))
             low=b+down*4.05; add("Trim",blob(low,[X_,front,down],np.array([1.62,.12,.12]),.6))
             # short strap, doubled: round the lower bar, down, round the D-ring and up behind
-            tz=np.linspace(0,7.,60); tab=low+front*(dp/2)+down*tz[:,None]; fp2,fn2=fold(tab[-1],down,front,dp,3.3); top_,tn=fold(tab[0],-down,front,dp,3.6)
-            ribbon("tab",tab,np.tile(front,(len(tab),1)),-3.5); ribbon("tab",np.r_[tab[:1],top_],np.r_[[front],tn],-3.5,0); ribbon("tab",np.r_[tab[-1:],fp2],np.r_[[front],fn2],3.5,0,-1)
+            tz=np.linspace(0,TAB,60); tab=low+front*(dp/2)+down*tz[:,None]; fp2,fn2=fold(tab[-1],down,front,dp,2.35); top_,tn=fold(tab[0],-down,front,dp,2.45)
+            ribbon("tab",tab,np.tile(front,(len(tab),1)),-TAB/2); ribbon("tab",np.r_[tab[:1],top_],np.r_[[front],tn],-TAB/2,0); ribbon("tab",np.r_[tab[-1:],fp2],np.r_[[front],fn2],TAB/2,0,-1)
             hook(end(tab[-1],down,front,dp),down,front)
 
     class Q: pass

@@ -42,7 +42,7 @@ const BASE = {
   socks: {label: 'Socks', kind: 'sock', oneSize: true, views: ['Left sock, outside', 'Right sock, outside'], m: {LEG: [25, 25.6], FOOT: [24, 22], LEGW: [9, 9.2], FOOTW: [8.5, 7], CFH: [5, 5]}},
   lanyard: {label: 'Lanyard, one hook', kind: 'strap', shell: true, oneSize: true, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [4, 3.9]}},
   lanyard_double: {label: 'Lanyard, two hooks', kind: 'strap', shell: true, oneSize: true, hooks: 2, m: {TOT: [90, 90], SWD: [2.5, 2.5], HKL: [4, 3.9]}},
-  lanyard_detach: {label: 'Lanyard, detachable', kind: 'strap', shell: true, oneSize: true, cord: 'Buckle', m: {TOT: [80, 80], SWD: [2.5, 2.5], BKL: [4.8, 4.7], TAB: [7, 7], HKL: [4, 3.9]}},
+  lanyard_detach: {label: 'Lanyard, detachable', kind: 'strap', shell: true, oneSize: true, cord: 'Buckle', m: {TOT: [90, 90], SWD: [2.5, 2.5], BKL: [4.8, 4.7], TAB: [5, 5], HKL: [4, 3.9]}},
   cap: {label: 'Cap', kind: 'cap', oneSize: true, m: {CIR: [58, 60], CRN: [16, 17], BRL: [7, 7.1], BRW: [18, 18.4], SWB: [3.2, 3.1], STR: [1.6, 1.6]}},
 }
 // V-neck cuts of the same garment: `of` names the round-neck one

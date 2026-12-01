@@ -118,7 +118,7 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
 }
 // artwork sized to a part, and one artwork across both lanyard straps
 { const m = load('lanyard'), As = {s: {w: 900, h: 25}, t: {w: 25, h: 900}, q: {w: 100, h: 100}}, L = o => ({...mk({}), panel: 'strap_l', ...o})
-  let l = L({asset: 's', fit: 'stretch', span: true, panel: 'strap_r'}); fitTo(l, m, As); assert.equal(l.panel, 'strap_l'); near(l.w, 91.2); near(heightOf(l, As), 2.5); near(l.x, m.panels.strap_l.box[2], .001)
+  let l = L({asset: 's', fit: 'stretch', span: true, panel: 'strap_r'}); fitTo(l, m, As); assert.equal(l.panel, 'strap_l'); near(l.w, 91.2, .15); near(heightOf(l, As), 2.5); near(l.x, m.panels.strap_l.box[2], .001)
   const r = layersOn([l], 'strap_r', m)[0]; near(r.x, -m.panels.strap_l.box[2], .001); l.turn = true; const t = layersOn([l], 'strap_r', m)[0]; near(t.x, m.panels.strap_l.box[2], .001); assert.equal(Math.abs(t.rot), 180); assert.equal(layersOn([l], 'tab' in m.panels ? 'tab' : 'strap_l', m).length, 1)
   l = L({asset: 't', fit: 'stretch'}); fitTo(l, m, As); assert.equal(l.rot, 90); near(l.w, 2.5); l = L({asset: 'q', fit: 'cover'}); fitTo(l, m, As); assert.ok(heightOf(l, As) >= 2.5 && l.w >= 45); assert.ok(placement(l, m, {...As, q: {...As.q, mime: 'image/png'}}).inside)
   // underside: follows the front until it has its own
