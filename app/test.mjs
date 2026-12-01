@@ -15,7 +15,7 @@ const load = n => prepMeta(JSON.parse(fs.readFileSync(new URL(`../models/out/${n
 const A = {a: {w: 1000, h: 500, mime: 'image/png', data: 'data:image/png;base64,AA==', name: 'x.png'}}
 const mk = o => ({id: '1', asset: 'a', name: 'logo', panel: 'front', x: 0, y: -25, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, method: '', pantone: '', note: '', ...o})
 const tee = load('tee')
-near(tee.panels.front.neckY, -12.4, .3); near(tee.panels.back.neckY, -3, .3)                       // neck seam matches the pattern
+near(tee.panels.front.neckY, -12.8, .3); near(tee.panels.back.neckY, -3, .3)                       // neck seam matches the pattern
 { const l = mk({rot: 37}), p = [3, -20], q = fromLocal(l, toLocal(l, p)); near(q[0], p[0]); near(q[1], p[1]) }
 { const l = mk({}), t = 1; assert.equal(hit([l], A, 'front', [9.9, -29.9], '1', t).mode, 'scale'); assert.equal(hit([l], A, 'front', [0, -25], null, t).mode, 'move'); assert.equal(hit([l], A, 'front', rotHandle(l, 10, t), '1', t).mode, 'rotate'); assert.equal(hit([l], A, 'back', [0, -25], null, t), null); assert.equal(hit([{...l, locked: true}], A, 'front', [0, -25], null, t), null) }
 { const l = mk({}); drag(l, 'scale', [10, -20])('front', [20, -15]); near(l.w, 40) }
@@ -67,7 +67,7 @@ for (const g of GARMENTS) {
 { // edits on top of the generated pack
   const l = mk({}), P = {garment: 'tee', colors: {base: '#ffffff', panels: {}}, layers: [l], assets: A, spec: {basis: 'retail', base: 'M', sizes: ['S', 'M', 'L'], unit: 'cm', rows: {L: {s: {L: 80}}}}, info: {style: 'x', label: ''}, pack: {text: {}, rows: {}, hide: [], order: [], pages: [], notes: []}}
   const go = e => techPack(P, tee, {}, {}, 'd', e), K = P.pack
-  assert.ok(specCsvRows(P)[1].at(-1) === '80' && specCsvRows(P)[1].at(-2) === '71')
+  assert.ok(specCsvRows(P)[1].at(-1) === '80' && specCsvRows(P)[1].at(-2) === '72')
   K.text['con/side-seams/1'] = {v: 'French <seam>', was: 'Overlocked'}; let r = go(); assert.ok(r.html.includes('French &lt;seam&gt;') && !r.stale.length && !r.html.includes('data-k'))
   K.text['con/side-seams/1'].was = 'older'; assert.deepEqual(go().stale, ['con/side-seams/1']); assert.ok(go(true).html.includes('data-k="con/side-seams/1"'))
   K.rows.spec = {del: ['HH'], add: [{id: 'xa'}]}; K.text['spec/xa/1'] = {v: 'Side slit', was: ''}; r = specCsvRows(P); assert.ok(!r.some(q => q[1] === 'Hem height') && r.at(-1)[1] === 'Side slit' && r.at(-1).length === r[0].length); assert.ok(go().html.includes('Side slit') && !go().html.includes('Hem height'))

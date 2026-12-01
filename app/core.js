@@ -114,7 +114,7 @@ export function placement(l, meta, assets) {
   const inBox = b[0] >= p.box[0] && b[1] >= p.box[1] && b[2] <= p.box[2] && b[3] <= p.box[3]
   const inside = inBox && corners(l, h).every(c => insidePoly(p.out, c))
   const off = b[2] < p.box[0] || b[0] > p.box[2] || b[3] < p.box[1] || b[1] > p.box[3]
-  const pk = meta.panels.pocket && l.panel === 'front' && b[1] < -41.3 && b[0] < 17 && b[2] > -17      // hoodie pocket is sewn over the front
+  const pk = meta.panels.pocket && l.panel === 'front' && b[1] < -45.8 && b[0] < 17 && b[2] > -17      // hoodie pocket is sewn over the front
   return {off, pocket: !!pk, w: r(l.w), h: r(h), bounds: b, neck, cx, dx: r(dx), side, vert: r(neck ? p.neckY - b[3] : b[1] - p.box[1]), dpi: svg ? null : Math.round(px.w / (l.w / 2.54)), inside}
 }
 export function insidePoly(out, [x, y]) { let n = 0; for (const c of crossings(out, x)) if (c > y) n++; return n % 2 === 1 }

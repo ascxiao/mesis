@@ -151,38 +151,41 @@ FOLD_ST=[("collar",e,.5,1) for e in ("bottom","left","right")]
 POCKET=[(0,-7.6),(6.2,-5.6),(6.2,6),(-6.2,6),(-6.2,-5.6)]; FLAP=[(0,-5.6),(6.6,-4),(6.6,0),(-6.6,0),(-6.6,-4)]; PEN=("br","right","top","left","bl")
 def chest(x): return [(lambda n=n,pts=pts,sw=sw:D.poly(n,pts,PEN,sw),"front",(sx*x,v)) for pts,sw,v,nm in ((POCKET,PEN,-26.5,"pocket"),(FLAP,("top",),-19.6,"flap")) for sx,n in ((1,nm+"_l"),(-1,nm+"_r"))]
 
+# Benchmarks behind these blocks (size M, flat, cm). Collar rib: 2.5 standard, 2.8-3.2 heavyweight, 2.5-3 fleece. Cuffs 6-6.5, waistband 6-7 (GarmentSpec, Clothink).
+# Tee: Uniqlo U ~56 x 72, sleeve 22 (scaled from a measured L: 59 x 75, 23); Thundernoise 53.5 x 73; Adstronaut 51 x 72, armhole 23.5, neck 18. Fleece: Independent SS4500 56 x 73.5; Clothink 58 x 71, sleeve 61, hood 37, hem 47.
+# Tank: Bella+Canvas 3480 51 x 71. Jackets: GarmentSpec 54 x 68; bombers 56-59 x 63-68; Independent EXP99 coach 56 x 76; Levi's trucker 57-58 x 62-65, shoulder 45, sleeve 88 from centre back.
 # Reference (size M, flat): Gildan 5000 / BC3001 50.8x73.7; modern regular 54x71; boxy 60x67; shoulder 45; armhole 22-23.5;
 # oversized M: Uniqlo U AIRism 72 x 58.5, shoulder 54, sleeve 55 from centre back (28 from the seam); AS Colour 5082 74 x 55, sleeve 24.
 # sleeve 20.5-21.6; neck 18 wide, 9 front / 2 back drop, 2 rib; hoodie (Gildan 18500) 55.9x71.1, sleeve 86.4 from centre back.
 GARMENTS={
- "tee":dict(fn=lambda:top(nw=19,ndf=12.4,ndb=3,collar_ratio=.95,flat=.95), form=21, h=.72, gsm=185, bend=30, rib_bend=90, arm=31, t=.11, stitches=TEE_ST, hems=TEE_HEM),
- "tee_oversized":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=2.5,nw=19,ndf=12.2,ndb=3,collar_ratio=.95,flat=.9,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=150, arm=33, t=.14, stitches=TEE_ST, hems=TEE_HEM, fabric="heavy", seed=21),
- "tee_v":dict(fn=lambda:top(nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True), form=21, h=.72, gsm=185, bend=30, rib_bend=70, arm=31, t=.11, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM),
- "tee_oversized_v":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=2.5,nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=110, arm=33, t=.14, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM, fabric="heavy", seed=21),
- "longsleeve_v":dict(fn=lambda:top(nw=19,ndf=16.5,ndb=3,collar_ratio=.96,v=True,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=90, arm=31, t=.12, stitches=fb("hem",2.1,2)+V_ST+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
- "longsleeve":dict(fn=lambda:top(nw=19,ndf=12.4,ndb=3,collar_ratio=.95,flat=.95,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=110, arm=31, t=.12, stitches=fb("hem",2.1,2)+fb("neck",.25,2)+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
- "crewneck":dict(fn=lambda:top(cw=58,hw=54,ww=26.8,L=59.5,sw=52,slope=5.7,ah=27.5,ch=8.5,SL=52.5,cuffw=12,nw=19.5,ndf=12,ndb=3,collar_h=2.6,collar_ratio=.94,flat=.9,cuff_h=6.5,cuff_w=8.6,band_h=6.5), form=21.2, h=.82, gsm=320, bend=170, rib_bend=260, arm=31, t=.22, crease=.016, stitches=RIB_ST+fb("neck",.3,2)+ARM_ST, hems=[], fabric="fleece", seed=7),
- "hoodie":dict(fn=lambda:top(cw=59,hw=55,ww=27.3,L=59.5,sw=53,slope=5.9,ah=28,ch=8.5,SL=52,cuffw=12.2,nw=21.5,ndf=10,hood_h=32,cuff_h=6.5,cuff_w=8.8,band_h=6.5), form=21.2, h=.85, gsm=330, bend=190, rib_bend=420, arm=31, t=.24, crease=.016, head=1.,
+ "tee":dict(fn=lambda:top(cw=55.5,hw=54,ww=25.8,L=71,SL=22,nw=20,ndf=12.8,ndb=3,collar_h=2.5,collar_ratio=.95,flat=.9), form=21, h=.72, gsm=185, bend=30, rib_bend=90, arm=31, t=.11, stitches=TEE_ST, hems=TEE_HEM),
+ "tee_oversized":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=3,nw=20.5,ndf=13,ndb=3,collar_ratio=.95,flat=.85,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=150, arm=33, t=.14, stitches=TEE_ST, hems=TEE_HEM, fabric="heavy", seed=21),
+ "tee_v":dict(fn=lambda:top(cw=55.5,hw=54,ww=25.8,L=71,SL=22,nw=20,ndf=17,ndb=3,collar_h=2.5,collar_ratio=.96,v=True), form=21, h=.72, gsm=185, bend=30, rib_bend=70, arm=31, t=.11, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM),
+ "tee_oversized_v":dict(fn=lambda:top(cw=59,hw=58,ww=28.7,L=71,sw=54,slope=6.0,ah=28.5,ch=9.5,SL=27,cuffw=20.5,collar_h=3,nw=20.5,ndf=17.5,ndb=3,collar_ratio=.96,v=True,scoopf=1.6,scoopb=.9), form=23.3, drop=1., h=.75, gsm=240, bend=140, rib_bend=110, arm=33, t=.14, stitches=fb("hem",2.1,2)+both("cuff",2.0,2)+V_ST, hems=TEE_HEM, fabric="heavy", seed=21),
+ "longsleeve_v":dict(fn=lambda:top(cw=55.5,hw=54,ww=25.8,L=71,nw=20,ndf=17,ndb=3,collar_h=2.5,collar_ratio=.96,v=True,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=90, arm=31, t=.12, stitches=fb("hem",2.1,2)+V_ST+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
+ "longsleeve":dict(fn=lambda:top(cw=55.5,hw=54,ww=25.8,L=71,nw=20,ndf=12.8,ndb=3,collar_h=2.5,collar_ratio=.95,flat=.9,SL=57,cuffw=10.5,cuff_h=5,cuff_w=8.2), form=21, h=.78, gsm=200, bend=35, rib_bend=110, arm=31, t=.12, stitches=fb("hem",2.1,2)+fb("neck",.25,2)+both("cuff",.3,1), hems=fb("hem",2.4), seed=6),
+ "crewneck":dict(fn=lambda:top(cw=58,hw=54,ww=27.4,L=64,sw=52,slope=5.7,ah=27.5,ch=8.5,SL=54.5,cuffw=12,nw=20.5,ndf=12.8,ndb=3,collar_h=3,collar_ratio=.94,flat=.85,cuff_h=6.5,cuff_w=8.6,band_h=7), form=21.2, h=.82, gsm=320, bend=170, rib_bend=260, arm=31, t=.22, crease=.016, stitches=RIB_ST+fb("neck",.3,2)+ARM_ST, hems=[], fabric="fleece", seed=7),
+ "hoodie":dict(fn=lambda:top(cw=58,hw=55,ww=27.5,L=64,sw=52,slope=5.9,ah=28,ch=8.5,SL=54.5,cuffw=12.2,nw=21.5,ndf=10,hood_h=32.5,cuff_h=6.5,cuff_w=8.8,band_h=7), form=21.2, h=.85, gsm=330, bend=190, rib_bend=420, arm=31, t=.24, crease=.016, head=1.,
         stitches=RIB_ST+fb("neckR",.3,2)+fb("neckL",.3,2)+[("hood_l","face",2.4,2),("hood_r","face",2.4,2),("hood_l","crown",.35,1),("hood_r","crown",.35,1)]+ARM_ST+[("pocket","top",.4,2),("pocket","sideL",.4,1),("pocket","sideR",.4,1),("pocket","openL",1.6,2),("pocket","openR",1.6,2)],
-        hems=[("hood_l","face",2.7),("hood_r","face",2.7)], patches=[(pouch,"front",(0.,-59.3))], strings=True, fabric="fleece", seed=12),
- "tank":dict(fn=lambda:top(cw=49.5,hw=50,ww=23.9,L=62,sw=34,slope=3.6,ah=24.5,nw=23,ndf=15.5,ndb=7,scoopf=4.2,scoopb=3.0,sleeves=False,bind_h=1.1,collar_h=1.1,collar_ratio=.93), form=20.8, taper=1., h=.72, gsm=180, bend=28, rib_bend=160, arm=31, t=.11, stitches=fb("hem",2.1,2), hems=fb("hem",2.4), seed=5),
+        hems=[("hood_l","face",2.7),("hood_r","face",2.7)], patches=[(pouch,"front",(0.,-63.8))], strings=True, fabric="fleece", seed=12),
+ "tank":dict(fn=lambda:top(cw=51,hw=51,ww=24.5,L=71,sw=34,slope=3.6,ah=24.5,nw=23,ndf=15.5,ndb=7,scoopf=4.2,scoopb=3.0,sleeves=False,bind_h=1.4,collar_h=1.4,collar_ratio=.93), form=20.8, taper=1., h=.72, gsm=180, bend=28, rib_bend=160, arm=31, t=.11, stitches=fb("hem",2.1,2), hems=fb("hem",2.4), seed=5),
 
  # Outerwear, closed. The front is one piece of pattern; zip, snaps or buttons are laid on its centre line.
- "windbreaker":dict(fn=lambda:top(cw=61,hw=57,ww=29.6,L=60,sw=53,slope=5.8,ah=28.5,ch=8.5,SL=56,cuffw=13.2,nw=20,ndf=8.5,ndb=2.2,collar_h=6.5,collar_ratio=.97,collar_mat="fabric",cuff_h=3.5,cuff_w=10.2,cuff_mat="fabric",band_h=3.5,band_ratio=.9,band_mat="fabric"),
-        form=21.6, h=.82, gsm=120, bend=60, rib_bend=200, arm=31, t=.10, crease=.03, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.2,15,4.5,16.5,-46.),
-        close=dict(kind="zip",L=60,band=3.5,hw=57*.9,col=6.5,nd=8.5), lines=[("front",[(-31,-22),(31,-22)],1),("back",[(-31,-18),(31,-18)],1)], fabric="nylon", seed=31),
- "bomber":dict(fn=lambda:top(cw=60,hw=56,ww=28.6,L=56,sw=53,slope=5.8,ah=28.5,ch=8.5,SL=53,cuffw=12.6,nw=20,ndf=8.8,ndb=2.2,collar_h=5,collar_ratio=.9,cuff_h=6.5,cuff_w=8.6,band_h=6.5,band_ratio=.86),
-        form=21.6, h=.82, gsm=230, bend=150, rib_bend=420, arm=31, t=.20, crease=.022, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.4,15,5,16.5,-42.),
-        close=dict(kind="zip",L=56,band=6.5,hw=56*.86,col=5,nd=8.8,metal=True), fabric="nylon", seed=17),
- "varsity":dict(fn=lambda:top(cw=60,hw=56,ww=28.6,L=57,sw=53,slope=5.8,ah=28.5,ch=8.5,SL=53,cuffw=12.4,nw=20,ndf=9.5,ndb=2.2,collar_h=4.5,collar_ratio=.88,cuff_h=6.5,cuff_w=8.6,band_h=6.5,band_ratio=.88),
-        form=21.6, h=.84, gsm=420, bend=320, rib_bend=420, arm=32, t=.28, crease=.014, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.8,15,5,16.5,-42.),
-        close=dict(kind="snap",L=57,band=6.5,hw=56*.88,nd=9.5,n=6,placket=2.6), fabric="wool", seed=9),
- "coach":dict(fn=lambda:top(cw=61,hw=59.5,ww=30,L=66,sw=53,slope=5.6,ah=28.5,ch=8.5,SL=57,cuffw=13,nw=18.5,ndf=8.6,ndb=2.2,collar_h=0,cuff_h=3,cuff_w=10.4,cuff_mat="fabric"),
-        form=21.6, h=.84, gsm=150, bend=80, rib_bend=200, arm=31, t=.11, crease=.026, stitches=fb("hem",2.4,1)+both("cuff",.3,2)+ARM_ST+FOLD_ST+WELT_ST, hems=fb("hem",2.6), patches=welts(2.2,15,4.5,17,-49.),
-        fold=dict(stand=2.6,back=5.6,point=7.4,spread=3.4), close=dict(kind="snap",L=66,nd=8.6,n=6,placket=2.4), fabric="nylon", seed=23),
- "denim_jacket":dict(fn=lambda:top(cw=58,hw=52,ww=27.4,L=55,sw=50,slope=5.4,ah=27,ch=9,SL=54,cuffw=13,nw=18.5,ndf=9,ndb=2.2,collar_h=0,cuff_h=5.5,cuff_w=11.6,cuff_mat="fabric",band_h=4.5,band_ratio=.97,band_mat="fabric"),
+ "windbreaker":dict(fn=lambda:top(cw=58,hw=56,ww=28.2,L=64.5,sw=50,slope=5.8,ah=28.5,ch=8.5,SL=59,cuffw=13.2,nw=20,ndf=8.5,ndb=2.2,collar_h=6.5,collar_ratio=.97,collar_mat="fabric",cuff_h=3.5,cuff_w=10.2,cuff_mat="fabric",band_h=3.5,band_ratio=.9,band_mat="fabric"),
+        form=21.6, h=.82, gsm=120, bend=60, rib_bend=200, arm=31, t=.10, crease=.03, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.2,15,4.5,16.5,-50.),
+        close=dict(kind="zip",L=64.5,band=3.5,hw=56*.9,col=6.5,nd=8.5), lines=[("front",[(-31,-22),(31,-22)],1),("back",[(-31,-18),(31,-18)],1)], fabric="nylon", seed=31),
+ "bomber":dict(fn=lambda:top(cw=58,hw=55,ww=28,L=59,sw=49.5,slope=5.8,ah=28.5,ch=8.5,SL=56,cuffw=12.6,nw=20,ndf=8.8,ndb=2.2,collar_h=5,collar_ratio=.9,cuff_h=6.5,cuff_w=8.6,band_h=6.5,band_ratio=.86),
+        form=21.6, h=.82, gsm=230, bend=150, rib_bend=420, arm=31, t=.20, crease=.022, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.4,15,5,16.5,-45.),
+        close=dict(kind="zip",L=59,band=6.5,hw=55*.86,col=5,nd=8.8,metal=True), fabric="nylon", seed=17),
+ "varsity":dict(fn=lambda:top(cw=58,hw=55,ww=28,L=60.5,sw=50,slope=5.8,ah=28.5,ch=8.5,SL=56,cuffw=12.4,nw=20,ndf=9.5,ndb=2.2,collar_h=4.5,collar_ratio=.88,cuff_h=6.5,cuff_w=8.6,band_h=6.5,band_ratio=.88),
+        form=21.6, h=.84, gsm=420, bend=320, rib_bend=420, arm=32, t=.28, crease=.014, stitches=RIB_ST+ARM_ST+fb("neck",.3,1)+WELT_ST, hems=[], patches=welts(2.8,15,5,16.5,-45.),
+        close=dict(kind="snap",L=60.5,band=6.5,hw=55*.88,nd=9.5,n=6,placket=2.6), fabric="wool", seed=9),
+ "coach":dict(fn=lambda:top(cw=58,hw=57.5,ww=28.6,L=73,sw=50,slope=5.6,ah=28.5,ch=8.5,SL=59,cuffw=13,nw=18.5,ndf=8.6,ndb=2.2,collar_h=0,cuff_h=3,cuff_w=10.4,cuff_mat="fabric"),
+        form=21.6, h=.84, gsm=150, bend=80, rib_bend=200, arm=31, t=.11, crease=.026, stitches=fb("hem",2.4,1)+both("cuff",.3,2)+ARM_ST+FOLD_ST+WELT_ST, hems=fb("hem",2.6), patches=welts(2.2,15,4.5,17,-54.),
+        fold=dict(stand=2.6,back=5.6,point=7.4,spread=3.4), close=dict(kind="snap",L=73,nd=8.6,n=6,placket=2.4), fabric="nylon", seed=23),
+ "denim_jacket":dict(fn=lambda:top(cw=57.5,hw=52,ww=27.2,L=58.5,sw=47.5,slope=5.4,ah=27,ch=9,SL=58,cuffw=13,nw=18.5,ndf=9,ndb=2.2,collar_h=0,cuff_h=5.5,cuff_w=11.6,cuff_mat="fabric",band_h=4.5,band_ratio=.97,band_mat="fabric"),
         form=21.2, h=.86, gsm=420, bend=420, rib_bend=500, arm=32, t=.22, crease=.018, hems=[], patches=chest(12.6),
         stitches=fb("hem",.3,2)+both("cuff",.3,2)+ARM_ST+FOLD_ST+[(n+s,e,.3,2) for n in ("pocket","flap") for s in ("_l","_r") for e in ("bl","br","right","left")]+[("waistband","bot",.3,1),("cuff_l","bot",.3,1),("cuff_r","bot",.3,1)],
-        fold=dict(stand=2.8,back=6.0,point=8.0,spread=3.6), close=dict(kind="button",L=55,band=4.5,hw=52*.97,nd=9,n=6,placket=2.8,flaps=True),
-        lines=[("front",[(-29,-19.4),(29,-19.4)],2),("back",[(-29,-16.5),(29,-16.5)],2),("front",[(8.2,-19.6),(6.0,-55)],2),("front",[(-6.0,-55),(-8.2,-19.6)],2),("front",[(17.4,-19.6),(12.2,-55)],2),("front",[(-12.2,-55),(-17.4,-19.6)],2),("back",[(-14.5,-16.7),(-12,-55)],2),("back",[(12,-55),(14.5,-16.7)],2)], fabric="denim", seed=14),
+        fold=dict(stand=2.8,back=6.0,point=8.0,spread=3.6), close=dict(kind="button",L=58.5,band=4.5,hw=52*.97,nd=9,n=6,placket=2.8,flaps=True),
+        lines=[("front",[(-29,-19.4),(29,-19.4)],2),("back",[(-29,-16.5),(29,-16.5)],2),("front",[(8.2,-19.6),(6.0,-58.5)],2),("front",[(-6.0,-58.5),(-8.2,-19.6)],2),("front",[(17.4,-19.6),(12.2,-58.5)],2),("front",[(-12.2,-58.5),(-17.4,-19.6)],2),("back",[(-14.5,-16.7),(-12,-58.5)],2),("back",[(12,-58.5),(14.5,-16.7)],2)], fabric="denim", seed=14),
 }
