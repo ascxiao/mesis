@@ -97,7 +97,7 @@ export function fitLayer(l, meta, assets) {
 }
 /** common print positions; y = top edge below the neck seam */
 export function presets(panel, p, name) {
-  if (name === 'socks') return [['Leg', {w: 5.5, x: 0, cy: p.neckY - 9}], ['Below cuff', {w: 3.5, x: 0, cy: p.neckY - 3.5}], ['Foot', {w: 6, x: 0, cy: p.neckY - 30, rot: panel === 'left' ? -90 : 90}]]
+  if (name === 'socks') return [['Leg', {w: 5.5, x: 0, cy: p.neckY - 7.5}], ['Below cuff', {w: 3.5, x: 0, cy: p.neckY - 3.5}], ['Foot', {w: 6, x: 0, cy: p.neckY - 25, rot: panel === 'left' ? -90 : 90}]]
   if (name === 'cap') return panel === 'front' ? [['Front logo', {w: 9, x: 0, cy: p.box[0 + 1] + 5.6}]] : [['Centre', {w: Math.min(6, p.w * .6), x: centreX(p), cy: (p.box[1] + p.box[3]) / 2}]]
   if (panel === 'front') return [['Left chest', {w: 9, x: 9.5, top: p.neckY - 7}], ['Centre chest', {w: 25, x: 0, top: p.neckY - 7}], ['Full front', {w: 34, x: 0, top: p.neckY - 7}]]
   if (panel === 'back') return [['Nape', {w: 7, x: 0, top: p.neckY - 3}], ['Upper back', {w: 28, x: 0, top: p.neckY - 8}], ['Full back', {w: 35, x: 0, top: p.neckY - 8}]]

@@ -4,12 +4,12 @@ import numpy as np, json, os
 from scipy.interpolate import PchipInterpolator
 import make
 
-# Side profile of a relaxed foot, toes pointing gently down. Rows: front of the leg / instep / top of the toes (x,z), calf / heel / sole (x,z), half width across.
+# Side profile of a relaxed foot, lying nearly flat. Real crew socks laid flat: 38 cm cuff to toe x 9 wide (Printify), foot 24 (Ecco). Rows: front of the leg / instep / top of the toes (x,z), calf / heel / sole (x,z), half width across.
 PROF=np.array([
- [-4.60,28.5,  4.85,28.5, 4.60],[-4.45,25.0,  4.85,25.0, 4.60],[-4.10,21.0,  4.55,21.0, 4.35],[-3.65,17.0,  3.95,17.0, 3.85],[-3.45,13.5,  3.55,13.0, 3.50],
- [-3.95,10.6,  4.05, 9.0, 3.55],[-5.30, 8.5,  4.75, 5.6, 3.55],[-7.40, 6.9,  4.35, 2.2, 3.45],[-9.60, 5.7,  1.60, 0.35,3.50],[-11.9,4.6, -3.20, 0.25,3.75],
- [-14.2,3.55,-8.20,-.15,4.20],[-16.4,2.55,-12.2,-1.35,4.55],[-18.4,1.55,-15.4,-2.65,4.45],[-20.2,.35,-18.3,-3.75,3.85],[-21.6,-1.2,-20.4,-4.25,2.75],[-22.05,-2.9,-22.0,-3.1,.06]])
-NT,NA=300,128; CUFF=5.2
+ [-4.55,25.5,  4.65,25.5, 4.50],[-4.50,22.0,  4.65,22.0, 4.45],[-4.30,18.5,  4.40,18.5, 4.20],[-3.95,15.0,  4.00,15.0, 3.85],[-3.90,12.2,  3.75,11.6, 3.65],
+ [-4.40,10.3,  4.20, 8.2, 3.65],[-5.40, 8.9,  4.80, 5.0, 3.65],[-6.70, 7.8,  4.30, 1.9, 3.60],[-8.20, 7.0,  1.90, 0.30,3.75],[-9.80,6.3, -2.40, 0.15,4.10],
+ [-11.5,5.65,-6.30, 0.0,4.45],[-13.1,5.1, -9.80,-0.2,4.65],[-14.6,4.55,-12.4,-0.4,4.60],[-15.9,3.8,-14.5,-0.5,4.10],[-16.9,2.5,-16.2,-0.4,2.90],[-17.2,0.9,-17.2,0.7,.06]])
+NT,NA=300,128; CUFF=5.0
 t0=np.r_[0,np.cumsum(np.linalg.norm(np.diff((PROF[:,:2]+PROF[:,2:4])/2,axis=0),axis=1))]; t0/=t0[-1]
 def prof():
     t=np.linspace(0,1,NT); c=[PchipInterpolator(t0,PROF[:,k])(t) for k in range(5)]
@@ -40,14 +40,14 @@ def shell(X,UV,panel,out,inn,th=.22,relief=None,rims=()):
 
 def turn(X,deg,shift): a=np.radians(deg); c,s=np.cos(a),np.sin(a); return np.stack([X[...,0]*c-X[...,1]*s,X[...,0]*s+X[...,1]*c,X[...,2]],-1)+np.array(shift)
 ti=np.linspace(0,1,NT)
-for side,s,deg,shift in (("left",1,0,(-3.,-6.2,0)),("right",-1,0,(9.5,6.2,0))):
+for side,s,deg,shift in (("left",1,0,(-2.,-6.,0)),("right",-1,0,(8.,6.,0))):
     f,b,w=prof(); X,a=rings(f,b,w,s)
     per=np.linalg.norm(np.diff(X,axis=1),axis=2); u=np.concatenate([np.zeros((NT,1)),np.cumsum(per,1)],1); u-=u[:,[NA//2]]; mid=X[:,NA//2]; v=-np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
     u=u if s>0 else -u; UV=np.stack([u,np.repeat(v[:,None],NA+1,1)],-1); k=int(np.searchsorted(-v,CUFF)); L="_"+side[0]; TT=np.repeat(ti[:,None],NA+1,1); AA=np.repeat(a[None],NT,0)
     # fine ribs down the leg, soft creases at the ankle, linked seams at heel and toe
     leg=np.clip((ti-.10)/.05,0,1)*np.clip((.46-ti)/.07,0,1); rel=.022*np.cos(AA*30)*leg[:,None]
-    rel=rel+.10*np.exp(-((ti-.455)/.05)**2)[:,None]*np.clip(-np.sin(AA),0,1)**1.2*np.sin(TT*230+.8*np.cos(AA*2)+s)+.03*np.exp(-((ti-.40)/.07)**2)[:,None]*np.sin(TT*120+AA+s*2)
-    toe_t,hc,hh=.845,.575,.105; back=np.abs(((AA-np.pi/2+np.pi)%(2*np.pi))-np.pi); heel=lambda t: np.pi*.48*np.sqrt(np.clip(1-((t-hc)/hh)**2,0,1))
+    rel=rel+.10*np.exp(-((ti-.47)/.05)**2)[:,None]*np.clip(-np.sin(AA),0,1)**1.2*np.sin(TT*230+.8*np.cos(AA*2)+s)+.03*np.exp(-((ti-.415)/.07)**2)[:,None]*np.sin(TT*120+AA+s*2)
+    toe_t,hc,hh=.86,.60,.12; back=np.abs(((AA-np.pi/2+np.pi)%(2*np.pi))-np.pi); heel=lambda t: np.pi*.48*np.sqrt(np.clip(1-((t-hc)/hh)**2,0,1))
     rel=rel-.045*np.exp(-((TT-toe_t)/.006)**2)-.04*np.exp(-((back-heel(TT))/.05)**2)*(np.abs(TT-hc)<hh)
     X=turn(X,deg,shift); shell(X[k:],UV[k:],side,0,2,relief=rel[k:]); mats[side]="fabric"; shell(X[:k+4],UV[:k+4],"cuff"+L,1,3,th=.36,rims=(0,k+3)); mats["cuff"+L]="rib"
     def iu(t,ang):
