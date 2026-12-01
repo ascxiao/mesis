@@ -19,3 +19,5 @@ export function stitch(px, w, h, pal, ppc, puff, angle, quick) {
 }
 /** cloth colours of one panel after a dye or wash. p = the 21 numbers listed in rust/src/wash.rs */
 export const wash = (w, h, p) => call([new Uint8ClampedArray(w * h * 4), new Float32Array(p)], 1, (o, q) => X.wash(o, w, h, q))[0]
+/** px RGBA enlarged f times with clean edges. pal = its flat colours [[r,g,b]], or [] for a photo */
+export const crisp = (px, w, h, f, pal) => call([new Uint8ClampedArray(w * h * f * f * 4), px, pal.length ? flat(pal) : new Float32Array(3)], 1, (o, p, c) => X.crisp(o, p, w, h, f, c, pal.length))[0]

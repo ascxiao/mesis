@@ -1,4 +1,4 @@
-import {prepMeta, panelLabel, heightOf, hit, drag, moveLayer, fitLayer, presets, applyPreset, centreX, reframe, placement, palette, esc, fileSafe, csv, clamp, calc, otherSide, mirrorTo, bounds, repeatUnit, REPEATS, family} from './core.js'
+import {prepMeta, panelLabel, heightOf, hit, drag, moveLayer, fitLayer, presets, applyPreset, centreX, reframe, placement, palette, esc, fileSafe, csv, clamp, calc, otherSide, mirrorTo, bounds, repeatUnit, REPEATS, family, fitTo, otherStrap} from './core.js'
 import {SIZES, garment, specRows, baseValues, fmtLen, FABRICS, METHODS, limitOf, edges, hasRib, partColors} from './specs.js'
 import {createView, LIGHTS} from './view3d.js'
 import {paintAtlas, paintPanel} from './paint.js'
@@ -9,7 +9,7 @@ import {icon, iconBtn, fillIcons, keepFocus} from './icons.js'
 import {openPackEditor} from './packedit.js'
 import {openBgDialog, backgroundOf, pixels} from './bgui.js'
 import {colorPanel, HEX, toRgb} from './color.js'
-import {loadFast, inks as recolour, stitch} from './fast.js'
+import {loadFast, inks as recolour, stitch, crisp} from './fast.js'
 import {encode} from './mp4.js'
 import {numberFields} from './num.js'
 import {commands} from './menu.js'
@@ -62,15 +62,29 @@ function sewn(l, c, full) {      // thread needs real size: pixels per cm on the
   if (!pal.colors.length) return s
   const r = stitch(D.data, s.width, s.height, rgbs(pal.colors), s.width / l.w, l.stitch === 'puff', l.angle ?? 35, !full); x.putImageData(new ImageData(r.data, s.width, s.height), 0, 0); s.sew = {stitches: r.stitches, thin: r.thin, area: r.area, flat: pal.flat, colors: pal.colors}; return s
 }
-function dye(l, img, full) {
+/** how many times to enlarge a small file so it stays sharp at its size on the garment; 1 = it is fine as it is */
+function enlarge(l) {
+  const i = images[l.asset], a = P.assets[l.asset]; if (!i || !a || l.crisp === false || l.stitch || /svg/.test(a.mime)) return 1
+  const w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, ppc = Math.min(w / l.w, h / heightOf(l, P.assets)); if (ppc >= 74) return 1
+  let f = Math.min(8, Math.ceil(104 / ppc)); while (f > 1 && w * h * f * f > 1.2e7) f--; return f
+}
+const enlarged = new Map()
+function crispOf(l, img, f) {
+  const had = enlarged.get(l.asset); if (had?.img === img && had.f === f) return had.cv
+  const c = canvasOf(img, img.naturalWidth || img.width, img.naturalHeight || img.height), D = c.getContext('2d').getImageData(0, 0, c.width, c.height), pal = l.text ? {colors: textInks(l.text), flat: true} : palette(D.data, 8), o = new OffscreenCanvas(c.width * f, c.height * f)
+  o.getContext('2d').putImageData(new ImageData(crisp(D.data, c.width, c.height, f, pal.flat ? rgbs(pal.colors) : []), o.width, o.height), 0, 0); enlarged.set(l.asset, {img, f, cv: o}); if (enlarged.size > 12) enlarged.delete(enlarged.keys().next().value); return o
+}
+function dye(l, img, full, fine) {
+  const f = full && fine ? enlarge(l) : 1; if (f > 1) img = crispOf(l, img, f)
   const k = l.id + (full ? '/full' : ''), key = JSON.stringify([l.tint, l.tint ? 0 : l.inks, l.stitch, l.stitch && l.angle, (l.stitch || worn(l)) && full && Math.round(l.w * 10), worn(l)]), had = dyes.get(k); if (had?.img === img && had.key === key) return had.cv
-  let cv = recolours(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); if (worn(l)) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 3600 / Math.max(w, h)); cv = crack(cv || canvasOf(img, w * k, h * k), l.w) } dyes.set(k, {img, key, cv}); return cv
+  let cv = recolours(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); if (worn(l)) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 3600 / Math.max(w, h)); cv = crack(cv || canvasOf(img, w * k, h * k), l.w) } cv ||= img; dyes.set(k, {img, key, cv}); return cv
 }
 /** the design as drawn: recoloured and embroidered layers point at their changed picture */
-function dyed(Q) {
-  if (!Q.layers.some(l => dyedLayer(l) && images[l.asset])) return {P: Q, images, proxies}
+function dyed(Q, fine) {
+  const own = l => images[l.asset] && (dyedLayer(l) || (fine && enlarge(l) > 1))
+  if (!Q.layers.some(own)) return {P: Q, images, proxies}
   const im = Object.create(images), px = Object.create(proxies), assets = Object.create(Q.assets)
-  return {P: {...Q, assets, layers: Q.layers.map(l => { if (!dyedLayer(l) || !images[l.asset]) return l; const k = l.asset + '~' + l.id; assets[k] = Q.assets[l.asset]; Object.defineProperty(im, k, {get: () => dye(l, images[l.asset], true)}); Object.defineProperty(px, k, {get: () => dye(l, proxies[l.asset])}); return {...l, asset: k} })}, images: im, proxies: px}
+  return {P: {...Q, assets, layers: Q.layers.map(l => { if (!own(l)) return l; const k = l.asset + '~' + l.id; assets[k] = Q.assets[l.asset]; Object.defineProperty(im, k, {get: () => dye(l, images[l.asset], true, fine)}); Object.defineProperty(px, k, {get: () => dye(l, proxies[l.asset])}); return {...l, asset: k} })}, images: im, proxies: px}
 }
 let fv = {id: '', z: 1, x: 0, y: 0}      // how the flat panel is zoomed and slid
 /** zooms the flat panel; the point px, py on the canvas stays where it is */
@@ -88,12 +102,22 @@ function finishes(D, size) {
   const [a, b] = fxBuf[size] ||= [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d', {alpha: false}); return c })
   paintFx(a, b, D.P, meta, size > 2048 ? D.images : D.proxies); view.fx(a, b, meta.atlas_cm)
 }
-function paint(live) {
+let fineT = 0
+const huge = document.createElement('canvas'); huge.width = huge.height = 1
+/** once nothing has changed for a moment: full detail, with small artwork enlarged cleanly */
+function refine() {
+  const need = Math.min(8192, view.maxTexture, Math.ceil((meta?.atlas_cm || 0) * 70 / 1024) * 1024)
+  if (!meta || (!P.layers.some(l => l.visible && enlarge(l) > 1) && (need <= big.width || !P.layers.some(l => l.visible)))) return
+  if (need > big.width && huge.width !== need) { huge.__tex?.dispose(); delete huge.__tex; huge.width = huge.height = need; huge.getContext('2d', {alpha: false}) }
+  try { paint(false, need > big.width ? huge : big) } catch (e) { console.warn(e); paint(false, big) }
+}
+function paint(live, fine) {
   if (!meta) return
-  const cv = live ? small : big, D = dyed(P), im = live ? D.proxies : D.images
+  clearTimeout(fineT); if (!live && !fine && !busy && !wanted) fineT = setTimeout(refine, 320)
+  const cv = fine || (live ? small : big), D = dyed(P, !!fine), im = live ? D.proxies : D.images
   if (!live) paintAtlas(lining, P, meta, {})
   paintAtlas(cv, D.P, meta, im, {sel, also, grid, tol: tol3d()})
-  view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(P.colors), live ? null : lining); finishes(D, 2048)
+  view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(P.colors), live ? null : lining); finishes(D, fine ? Math.min(4096, view.maxTexture) : 2048)
   if (!live && layer()?.stitch) propValues()      // the stitch numbers are known once it is sewn
   if (!$('tab-art').hidden) { const id = meta.name + '/' + panel; if (fv.id !== id) fv = {id, z: 1, x: 0, y: 0}; flatMap = paintPanel($('flat'), D.P, meta, fv.z > 1.6 && !live ? D.images : D.proxies, panel, sel, also, layer() && !layer().repeat && limitOf(layer(), P), fv); $('zfit').textContent = Math.round(fv.z * 100) + '%'; $('zsel').disabled = layer()?.panel !== panel }
 }
@@ -124,7 +148,7 @@ const serialize = () => { const ids = new Set([...P.layers.map(l => l.asset), ..
   return JSON.stringify({...P, assets: Object.fromEntries(Object.entries(P.assets).filter(([k]) => ids.has(k)))}) }
 
 const labels = new Map()      // snapshot -> what made it
-const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolour', inks: 'Recolour', stitch: 'Finish of', finish: 'Finish of', text: 'Edit text of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
+const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolour', inks: 'Recolour', fit: 'Fit of', span: 'Fit of', turn: 'Fit of', sy: 'Fit of', crisp: 'Sharpness of', stitch: 'Finish of', finish: 'Finish of', text: 'Edit text of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
 function describe(a, b) {
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
   if (a.garment !== b.garment) return 'Change to ' + garment(b.garment).label.toLowerCase()
@@ -154,13 +178,13 @@ function parse(text) {
   const b = blank(); if (d?.v !== 1 || !Array.isArray(d.layers) || !d.assets || typeof d.assets !== 'object') throw Error('This is not a mockup design file')
   const hex = v => HEX.test(v) ? v : null, n = (v, f, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : f, str = (v, m = 2000) => typeof v === 'string' ? v.slice(0, m) : ''
   const o = b; o.garment = garments.includes(d.garment) ? d.garment : 'tee'; o.bg = hex(d.bg) || b.bg; o.lastBody = garments.includes(d.lastBody) ? d.lastBody : family(o.garment) === 'body' ? o.garment : 'tee'
-  const place = l => ({panel: /^\w+$/.test(l?.panel) ? l.panel : 'front', x: n(l?.x, 0, -200, 200), y: n(l?.y, -30, -200, 200), w: n(l?.w, 20, .05, 150), rot: n(l?.rot, 0, -360, 360)})
+  const place = l => ({panel: /^\w+$/.test(l?.panel) ? l.panel : 'front', x: n(l?.x, 0, -200, 200), y: n(l?.y, -30, -200, 200), w: n(l?.w, 20, .05, 400), rot: n(l?.rot, 0, -360, 360), sy: n(l?.sy, 1, .005, 200), fit: l?.fit === 'cover' || l?.fit === 'stretch' ? l.fit : null, span: !!l?.span, turn: !!l?.turn})
   const cols = c => ({base: hex(c?.base) || b.colors.base, rib: hex(c?.rib), cuff: hex(c?.cuff), hem: hex(c?.hem), thread: hex(c?.thread), cord: hex(c?.cord), panels: Object.fromEntries(Object.entries(c?.panels || {}).filter(([k, v]) => /^\w+$/.test(k) && hex(v))), wash: cleanWash(c?.wash)})
   const inkMap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => hex(k) && hex(v)).slice(0, 12))
   o.colors = cols(d.colors); o.light = {p: Object.hasOwn(LIGHTS, d.light?.p) ? d.light.p : 'studio', b: n(d.light?.b, 1, .4, 2.5), a: n(d.light?.a, 0, -90, 180)}; if (d.limits) o.limits = cleanLimits(d.limits); o.surface = Object.hasOwn(SURFACES, d.surface) ? d.surface : 'auto'; o.roster = str(d.roster, 8000)
   for (const [k, a] of Object.entries(d.assets)) if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__' && a && /^data:image\/[\w.+-]+;base64,/.test(a.data) && !/["'<>\s]/.test(a.data) && a.w > 0 && a.h > 0) o.assets[k] = {name: str(a.name, 120), mime: a.data.slice(5, a.data.indexOf(';')), data: a.data, w: a.w, h: a.h, ...(typeof a.from === 'string' && Array.isArray(a.box) && a.box.length === 6 && a.box.every(Number.isFinite) && a.box[2] > a.box[0] && a.box[3] > a.box[1] ? {from: a.from, box: a.box} : {})}
   for (const a of Object.values(o.assets)) if (a.from && !Object.hasOwn(o.assets, a.from)) { delete a.from; delete a.box }
-  o.layers = d.layers.filter(l => l && Object.hasOwn(o.assets, l.asset)).map(l => ({id: /^[\w-]{1,40}$/.test(l.id) ? l.id : uid(), asset: l.asset, name: str(l.name, 120), ...place(l), at: Object.fromEntries(Object.entries(l.at || {}).filter(([k]) => garments.includes(k)).map(([k, v]) => [k, place(v)])), flip: !!l.flip, opacity: n(l.opacity, 1, 0, 1), visible: l.visible !== false, locked: !!l.locked, tint: hex(l.tint), inks: inkMap(l.inks), stitch: l.stitch === 'puff' || l.stitch === 'flat' ? l.stitch : null, finish: Object.hasOwn(FINISH, l.finish) ? l.finish : null, text: cleanText(l.text), angle: n(l.angle, 35, -180, 180), repeat: l.repeat && Object.hasOwn(REPEATS, l.repeat.type) ? {type: l.repeat.type, gx: n(l.repeat.gx, 0, -100, 100), gy: n(l.repeat.gy, 0, -100, 100), all: !!l.repeat.all} : null, method: str(l.method, 120), pantone: str(l.pantone, 200), note: str(l.note)}))
+  o.layers = d.layers.filter(l => l && Object.hasOwn(o.assets, l.asset)).map(l => ({id: /^[\w-]{1,40}$/.test(l.id) ? l.id : uid(), asset: l.asset, name: str(l.name, 120), ...place(l), at: Object.fromEntries(Object.entries(l.at || {}).filter(([k]) => garments.includes(k)).map(([k, v]) => [k, place(v)])), flip: !!l.flip, opacity: n(l.opacity, 1, 0, 1), visible: l.visible !== false, locked: !!l.locked, tint: hex(l.tint), inks: inkMap(l.inks), stitch: l.stitch === 'puff' || l.stitch === 'flat' ? l.stitch : null, finish: Object.hasOwn(FINISH, l.finish) ? l.finish : null, text: cleanText(l.text), crisp: l.crisp !== false, angle: n(l.angle, 35, -180, 180), repeat: l.repeat && Object.hasOwn(REPEATS, l.repeat.type) ? {type: l.repeat.type, gx: n(l.repeat.gx, 0, -100, 100), gy: n(l.repeat.gy, 0, -100, 100), all: !!l.repeat.all} : null, method: str(l.method, 120), pantone: str(l.pantone, 200), note: str(l.note)}))
   const s = d.spec || {}; o.spec.unit = s.unit === 'in' ? 'in' : 'cm'; o.spec.basis = s.basis === 'model' ? 'model' : 'retail'; const z = SIZES.filter(x => s.sizes?.includes?.(x)); if (z.length) o.spec.sizes = z; o.spec.base = o.spec.sizes.includes(s.base) ? s.base : o.spec.sizes[0]
   const cleanRows = rows => { const out = {}; for (const [k, r] of Object.entries(rows || {})) if (/^\w+$/.test(k) && r) out[k] = Object.fromEntries(['v', 'g', 't'].filter(q => Number.isFinite(r[q])).map(q => [q, r[q]]).concat(r.s && typeof r.s === 'object' ? [['s', Object.fromEntries(SIZES.filter(z => Number.isFinite(r.s[z])).map(z => [z, r.s[z]]))]] : [])); return out }
   o.spec.rows = cleanRows(s.rows)
@@ -179,7 +203,7 @@ const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload
 async function adopt(d) {      // everything that can fail happens before the current design is replaced
   const im = {}, px = {}; await Promise.all(Object.entries(d.assets).map(async ([k, a]) => { try { const i = await loadImg(a.data); px[k] = await shrink(i); im[k] = i } catch { /* reported below */ } }))
   const lost = d.layers.filter(l => !im[l.asset]); d.layers = d.layers.filter(l => im[l.asset])
-  P = d; images = im; proxies = px; one(null); dyes.clear(); clearFx(); clearWash(); liveText = null; labels.clear(); view.light(P.light); await setGarment(P.garment, true); undoStack = []; redoStack = []; last = snap(); ui(); redraw(); backdrop(); if (lost.length) say(`${lost.length} image(s) in this design could not be read`, true)
+  P = d; images = im; proxies = px; one(null); dyes.clear(); enlarged.clear(); clearFx(); clearWash(); liveText = null; labels.clear(); view.light(P.light); await setGarment(P.garment, true); undoStack = []; redoStack = []; last = snap(); ui(); redraw(); backdrop(); if (lost.length) say(`${lost.length} image(s) in this design could not be read`, true)
 }
 const toDataUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(f) })
 async function removeBg(l) {
@@ -218,10 +242,10 @@ async function addFiles(files, spot) {
 let liveText = null      // the picture being retyped right now; a finished one is never changed, so undo can go back to it
 const rosterRow = () => readRoster(P.roster)[0] || {name: 'NAME', number: '10'}, shown = (t, row) => hasFields(t.s) ? fillIn(t.s, row || rosterRow()) : t.s
 const textName = t => t.s.replace(/\s+/g, ' ').trim().slice(0, 40) || 'Text'
-function textAsset(t) { const r = drawText(t), w = r.cv.width, h = r.cv.height; let data = ''; return {r, asset: {name: 'text.png', mime: 'image/png', get data() { return data ||= r.cv.toDataURL() }, w, h}, k: r.em / w} }
+function textAsset(t, max) { const r = drawText(t, max), w = r.cv.width, h = r.cv.height; let data = ''; return {r, asset: {name: 'text.png', mime: 'image/png', get data() { return data ||= r.cv.toDataURL() }, w, h}, k: r.em / w} }
 /** draws a text layer again; its letters keep their real size */
 function retype(l, patch = {}, row) {
-  const was = l.text, t = l.text = {...was, ...patch}, q = textAsset({...t, s: shown(t, row)}), ratio = was.k / q.k
+  const was = l.text, t = l.text = {...was, ...patch}, q = textAsset({...t, s: shown(t, row)}, clamp(l.w * 100, 2200, 6400)), ratio = was.k / q.k
   if (liveText !== l.asset) l.asset = liveText = uid()
   t.k = q.k; t.cap = q.r.cap; l.w = clamp(l.w * ratio, .05, 150); for (const g in l.at || {}) l.at[g] = {...l.at[g], w: clamp(l.at[g].w * ratio, .05, 150)}
   if (l.name === textName(was)) l.name = textName(t)
@@ -267,7 +291,7 @@ async function setGarment(name, keep, still, quiet) {
   $('stage').classList.add('busy'); $('loading').textContent = 'Loading ' + garment(name).label; try {
   const [m, ok] = await Promise.all([fetch(`app://local/models/out/${name}.json`).then(r => r.json()), view.load(name)]); if (!ok || wanted !== name) return
   const first = !meta, old = P.garment; meta = prepMeta(m); P.garment = name
-  if (!keep && name !== old) { P.layers.forEach(l => moveLayer(l, old, name, P.lastBody, meta, P.assets)); if (family(name) === 'body') P.lastBody = name; if (garment(old).v !== garment(name).v || !garment(name).v) { (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {} } else delete P.spec.rows.ND; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
+  if (!keep && name !== old) { P.layers.forEach(l => { moveLayer(l, old, name, P.lastBody, meta, P.assets); if (l.fit) fitTo(l, meta, P.assets) }); if (family(name) === 'body') P.lastBody = name; if (garment(old).v !== garment(name).v || !garment(name).v) { (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {} } else delete P.spec.rows.ND; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
   if (!meta.panels[panel]?.printable) panel = Object.keys(meta.panels).find(n => meta.panels[n].printable)
   if (!still) view.look(0); if (!keep && !quiet) commit(); redraw() } finally { if (wanted === name) { wanted = null; $('stage').classList.remove('busy'); $('loading').textContent = '' } }
 }
@@ -282,9 +306,11 @@ function spot3d(e) {
 const spotFlat = e => { const b = $('flat').getBoundingClientRect(); return flatMap && {panel, pt: flatMap.toCm(e.clientX - b.left, e.clientY - b.top)} }
 function gestures(el, spot, tol, onMiss) {
   let g = null
+  /** what is under the pointer; one artwork across both lanyard straps can be picked up on either */
+  const grab = s => { let h = s && hit(P.layers, P.assets, s.panel, s.pt, sel, tol()); if (!h && s && /^strap_[lr]$/.test(s.panel)) for (const turn of [false, true]) { const o = otherStrap(s, meta, turn), q = hit(P.layers.filter(l => l.span && !!l.turn === turn), P.assets, o.panel, o.pt, sel, tol()); if (q) return [o, q] } return [s, h] }
   el.addEventListener('pointerdown', e => {
     if (e.button || !meta) return
-    const s = spot(e), h = s && hit(P.layers, P.assets, s.panel, s.pt, sel, tol())
+    const [s, h] = grab(spot(e))
     if (!h) { onMiss(s, e); return }
     e.stopPropagation(); el.setPointerCapture(e.pointerId); panel = s.panel
     if (h.mode === 'move' && (e.ctrlKey || (e.shiftKey && !picked().includes(h.layer)))) { toggle(h.layer.id); ui(); redraw(); return }
@@ -292,15 +318,16 @@ function gestures(el, spot, tol, onMiss) {
     g = {move: drag(h.layer, h.mode, s.pt, n => centreX(meta.panels[n])), n: 0, l: h.layer, many, rest: many ? picked().filter(l => l !== h.layer && !l.locked && l.panel === h.layer.panel).map(l => [l, l.x - h.layer.x, l.y - h.layer.y]) : []}; ui(); redraw()
   }, true)
   el.addEventListener('pointermove', e => {
-    if (!g) { if (!e.buttons && e.timeStamp - (el.__t || 0) > 60) { el.__t = e.timeStamp; const s = meta && spot(e), h = s && hit(P.layers, P.assets, s.panel, s.pt, sel, tol()); el.style.cursor = h ? {move: 'move', scale: 'nwse-resize', rotate: 'grab'}[h.mode] : ''; hint(HINTS[h ? h.mode : 'empty']); whereUi(s) } return }
+    if (!g) { if (!e.buttons && e.timeStamp - (el.__t || 0) > 60) { el.__t = e.timeStamp; const [s, h] = grab(meta && spot(e)); el.style.cursor = h ? {move: 'move', scale: 'nwse-resize', rotate: 'grab'}[h.mode] : ''; hint(HINTS[h ? h.mode : 'empty']); whereUi(s) } return }
     e.stopPropagation(); if (!P.layers.includes(g.l)) { g = null; return }      // deleted or undone mid-drag
-    const s = spot(e); if (!s) return
-    g.n++; g.move(s.panel, s.pt, {shift: e.shiftKey, alt: e.altKey}); for (const [l, x, y] of g.rest) { l.panel = g.l.panel; l.x = g.l.x + x; l.y = g.l.y + y } panel = g.l.panel; redraw({live: true}); propValues(); whereUi(s)
+    let s = spot(e); if (!s) return; if (g.l.span && s.panel !== g.l.panel && /^strap_[lr]$/.test(s.panel)) s = otherStrap(s, meta, g.l.turn)
+    g.n++; for (const q of [g.l, ...g.rest.map(r => r[0])]) q.fit = null      // moved by hand: no longer tied to the part
+    g.move(s.panel, s.pt, {shift: e.shiftKey, alt: e.altKey}); for (const [l, x, y] of g.rest) { l.panel = g.l.panel; l.x = g.l.x + x; l.y = g.l.y + y } panel = g.l.panel; redraw({live: true}); propValues(); whereUi(s)
   }, true)
   const end = e => { if (!g) return; e.stopPropagation(); const n = g.n, q = g; g = null; if (n) return commit(); if (q.many) { one(q.l.id); ui() } redraw() }
   el.addEventListener('pointerup', end, true); el.addEventListener('pointercancel', end, true); el.addEventListener('pointerleave', () => whereUi(null))
   let rx = 0, ry = 0; el.addEventListener('pointerdown', e => { if (e.button === 2) { rx = e.clientX; ry = e.clientY } }, true)
-  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!meta || Math.hypot(e.clientX - rx, e.clientY - ry) > 4) return; const s = spot(e), h = s && hit(P.layers, P.assets, s.panel, s.pt, sel, tol()); if (h) { if (!picked().includes(h.layer)) one(h.layer.id); panel = s.panel; ui(); redraw() } cmd.context(e.clientX, e.clientY, h ? LAYER_MENU : STAGE_MENU) })      // a right-drag slides the view instead
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!meta || Math.hypot(e.clientX - rx, e.clientY - ry) > 4) return; const [s, h] = grab(spot(e)); if (h) { if (!picked().includes(h.layer)) one(h.layer.id); panel = s.panel; ui(); redraw() } cmd.context(e.clientX, e.clientY, h ? LAYER_MENU : STAGE_MENU) })      // a right-drag slides the view instead
 }
 const HINTS = {move: 'Drag to move. Shift keeps it straight, Alt turns snapping off. Ctrl-click selects several. Right-click for more', scale: 'Drag to resize', rotate: 'Drag to turn. Shift turns in 15° steps', empty: 'Drag to turn the garment. Right-drag slides it, scroll zooms'}
 const hint = t => { $('hint').textContent = t || '' }
@@ -411,6 +438,13 @@ function props() {
   ms.onchange = () => { if (ms.value === '*') { mine.hidden = false; l.method = ''; mine.value = ''; return mine.focus() } l.method = ms.value; l.stitch = {Embroidery: 'flat', '3D puff embroidery': 'puff'}[l.method] || null; const fk = Object.keys(FINISH).find(k => FINISH[k][1] === l.method && !/gloss|crack/.test(k)); l.finish = l.stitch ? null : fk || (/gloss|crack/.test(l.finish) && /Screen|vinyl|DTF/.test(l.method) ? l.finish : null); commit() }      // the finish on the mockup follows the method
   const fin = el(`<div class="f" data-hint="How it looks on the mockup. The method for the factory follows"><label>Finish<select id="finish">${finishOptions(l.stitch || l.finish || '')}</select></label>${l.stitch ? `<label>Stitch angle, °${num('angle', 5)}</label>` : ''}<label>Repeat<select id="repeat"><option value="">Off</option>${Object.entries(REPEATS).map(([v, t]) => `<option value="${v}"${l.repeat?.type === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${l.repeat ? `<label>Gap across, ${u}${num('gx', .1)}</label><label>Gap down, ${u}${num('gy', .1)}</label><label class="w3" style="flex-direction:row;align-items:center"><input type="checkbox" id="repall"${l.repeat.all ? ' checked' : ''}><span>On every fabric panel</span></label>` : ''}</div>`)
   box.querySelector('.f.two').before(fin)
+  { const strap = !!meta.panels.strap_l, on = l.fit ? l.fit + (l.span ? '2' : '') : '', o = (v, t) => `<option value="${v}"${on === v ? ' selected' : ''}>${t}</option>`
+    fin.append(el(`<label class="w2" data-hint="Sizes the artwork to the whole part. Stretch may change its shape; fill keeps it and cuts what does not fit">Fit to the part<select id="fit">${o('', 'Free')}${o('cover', 'Fill the part')}${o('stretch', 'Stretch to the part')}${strap ? o('cover2', 'Fill both straps, one artwork') + o('stretch2', 'Stretch over both straps') : ''}</select></label>`))
+    if (l.span) fin.append(el(`<label class="w3 tick" data-hint="The right half is turned so both sides read the same way up"><input type="checkbox" id="turn"${l.turn ? ' checked' : ''}><span>Turn the right strap round</span></label>`))
+    if (l.crisp === false || enlarge(l) > 1) fin.append(el(`<label class="w3 tick" data-hint="Redraws the edges of small files so they stay sharp when enlarged"><input type="checkbox" id="crisp"${l.crisp === false ? '' : ' checked'}><span>Sharpen, the file is small for this size</span></label>`))
+    fin.querySelector('#fit').onchange = e => { const v = e.target.value; l.fit = v.replace('2', '') || null; l.span = v.endsWith('2'); if (!l.fit) { l.sy = 1; l.span = l.turn = false; fitLayer(l, meta, P.assets) } else fitTo(l, meta, P.assets); panel = l.panel; commit() }
+    if (l.span) fin.querySelector('#turn').onchange = e => { l.turn = e.target.checked; commit() }
+    const cr = fin.querySelector('#crisp'); if (cr) cr.onchange = () => { l.crisp = cr.checked; commit() } }
   fin.querySelector('#finish').onchange = e => { setFinish(l, e.target.value); commit() }
   fin.querySelector('#repeat').onchange = e => { l.repeat = e.target.value ? {gx: 2, gy: 2, all: true, ...l.repeat, type: e.target.value} : null; if (l.repeat && !l.method) l.method = 'All-over sublimation'; else if (!l.repeat && l.method === 'All-over sublimation') l.method = ''; commit() }
   if (l.repeat) fin.querySelector('#repall').onchange = e => { l.repeat.all = e.target.checked; commit() }
@@ -432,8 +466,8 @@ function setProp(l, k, v) {
   if (['name', 'method', 'pantone', 'note'].includes(k)) { l[k] = v; return }
   v = calc(v, unit()); if (v === null) return
   if (k === 'angle') { l.angle = clamp(v, -180, 180); return } if (k === 'gx' || k === 'gy') { l.repeat[k] = clamp(fromU(v), -50, 100); return }
-  const q = placement(l, meta, P.assets)
-  if (k === 'cap') l.w = clamp(fromU(v) / (l.text.cap * l.text.k), .05, 150); else if (k === 'w') l.w = clamp(fromU(v), .05, 150); else if (k === 'h') l.w = clamp(fromU(v) * P.assets[l.asset].w / P.assets[l.asset].h, .05, 150); else if (k === 'rot') l.rot = ((v + 180) % 360 + 360) % 360 - 180; else if (k === 'opacity') l.opacity = clamp(v / 100, 0, 1); else if (k === 'dx') l.x = q.cx + fromU(v)
+  const q = placement(l, meta, P.assets); if (k !== 'opacity') l.fit = null
+  if (k === 'cap') l.w = clamp(fromU(v) / (l.text.cap * l.text.k), .05, 150); else if (k === 'w') l.w = clamp(fromU(v), .05, 400); else if (k === 'h') l.w = clamp(fromU(v) * P.assets[l.asset].w / P.assets[l.asset].h / (l.sy || 1), .05, 400); else if (k === 'rot') l.rot = ((v + 180) % 360 + 360) % 360 - 180; else if (k === 'opacity') l.opacity = clamp(v / 100, 0, 1); else if (k === 'dx') l.x = q.cx + fromU(v)
   else if (k === 'vert') { const p = meta.panels[l.panel], now = q.neck ? p.neckY - q.bounds[3] : q.bounds[1] - p.box[1]; l.y += (q.neck ? -1 : 1) * (fromU(v) - now) }
 }
 function propValues(skip, force) {
@@ -441,7 +475,7 @@ function propValues(skip, force) {
   const q = placement(l, meta, P.assets), val = {name: l.name, w: toU(q.w), h: toU(q.h), vert: toU(q.vert), dx: toU(q.dx), rot: r1(l.rot), opacity: Math.round(l.opacity * 100), method: l.method, pantone: l.pantone, note: l.note, angle: l.angle ?? 35, cap: l.text && toU(l.w * l.text.k * l.text.cap), gx: l.repeat && toU(l.repeat.gx), gy: l.repeat && toU(l.repeat.gy)}, lim = limitOf(l, P), bw = q.bounds[2] - q.bounds[0], bh = q.bounds[3] - q.bounds[1], sew = l.stitch && dyes.get(l.id + '/full')?.cv.sew
   for (const n of box.querySelectorAll('input[data-k]')) if (n !== skip && (force || n !== document.activeElement)) n.value = val[n.dataset.k]
   box.querySelector('[data-l=vert] span').textContent = (q.neck ? (meta.name === 'socks' ? 'Below cuff, ' : 'Below neck, ') : 'From bottom, ') + unit()
-  const w = box.querySelector('.warn'), t = [lim && !l.repeat && (bw > lim.w + .05 || bh > lim.h + .05) ? `Larger than most shops do for ${lim.key} here: ${toU(lim.w)} × ${toU(lim.h)} ${unit()}. Edit > Print limits changes this.` : '', sew?.thin > .02 ? 'Some details are thinner than 0.8 mm and may not sew.' : '', sew && !sew.flat ? 'This has shading. Embroidery uses solid threads, so it was reduced to ' + sew.colors.length + '.' : '', sew && sew.area > q.w * q.h * .97 ? 'The whole picture would be stitched, background included. Remove the background first.' : '', q.dpi !== null && q.dpi < 150 && !l.stitch ? `${q.dpi} DPI at this size, so it will print soft. Aim for 300, or make it smaller.` : '', q.inside || l.repeat ? '' : 'Part of it runs past the cut line.'].filter(Boolean); w.innerHTML = icon('warn') + `<span>${t.join(' ')}</span>`; w.hidden = !t.length; $('size').textContent = `${toU(q.w)} × ${toU(q.h)} ${unit()}${sew ? `, about ${Math.round(sew.stitches / 100) * 100} stitches, ${sew.colors.length} thread${sew.colors.length > 1 ? 's' : ''}` : q.dpi === null ? '' : `, ${q.dpi} DPI`}`
+  const w = box.querySelector('.warn'), t = [lim && !l.repeat && (bw > lim.w + .05 || bh > lim.h + .05) ? `Larger than most shops do for ${lim.key} here: ${toU(lim.w)} × ${toU(lim.h)} ${unit()}. Edit > Print limits changes this.` : '', sew?.thin > .02 ? 'Some details are thinner than 0.8 mm and may not sew.' : '', sew && !sew.flat ? 'This has shading. Embroidery uses solid threads, so it was reduced to ' + sew.colors.length + '.' : '', sew && sew.area > q.w * q.h * .97 ? 'The whole picture would be stitched, background included. Remove the background first.' : '', q.dpi !== null && q.dpi < 150 && !l.stitch ? `${q.dpi} DPI at this size. ${l.crisp === false ? 'It will print soft.' : 'Edges are redrawn so logos and text stay sharp, but photos will still look soft.'} A larger file or an SVG is best.` : '', q.inside || l.repeat ? '' : 'Part of it runs past the cut line.'].filter(Boolean); w.innerHTML = icon('warn') + `<span>${t.join(' ')}</span>`; w.hidden = !t.length; $('size').textContent = `${toU(q.w)} × ${toU(q.h)} ${unit()}${sew ? `, about ${Math.round(sew.stitches / 100) * 100} stitches, ${sew.colors.length} thread${sew.colors.length > 1 ? 's' : ''}` : q.dpi === null ? '' : `, ${q.dpi} DPI`}`
 }
 function dup() { const L = picked(); if (!L.length) return; const n = L.map(l => ({...structuredClone(l), id: uid(), x: l.x + 2, y: l.y - 2, locked: false})); P.layers.push(...n); one(n.at(-1).id); for (const l of n.slice(0, -1)) also.add(l.id); commit() }
 function del() { const L = picked(); if (!L.length) return; const inList = $('layers').contains(document.activeElement) || $('props').contains(document.activeElement); if (L.every(l => l.locked)) return say('That layer is locked. Unlock it first.', true); P.layers = P.layers.filter(l => !L.includes(l) || l.locked); one(null); commit(); if (inList && document.activeElement === document.body) ($('layers').querySelector('li') || $('add')).focus() }
@@ -513,11 +547,11 @@ async function trim(blob) {      // crop the empty space around a transparent re
 }
 const today = () => new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})
 let packResult = null
-const put3d = (cv, Q) => { const D = dyed(Q); paintAtlas(lining, Q, meta, {}); paintAtlas(cv, D.P, meta, D.images); view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(Q.colors), lining); finishes(D, Math.min(4096, view.maxTexture)) }
+const put3d = (cv, Q) => { clearTimeout(fineT); const D = dyed(Q, true); paintAtlas(lining, Q, meta, {}); paintAtlas(cv, D.P, meta, D.images); view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(Q.colors), lining); finishes(D, Math.min(4096, view.maxTexture)) }
 function colorsOf(i, max) { const p = pixels(i, 220); return palette(p.px, max) }
 /** renders and artwork colours the tech pack needs; the caller has already put the final texture on */
 async function packInputs(px, cv) {
-  const D = dyed(P), L = used(D.P, meta), pics = {}, pal = {}, art = {}, assets = {}
+  const D = dyed(P, true), L = used(D.P, meta), pics = {}, pal = {}, art = {}, assets = {}
   if (P.ways.length > 1) for (const w of P.ways) { put3d(cv, asWay(w)); pics['way/' + w.id] = await urlOf(await trim(await view.shot('front', 900, 900, null))) }
   put3d(cv, P); for (const v of ORDER) pics[v] = await urlOf(await trim(await view.shot(v, px, px, null)))
   for (const l of L) if (l.asset.includes('~')) { const i = D.images[l.asset], k = Math.min(1, 1800 / Math.max(i.width, i.height)), t = new OffscreenCanvas(Math.max(1, i.width * k | 0), Math.max(1, i.height * k | 0)); t.getContext('2d').drawImage(i, 0, 0, t.width, t.height); assets[l.asset] = {...D.P.assets[l.asset], data: await urlOf(await png(t))}; art[l.id] = l.asset }
@@ -550,7 +584,7 @@ async function exportAll(dir, o, step = () => {}) {
   const hi = document.createElement('canvas'); hi.width = hi.height = Math.min(8192, view.maxTexture); hi.getContext('2d', {alpha: false})
   const name = fileSafe(P.info.style || garment(P.garment).label), put = async (rel, d, dpi) => { await host.write(dir, rel, d, dpi); done.push(rel) }
   try {
-    keepWay(); const D = dyed(P), L = used(D.P, meta), u = P.spec.unit, taken = new Set()
+    keepWay(); const D = dyed(P, true), L = used(D.P, meta), u = P.spec.unit, taken = new Set()
     if (o.mock) for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) {
       put3d(hi, w ? asWay(w) : P); let dir = 'mockups'; if (w) { const n = fileSafe(w.name); let k = n, i = 2; while (taken.has(k.toLowerCase())) k = `${n} ${i++}`; taken.add(k.toLowerCase()); dir += '/' + k }
       for (const v of [...ORDER, 'current']) { step(`Rendering ${w ? w.name + ', ' : ''}${v}`); await put(`${dir}/${name} ${v}.png`, await bytes(await view.shot(v, +o.px, +o.px, o.alpha ? null : P.bg))) }
@@ -597,7 +631,7 @@ async function batchRun(dir, o, step = () => {}) {
         try {
           put3d(hi, q.P)
           for (const v of o.views) for (const s of o.stores) { const [, , W, H] = STORES[s]; step([garment(g).label, w?.name, who, v].filter(Boolean).join(', ')); await put([G, w && fileSafe(w.name) + (P.ways.filter(z => fileSafe(z.name).toLowerCase() === fileSafe(w.name).toLowerCase()).length > 1 ? ' ' + w.id.slice(0, 4) : ''), `${name} ${who ? who + ' ' : ''}${v} ${STORES[s][1]}.${ext}`].filter(Boolean).join('/'), await bytes(await view.shot(v, W, H, o.alpha && ext === 'png' ? null : P.bg, ext === 'jpg' ? 'image/jpeg' : 'image/png'))) }
-          if (row && o.prints) for (const [i, l] of q.P.layers.entries()) if (l.id.endsWith('~r') && meta.panels[l.panel]?.printable) { const a = q.P.assets[l.asset], k = Math.min(300 / 2.54, 16000 / Math.max(l.w, l.w * a.h / a.w)), t = canvasOf(recolours(l) ? tinted({...l, asset: l.asset}, images[l.asset], true) : images[l.asset], l.w * k, l.w * a.h / a.w * k); step('Print file for ' + who); await put([G, w && fileSafe(w.name), 'print files', `${who} ${l.panel} ${i + 1} ${r1(l.w)}cm.png`].filter(Boolean).join('/'), await bytes(await png(t)), 300) }
+          if (row && o.prints) for (const [i, l] of q.P.layers.entries()) if (l.id.endsWith('~r') && meta.panels[l.panel]?.printable) { const a = {h: heightOf(l, q.P.assets), w: l.w}, k = Math.min(300 / 2.54, 16000 / Math.max(l.w, l.w * a.h / a.w)), t = canvasOf(recolours(l) ? tinted({...l, asset: l.asset}, images[l.asset], true) : images[l.asset], l.w * k, l.w * a.h / a.w * k); step('Print file for ' + who); await put([G, w && fileSafe(w.name), 'print files', `${who} ${l.panel} ${i + 1} ${r1(l.w)}cm.png`].filter(Boolean).join('/'), await bytes(await png(t)), 300) }
         } finally { q.done() }
       }
     }
@@ -661,7 +695,7 @@ const onPanel = () => layer() && meta?.panels[layer().panel]?.printable, pair = 
 /** moves the selected layers to another part of the garment. Front and back keep their place below the neck; anything else goes in the middle, shrunk if it does not fit. */
 function moveTo(n) {
   const p = meta.panels[n], L = picked().filter(l => !l.locked && l.panel !== n), neck = k => (k === 'front' || k === 'back') && meta.name !== 'cap'; if (!L.length) return say('That layer is locked. Unlock it first.', true)
-  for (const l of L) { const q = meta.panels[l.panel]; if (q && neck(l.panel) && neck(n)) { l.y += p.neckY - q.neckY; l.x += centreX(p) - centreX(q) } else { l.x = centreX(p); l.y = (p.box[1] + (neck(n) ? p.neckY : p.box[3])) / 2 } l.panel = n; fitLayer(l, meta, P.assets); if (!neck(n)) l.x = centreX(p) }
+  for (const l of L) { const q = meta.panels[l.panel]; if (q && neck(l.panel) && neck(n)) { l.y += p.neckY - q.neckY; l.x += centreX(p) - centreX(q) } else { l.x = centreX(p); l.y = (p.box[1] + (neck(n) ? p.neckY : p.box[3])) / 2 } l.panel = n; if (l.span) { l.span = l.turn = false } fitLayer(l, meta, P.assets); if (!neck(n) && !l.fit) l.x = centreX(p) }
   panel = n; view.look(LOOK[n] ?? 0); commit(); say('Moved to ' + panelLabel(n).toLowerCase())
 }
 const parts = () => Object.entries(meta?.panels || {}).filter(([n, p]) => p.printable && picked().some(l => l.panel !== n)).map(([n]) => ({label: panelLabel(n), run: () => moveTo(n)}))

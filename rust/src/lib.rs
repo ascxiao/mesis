@@ -1,6 +1,7 @@
 //! Heavy pixel work, compiled to WebAssembly (build.sh -> app/fast.wasm). No dependencies; app/fast.js copies arrays in and out.
 //! All pictures are straight-alpha RGBA, row by row.
 
+mod crisp;
 mod wash;
 
 #[no_mangle]

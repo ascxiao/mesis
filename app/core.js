@@ -28,7 +28,7 @@ export function crossings(out, x) {
 }
 /** x of a panel's centre line */
 export const centreX = p => p.box[0] < 0 && p.box[2] > 0 ? 0 : (p.box[0] + p.box[2]) / 2
-export const heightOf = (l, assets) => l.w * assets[l.asset].h / assets[l.asset].w
+export const heightOf = (l, assets) => l.w * assets[l.asset].h / assets[l.asset].w * (l.sy || 1)      // sy: stretched up and down to fill a part
 export function toLocal(l, [x, y]) { const r = rad(l.rot), dx = x - l.x, dy = y - l.y; return [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)] }
 export function fromLocal(l, [x, y]) { const r = rad(l.rot); return [l.x + x * Math.cos(r) + y * Math.sin(r), l.y - x * Math.sin(r) + y * Math.cos(r)] }
 export function corners(l, h) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => fromLocal(l, [a * l.w / 2, b * h / 2])) }
@@ -68,7 +68,7 @@ export function drag(layer, mode, pt0, cxOf = () => 0) {
     }
   }
 }
-const PLACE = ['panel', 'x', 'y', 'w', 'rot'], pick = l => Object.fromEntries(PLACE.map(k => [k, l[k]]))
+const PLACE = ['panel', 'x', 'y', 'w', 'rot', 'sy', 'fit', 'span', 'turn'], pick = l => Object.fromEntries(PLACE.map(k => [k, l[k]]))
 /** garment change: each layer remembers where it sat on every garment. A new garment starts from the last one of the same family (body or cap). */
 export const family = n => n === 'cap' || n === 'socks' ? n : /^lanyard/.test(n) ? 'lanyard' : 'body'
 export function moveLayer(l, from, to, lastBody, meta, assets) {
@@ -76,6 +76,7 @@ export function moveLayer(l, from, to, lastBody, meta, assets) {
   if (from.replace(/_v$/, '') === to.replace(/_v$/, '')) return      // only the neckline changed
   if (l.at[to]) { Object.assign(l, l.at[to]); return }
   if (family(to) === 'body' && l.at[lastBody]) Object.assign(l, l.at[lastBody])
+  else if (family(from) !== family(to)) { if (l.fit || l.span) l.repeat = null; l.sy = 1; l.fit = null; l.span = l.turn = false }
   if (family(from) !== family(to) && !meta.panels[l.panel]?.printable) { l.panel = Object.keys(meta.panels).find(n => meta.panels[n].printable); applyPreset(l, presets(l.panel, meta.panels[l.panel], meta.name)[0][1], assets) }
   fitLayer(l, meta, assets)
 }
@@ -88,7 +89,23 @@ export function reframe(l, [x0, y0, x1, y1], W, H, back) {
   one(l); for (const k in l.at || {}) { l.at[k] = {...l.at[k]}; one(l.at[k]) }
 }
 /** pulls a layer inside its panel; a panel this garment lacks (tank sleeves) is left alone, so the layer just hides */
+/** the two lanyard straps are one ribbon: how long each is, and the same spot seen from the other one */
+const STRAP = /^strap_[lr]$/, strapLen = meta => 2 * meta.panels.strap_l.box[2]
+export const otherStrap = ({panel, pt: [x, y]}, meta, turn) => panel === 'strap_r' ? {panel: 'strap_l', pt: turn ? [strapLen(meta) - x, -y] : [x + strapLen(meta), y]} : {panel: 'strap_r', pt: turn ? [strapLen(meta) - x, -y] : [x - strapLen(meta), y]}
+/** sizes a layer to its whole part. fit: cover (keeps its shape, cut at the edges) or stretch. span = across both straps of a lanyard */
+export function fitTo(l, meta, assets) {
+  if (l.span && meta.panels.strap_l) l.panel = 'strap_l'; else l.span = false
+  const p = meta.panels[l.panel]; if (!p?.printable || !l.fit) return
+  let [x0, y0, x1, y1] = p.box; const bleed = .6
+  if (meta.panels.strap_l) { const h = strapLen(meta) / 2; if (l.span) { x0 = -h - bleed; x1 = 3 * h + bleed } else if (l.panel === 'strap_l') { x0 = -h - bleed; x1 = h } else if (l.panel === 'strap_r') { x0 = -h; x1 = h + bleed } else if (l.panel === 'tab') { const t = 3.5 + bleed; x0 = -t; x1 = t } }
+  const W = x1 - x0, H = y1 - y0, a = assets[l.asset], tall = a.h / a.w, upright = l.panel === 'strap_l' ? 90 : -90      // art drawn as a tall strip has its top at the neck
+  if (meta.panels.strap_l && !l.span) l.rot = tall > 1.6 ? upright : Math.abs(l.rot) === 180 ? 180 : 0; else if (l.span) l.rot = tall > 1.6 ? 90 : Math.abs(l.rot) === 180 ? 180 : 0; else l.rot = Math.round(l.rot / 90) * 90
+  const turned = Math.abs(l.rot) === 90, rw = turned ? H : W, rh = turned ? W : H
+  l.x = (x0 + x1) / 2; l.y = (y0 + y1) / 2; l.repeat = null
+  if (l.fit === 'stretch') { l.w = rw; l.sy = rh / (rw * tall) } else { l.w = Math.max(rw, rh / tall); l.sy = 1 }
+}
 export function fitLayer(l, meta, assets) {
+  if (l.fit) return fitTo(l, meta, assets)
   if (!meta.panels[l.panel]?.printable) return
   const p = meta.panels[l.panel], cap = meta.name === 'cap' && l.panel === 'front', k = Math.min(1, (cap ? 11 : p.w * .9) / l.w, (cap ? 5.5 : p.h * .9) / heightOf(l, assets))      // a cap front is curved: only its middle takes artwork
   if (k < 1) l.w *= k
@@ -104,7 +121,7 @@ export function presets(panel, p, name) {
   if (panel === 'back') return [['Nape', {w: 7, x: 0, top: p.neckY - 3}], ['Upper back', {w: 28, x: 0, top: p.neckY - 8}], ['Full back', {w: 35, x: 0, top: p.neckY - 8}]]
   return [['Centre', {w: Math.min(9, p.w * .5), x: centreX(p), cy: (p.box[1] + p.box[3]) / 2}]]
 }
-export function applyPreset(l, q, assets) { l.w = q.maxH ? Math.min(q.w, q.maxH * assets[l.asset].w / assets[l.asset].h) : q.w; if (q.repeat !== undefined) l.repeat = q.repeat && {...q.repeat}; l.rot = q.rot || 0; l.x = q.x; const h = heightOf(l, assets); l.y = q.cy ?? q.top - h / 2 }
+export function applyPreset(l, q, assets) { l.sy = 1; l.fit = null; l.span = l.turn = false; l.w = q.maxH ? Math.min(q.w, q.maxH * assets[l.asset].w / assets[l.asset].h) : q.w; if (q.repeat !== undefined) l.repeat = q.repeat && {...q.repeat}; l.rot = q.rot || 0; l.x = q.x; const h = heightOf(l, assets); l.y = q.cy ?? q.top - h / 2 }
 
 /** how a factory locates this print. Front/back from the neck seam + centre line, everything else from the panel's lower edge + centre line. */
 export function placement(l, meta, assets) {
@@ -113,10 +130,10 @@ export function placement(l, meta, assets) {
   const px = assets[l.asset], svg = /svg/.test(px.mime)
   const side = Math.abs(dx) < .05 ? 'centred' : `${dx > 0 ? (l.panel === 'front' ? "wearer's left" : l.panel === 'back' ? "wearer's right" : 'right of centre') : (l.panel === 'front' ? "wearer's right" : l.panel === 'back' ? "wearer's left" : 'left of centre')}`
   const inBox = b[0] >= p.box[0] && b[1] >= p.box[1] && b[2] <= p.box[2] && b[3] <= p.box[3]
-  const inside = inBox && corners(l, h).every(c => insidePoly(p.out, c))
+  const inside = !!l.fit || l.span || (inBox && corners(l, h).every(c => insidePoly(p.out, c)))
   const off = b[2] < p.box[0] || b[0] > p.box[2] || b[3] < p.box[1] || b[1] > p.box[3]
   const pk = meta.panels.pocket && l.panel === 'front' && b[1] < -45.8 && b[0] < 17 && b[2] > -17      // hoodie pocket is sewn over the front
-  return {off, pocket: !!pk, w: r(l.w), h: r(h), bounds: b, neck, cx, dx: r(dx), side, vert: r(neck ? p.neckY - b[3] : b[1] - p.box[1]), dpi: svg ? null : Math.round(px.w / (l.w / 2.54)), inside}
+  return {off, pocket: !!pk, w: r(l.w), h: r(h), bounds: b, neck, cx, dx: r(dx), side, vert: r(neck ? p.neckY - b[3] : b[1] - p.box[1]), dpi: svg ? null : Math.round(Math.min(px.w / l.w, px.h / h) * 2.54), inside}
 }
 export function insidePoly(out, [x, y]) { let n = 0; for (const c of crossings(out, x)) if (c > y) n++; return n % 2 === 1 }
 
@@ -167,7 +184,11 @@ export function tiles(l, h, [x0, y0, x1, y1]) {
   return out
 }
 /** everything drawn on a panel, bottom to top: its own layers plus repeats that cover the whole garment */
-export const layersOn = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel]))).map(l => l.panel === n ? l : {...l, panel: n, x: n === 'strap_r' && l.panel === 'strap_l' ? l.x - 2 * meta.panels.strap_l.box[2] : n === 'strap_l' && l.panel === 'strap_r' ? l.x + 2 * meta.panels.strap_l.box[2] : l.x - centreX(meta.panels[l.panel]) + centreX(meta.panels[n])})      // the two lanyard straps are one ribbon, so the print runs on over the neck
+export const layersOn = (list, n, meta) => list.filter(l => l.visible && (l.panel === n || (l.repeat?.all && meta.panels[n].material === 'fabric' && meta.panels[l.panel]) || (l.span && STRAP.test(n) && STRAP.test(l.panel)))).map(l => {
+  if (l.panel === n) return l
+  if (STRAP.test(n) && STRAP.test(l.panel)) { const d = (n === 'strap_r' ? -1 : 1) * strapLen(meta); return l.span && l.turn ? {...l, panel: n, x: -(l.x + d), y: -l.y, rot: l.rot + 180} : {...l, panel: n, x: l.x + d} }      // the print runs on over the neck
+  return {...l, panel: n, x: l.x - centreX(meta.panels[l.panel]) + centreX(meta.panels[n])}
+})
 /** one repeat unit for the printer: size in cm and where the artwork sits in it (from the top left) */
 export function repeatUnit(l, h) {
   const w = l.w + l.repeat.gx, t = h + l.repeat.gy, c = [w / 2, t / 2]

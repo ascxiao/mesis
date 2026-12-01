@@ -97,3 +97,4 @@ dialog{border:1px solid #0a0a0a;border-radius:8px;padding:18px 20px;width:440px;
 section.sized{overflow:auto;flex:none}#histsec .split{margin:-9px 0 0}#histsec:not(:has([open])) .split{display:none}#colors .split{margin:0 0 2px}
 #left{grid-area:2/1}main{grid-area:2/2}#right{grid-area:2/3}#status{grid-row:3}#packdlg nav{grid-area:2/1}#packdlg iframe{grid-area:2/2}
 section.sized{overflow:hidden auto}@container(max-width:620px){#views{flex-wrap:wrap;justify-content:center;gap:2px 10px;width:max-content;max-width:calc(100% - 16px);white-space:normal}}
+.f .tick{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}

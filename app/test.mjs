@@ -9,6 +9,7 @@ import {specRows, construction, SIZES, baseValues} from './specs.js'
 import {flat, unfit} from './flats.js'
 import {techPack, openItems, specCsvRows} from './techpack.js'
 import {tiles, repeatUnit, layersOn} from './core.js'
+import {fitTo, otherStrap} from './core.js'
 import {METHODS, limitOf, edges, partColors} from './specs.js'
 import {loadFast, inks, stitch} from './fast.js'
 import {mp4} from './mp4.js'
@@ -115,6 +116,13 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
   const way = (id, base) => ({id, name: 'Way <' + id + '>', colors: {base, rib: null, thread: '#112233', cord: null, panels: {}}, tints: {1: '#ff0000'}, colorName: '', pantone: ''}), P = {garment: 'tee', colors: {base: '#ffffff', panels: {}}, layers: [mk({})], assets: A, spec: {basis: 'retail', base: 'M', sizes: ['M'], unit: 'cm', rows: {}}, info: {style: 'x'}, way: 'a', ways: [way('a', '#ffffff')]}
   assert.ok(!techPack(P, tee, {}, {}, 'd').html.includes('class="ways"')); P.ways.push(way('b', '#000000')); const h = techPack(P, tee, {}, {}, 'd').html; assert.ok(h.includes('Way &lt;b&gt;') && h.includes('#FF0000') && !h.includes('Way <')); assert.ok(openItems(P, tee).some(t => t.startsWith('Way <b>')))
 }
+// artwork sized to a part, and one artwork across both lanyard straps
+{ const m = load('lanyard'), As = {s: {w: 900, h: 25}, t: {w: 25, h: 900}, q: {w: 100, h: 100}}, L = o => ({...mk({}), panel: 'strap_l', ...o})
+  let l = L({asset: 's', fit: 'stretch', span: true, panel: 'strap_r'}); fitTo(l, m, As); assert.equal(l.panel, 'strap_l'); near(l.w, 91.2); near(heightOf(l, As), 2.5); near(l.x, m.panels.strap_l.box[2], .001)
+  const r = layersOn([l], 'strap_r', m)[0]; near(r.x, -m.panels.strap_l.box[2], .001); l.turn = true; const t = layersOn([l], 'strap_r', m)[0]; near(t.x, m.panels.strap_l.box[2], .001); assert.equal(Math.abs(t.rot), 180); assert.equal(layersOn([l], 'tab' in m.panels ? 'tab' : 'strap_l', m).length, 1)
+  l = L({asset: 't', fit: 'stretch'}); fitTo(l, m, As); assert.equal(l.rot, 90); near(l.w, 2.5); l = L({asset: 'q', fit: 'cover'}); fitTo(l, m, As); assert.ok(heightOf(l, As) >= 2.5 && l.w >= 45); assert.ok(placement(l, m, {...As, q: {...As.q, mime: 'image/png'}}).inside)
+  const back = otherStrap(otherStrap({panel: 'strap_r', pt: [3, 1]}, m), m); near(back.pt[0], 3); assert.equal(back.panel, 'strap_r'); const b2 = otherStrap(otherStrap({panel: 'strap_r', pt: [3, 1]}, m, true), m, true); near(b2.pt[0], 3); near(b2.pt[1], 1)
+  l = L({asset: 'q', fit: 'cover', sy: 1, span: true, at: {}}); moveLayer(l, 'lanyard', 'tee', 'tee', load('tee'), As); assert.ok(!l.fit && !l.span && l.sy === 1) }
 // text, names and numbers, dyes: what comes from a file is checked
 assert.equal(cleanText({s: 5}), null); { const t = cleanText({s: 'Hi', font: 'x";}', shape: 'constructor', bend: 900, fill: 'red', line: -4}); assert.ok(t.font === 'Anton' && t.shape === 'none' && t.bend === 100 && t.fill === '#161616' && t.line === 0) }
 assert.equal(fillIn('{NAME} {number}', {name: 'REYES', number: '10'}), 'REYES 10'); assert.deepEqual(readRoster(['REYES, 10, M', '', ' ; 7'].join(String.fromCharCode(10))), [{name: 'REYES', number: '10', size: 'M'}, {name: '', number: '7', size: ''}])

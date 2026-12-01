@@ -38,7 +38,7 @@ export function drawText(t, max = 3200) {
   })
   const pad = E * .6 + lw + sh, X = runs.map(q => q.x), Y = runs.map(q => q.y), ext = arc ? E : 0
   const x0 = Math.min(...runs.map(q => q.x - (arc ? E : q.w / 2))) - pad, x1 = Math.max(...runs.map(q => q.x + (arc ? E : q.w / 2))) + pad, y0 = Math.min(...Y) - E * 1.1 - pad - ext, y1 = Math.max(...Y) + E * .4 + pad + ext
-  const k = Math.min(1, 5600 / Math.max(x1 - x0, y1 - y0)), A = new OffscreenCanvas(Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)), x = A.getContext('2d')
+  const k = Math.min(1, 8000 / Math.max(x1 - x0, y1 - y0)), A = new OffscreenCanvas(Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)), x = A.getContext('2d')
   x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); x.font = fontOf(t, E); x.letterSpacing = arc ? '0px' : gap + 'px'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.miterLimit = 2
   const each = (dx, dy, f) => { for (const q of runs) { x.save(); x.translate(q.x + dx, q.y + dy); x.rotate(q.rot); f(q.s, -q.w / 2); x.restore() } }
   const body = (dx, dy, c) => { x.fillStyle = x.strokeStyle = c; if (lw) { x.lineWidth = lw * 2; each(dx, dy, (s, w) => x.strokeText(s, w, 0)) } each(dx, dy, (s, w) => x.fillText(s, w, 0)) }
