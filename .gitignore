@@ -1,11 +1,9 @@
 node_modules/
 .venv/
 __pycache__/
+rust/target/
+# made by the model scripts
 models/build/
 models/renders/
-rust/target/
-.impeccable/hook.cache.json
-# personal files, not part of the app
-polo/
-logos/
+# your own designs
 *.mockup

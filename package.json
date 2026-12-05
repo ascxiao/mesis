@@ -1,6 +1,8 @@
 {
  "name": "mockup-generator",
  "private": true,
+ "description": "Design apparel on 3D garments and export mockups, print files and tech packs",
+ "license": "AGPL-3.0-or-later",
  "type": "module",
  "dependencies": {
   "three": "^0.187.0",

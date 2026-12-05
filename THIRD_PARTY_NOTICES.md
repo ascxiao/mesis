@@ -1,0 +1,30 @@
+# Third-party notices
+
+Mockup Generator is licensed under the GNU Affero General Public License, version 3 or later (see `LICENSE`). It includes or uses the following work by others, each under its own licence.
+
+## Shipped with the app
+
+| What | Licence | Copyright | Where |
+|---|---|---|---|
+| [three.js](https://threejs.org) 0.187 | MIT | © 2010-2026 three.js authors | `node_modules/three`, installed by npm |
+| [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) 0.10 | MIT | © 2018 Garrett Johnson | `node_modules/three-mesh-bvh`, installed by npm |
+| 21 fonts from [Fontsource](https://fontsource.org) 5.1.0 | SIL Open Font License 1.1 | Their authors, listed in the file | `app/fonts/OFL.txt` |
+| 4 fonts from Fontsource 5.1.0 | Apache License 2.0 | Their authors, listed in the file | `app/fonts/LICENSE-Apache-2.0.txt` |
+
+The fonts are redistributed unmodified. Fonts with a Reserved Font Name keep it: a changed version must be renamed.
+
+## Used to run or build it, not included in this repository
+
+| What | Licence | Used for |
+|---|---|---|
+| [Electron](https://www.electronjs.org) | MIT | The desktop app |
+| [Chromium](https://www.chromium.org) (Debian package in the Docker image) | BSD-3-Clause and others | Printing tech pack PDFs in the browser version |
+| [Node.js](https://nodejs.org) (Docker base image `node:22-bookworm-slim`) | MIT and others | Running `server.mjs` |
+| [Blender](https://www.blender.org) 4.1 | GPL-2.0-or-later | Exporting the garment models (`models/src/blend.py`) |
+| [NVIDIA Warp](https://github.com/NVIDIA/warp), NumPy, SciPy | Apache-2.0, BSD-3-Clause | The cloth simulation that drapes the garments |
+
+The Docker image also contains Debian packages under their own licences. Their copyright files are in `/usr/share/doc/*/copyright` inside the image.
+
+## Made for this project
+
+The garment patterns, cloth simulation, 3D models in `models/out`, garment thumbnails, icons, logo, the embroidery, wash and sharpening code in `rust/`, and the MP4 writer were made for this project and are covered by `LICENSE`. Garment measurements are based on public size charts; the source is noted at the top of `app/specs.js`.

@@ -5,4 +5,6 @@
 !server.mjs
 !package.json
 !package-lock.json
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 app/test*.mjs
