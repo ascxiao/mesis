@@ -1,7 +1,7 @@
 // Batch export and names-and-numbers dialogs. The rendering itself is in app.js.
 import {esc} from './core.js'
 import {icon} from './icons.js'
-import {readRoster} from './text.js'
+import {readRoster, rosterIssues} from './text.js'
 
 /** picture sizes: [label, file name part, width, height] */
 export const STORES = {shopify: ['Shopify, square', 'Shopify 2048x2048', 2048, 2048], etsy: ['Etsy listing', 'Etsy 2700x2025', 2700, 2025], amazon: ['Amazon main image', 'Amazon 2000x2000', 2000, 2000], ig: ['Instagram post', 'Instagram 1080x1350', 1080, 1350], story: ['Story, Reel, TikTok', 'Story 1080x1920', 1080, 1920], wide: ['Website banner', 'Banner 2400x1350', 2400, 1350], big: ['Large, for print', 'Large 4000x4000', 4000, 4000]}
@@ -40,7 +40,7 @@ export function batchDialog(api) {
 /** the list of players. Returns the text, or null when cancelled */
 export function rosterDialog(text, fields) {
   const d = dialog('rosterdlg', `<form><h2>Names and numbers</h2><p class="hint">Type {name} or {number} in any text on the garment. Then list one player per line: name, number, size. Batch export makes a picture and a print file for each.</p>${fields ? '' : `<p class="notice">${icon('warn')}<span>No text on this design uses {name} or {number} yet.</span></p>`}
-   <textarea rows="10" spellcheck="false" aria-label="One player per line" placeholder="REYES, 10, M\nSANTOS, 7, L\nCRUZ, 23, XL">${esc(text)}</textarea><div class="row end"><span class="count grow hint"></span><button type="button" class="no">Cancel</button><button class="primary">Save</button></div></form>`)
-  const t = d.querySelector('textarea'), n = () => { const k = readRoster(t.value).length; d.querySelector('.count').textContent = k + (k === 1 ? ' player' : ' players') }; t.oninput = n; n(); d.querySelector('.no').onclick = () => d.close()
+   <textarea rows="10" spellcheck="false" aria-label="One player per line" placeholder="REYES, 10, M\nSANTOS, 7, L\nCRUZ, 23, XL">${esc(text)}</textarea><ul class="issues" role="status"></ul><div class="row end"><span class="count grow hint"></span><button type="button" class="no">Cancel</button><button class="primary">Save</button></div></form>`)
+  const t = d.querySelector('textarea'), n = () => { const R = readRoster(t.value), k = R.length, q = rosterIssues(R); d.querySelector('.count').textContent = k + (k === 1 ? ' player' : ' players') + (q.length ? `, ${q.length} to check` : ''); d.querySelector('.issues').innerHTML = q.slice(0, 8).map(x => `<li>${icon('warn')}<span>${esc(x)}</span></li>`).join('') + (q.length > 8 ? `<li>and ${q.length - 8} more</li>` : '') }; t.oninput = n; n(); d.querySelector('.no').onclick = () => d.close()
   return new Promise(ok => { let v = null; d.addEventListener('close', () => ok(v)); d.querySelector('form').onsubmit = e => { e.preventDefault(); v = t.value.slice(0, 8000); d.close() } })
 }

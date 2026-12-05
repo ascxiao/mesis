@@ -1,13 +1,13 @@
-import {cleanText, fillIn, readRoster} from './text.js'
+import {cleanText, fillIn, readRoster, rosterIssues} from './text.js'
 import {cleanWash, newWash, WASHES, SURFACES, surfaceNormals} from './cloth.js'
 import {FINISH} from './finish.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {prepMeta, hit, drag, corners, rotHandle, heightOf, placement, moveLayer, reframe, applyPreset, presets, palette, csv, toLocal, fromLocal, fitLayer, fileSafe, centreX, calc, otherSide, mirrorTo} from './core.js'
+import {prepMeta, hit, drag, corners, rotHandle, heightOf, placement, moveLayer, reframe, applyPreset, presets, palette, csv, toLocal, fromLocal, fitLayer, fileSafe, centreX, calc, otherSide, mirrorTo, freeSpot, bounds} from './core.js'
 import {toHsv, toHex, readHex, harmony} from './color.js'
 import {specRows, construction, SIZES, baseValues} from './specs.js'
 import {flat, unfit} from './flats.js'
-import {techPack, openItems, specCsvRows} from './techpack.js'
+import {techPack, openItems, specCsvRows, contrast, hardToSee} from './techpack.js'
 import {tiles, repeatUnit, layersOn} from './core.js'
 import {fitTo, otherStrap, setUnder, panelColors} from './core.js'
 import {METHODS, limitOf, edges, partColors} from './specs.js'
@@ -130,4 +130,8 @@ assert.equal(csv([['=1+1', 'a"b', '-2']]), '﻿\'=1+1,"a""b",-2')
 assert.equal(cleanText({s: 5}), null); { const t = cleanText({s: 'Hi', font: 'x";}', shape: 'constructor', bend: 900, fill: 'red', line: -4}); assert.ok(t.font === 'Anton' && t.shape === 'none' && t.bend === 100 && t.fill === '#161616' && t.line === 0) }
 assert.equal(fillIn('{NAME} {number}', {name: 'REYES', number: '10'}), 'REYES 10'); assert.deepEqual(readRoster(['REYES, 10, M', '', ' ; 7'].join(String.fromCharCode(10))), [{name: 'REYES', number: '10', size: 'M'}, {name: '', number: '7', size: ''}])
 assert.equal(cleanWash({k: 'toString'}), null); assert.deepEqual(cleanWash({k: 'dip', a: 9, seed: 2.5, c2: 'x'}), {k: 'dip', a: 1, seed: 1, c2: '#1f2f4f', c3: null}); for (const k in WASHES) assert.ok(cleanWash(newWash(k)), k); for (const k in SURFACES) assert.equal(surfaceNormals(k).data.length, 384 * 384 * 4); for (const [k, q] of Object.entries(FINISH)) assert.ok(q[1] in METHODS, k)
+// roster checks, new art finds free space, art that vanishes on a colourway
+{ const q = rosterIssues(readRoster(['REYES, 7, M', 'SANTOS, 7, L', 'NGUYEN, 3', '#11 MENDOZA, 11, S', 'CRUZ, 1A, M'].join(String.fromCharCode(10)))); assert.equal(q.length, 4, q.join(' | ')); assert.ok(q[0].includes('7') && q.some(t => t.includes('NGUYEN')) && q.some(t => t.includes('MENDOZA')) && q.some(t => t.includes('1A'))); assert.deepEqual(rosterIssues(readRoster(['A, 1', 'B, 2'].join(String.fromCharCode(10)))), []) }
+{ const m = load('tank'), as = {s: {w: 100, h: 40}}, L = (o = {}) => ({id: Math.random() + '', asset: 's', panel: 'front', x: 0, y: -25, w: 20, rot: 0, visible: true, ...o}), a = L(), b = L(); freeSpot(b, [a, b], m, as); const A = bounds(a, 8), B = bounds(b, 8); assert.ok(B[3] <= A[1] - 1, 'below ' + B); const c = L({y: m.panels.front.box[1] + 4}), d = L({y: m.panels.front.box[1] + 4}); freeSpot(d, [c, d], m, as); assert.equal(d.y, c.y, 'no room: stays') }
+{ near(contrast('#000000', '#ffffff'), 21, .01); const m = load('tee'), P = {way: 'w1', colors: {base: '#141414', panels: {}}, ways: [{id: 'w1', name: 'Black'}, {id: 'w2', name: 'White', colors: {base: '#ffffff', panels: {}}, tints: {}, inks: {}}]}, l = {id: 'a', panel: 'front', inks: {}, tint: null}, ink = () => [{hex: '#161616', share: 1}]; assert.deepEqual(hardToSee(l, P, m, ink), ['Black']); P.ways[1].tints = {a: '#fafafa'}; assert.deepEqual(hardToSee(l, P, m, ink), ['Black', 'White']) }
 console.log('all good')

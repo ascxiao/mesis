@@ -37,7 +37,7 @@ async function printPdf(html) {
 const body = req => new Promise((ok, no) => { const c = []; let n = 0; req.on('data', d => { n += d.length; if (n > MAX_PDF) { no(Error('too large')); req.destroy() } else c.push(d) }); req.on('end', () => ok(Buffer.concat(c).toString('utf8'))); req.on('error', no) })
 const send = (res, code, text, type = 'text/plain; charset=utf-8') => { res.writeHead(code, {'content-type': type, 'x-content-type-options': 'nosniff'}); res.end(text) }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname)
   try {
     if (p === '/' || p === '/app') { res.writeHead(302, {location: '/app/'}); return res.end() }
@@ -56,4 +56,6 @@ http.createServer(async (req, res) => {
     res.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': f.includes(path.join('models', 'out')) ? 'max-age=600' : 'no-cache', 'x-content-type-options': 'nosniff'})
     fs.createReadStream(f).pipe(res)
   } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, e.message || 'Something went wrong') }
-}).listen(PORT, HOST, () => console.log(`Mockup Generator: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (PDFs ${CHROME ? 'by ' + path.basename(CHROME) : 'off: set CHROME'})`))
+})
+server.keepAliveTimeout = 65000      // longer than a browser keeps an idle connection, so it never sends on one the server is closing
+server.listen(PORT, HOST, () => console.log(`Mockup Generator: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (PDFs ${CHROME ? 'by ' + path.basename(CHROME) : 'off: set CHROME'})`))

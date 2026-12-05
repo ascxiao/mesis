@@ -1,4 +1,4 @@
-import {prepMeta, panelLabel, heightOf, hit, drag, moveLayer, fitLayer, presets, applyPreset, centreX, reframe, placement, palette, esc, fileSafe, csv, clamp, calc, otherSide, mirrorTo, bounds, repeatUnit, REPEATS, family, fitTo, otherStrap, setUnder, panelColors} from './core.js'
+import {prepMeta, panelLabel, heightOf, hit, drag, moveLayer, fitLayer, presets, applyPreset, centreX, reframe, placement, palette, esc, fileSafe, csv, clamp, calc, otherSide, mirrorTo, bounds, repeatUnit, REPEATS, family, fitTo, otherStrap, setUnder, panelColors, freeSpot} from './core.js'
 import {SIZES, garment, specRows, baseValues, fmtLen, FABRICS, METHODS, limitOf, edges, hasRib, partColors} from './specs.js'
 import {createView, LIGHTS} from './view3d.js'
 import {paintAtlas, paintPanel} from './paint.js'
@@ -128,6 +128,7 @@ new ResizeObserver(() => redraw()).observe($('flat'))
 
 // ---------- history
 const keepWay = () => Object.assign(P.ways.find(w => w.id === P.way), {colors: structuredClone(P.colors), tints: Object.fromEntries(P.layers.filter(l => l.tint).map(l => [l.id, l.tint])), inks: Object.fromEntries(P.layers.filter(l => Object.keys(l.inks || {}).length).map(l => [l.id, {...l.inks}])), colorName: P.info.colorName, pantone: P.info.pantone})
+const artInks = l => inksOf(P.layers.find(q => q.id === l.id) || l)      // a tech pack layer may carry a recoloured copy of the picture
 const asWay = w => ({...P, colors: w.colors, layers: P.layers.map(l => ({...l, tint: w.tints[l.id] || null, inks: w.inks?.[l.id] || {}}))})      // the design in another colourway, without switching to it
 function useWay(id) { keepWay(); loadWay(id); commit() }
 function loadWay(id) { const w = P.ways.find(q => q.id === id); P.way = id; P.colors = structuredClone(w.colors); for (const l of P.layers) { l.tint = w.tints[l.id] || null; l.inks = {...w.inks?.[l.id]} } P.info.colorName = w.colorName; P.info.pantone = w.pantone }
@@ -234,7 +235,7 @@ async function addFiles(files, spot) {
     if (spot) l.panel = panel = spot.panel
     const p = meta.panels[l.panel], q = presets(l.panel, p, meta.name); applyPreset(l, (q[1] || q[0])[1], P.assets)
     const maxH = p.h * .6, h = heightOf(l, P.assets); if (h > maxH) { l.w = Math.max(.05, l.w * maxH / h); const again = q[1] || q[0]; applyPreset(l, {...again[1], w: l.w}, P.assets) }
-    if (spot) { l.x = spot.pt[0]; l.y = spot.pt[1] }
+    if (spot) { l.x = spot.pt[0]; l.y = spot.pt[1] } else freeSpot(l, P.layers, meta, P.assets)
     P.layers.push(l); one(l.id)
     if (/png|jpe?g|webp|bmp|avif/.test(f.type) && !meta.panels.strap_l) {      // lanyard art fills the strap, its background is meant
       const t = backgroundOf(img); if (t) hint = [l, t] }
@@ -261,7 +262,7 @@ async function addText() {
   await window.ready; const dark = toRgb(P.colors.panels[panel] || P.colors.base).reduce((s, v, i) => s + v * [.3, .59, .11][i], 0) < 120, t = blankText(dark); await loadFont(t)
   const q = textAsset(t), id = uid(), l = {id: uid(), asset: id, name: textName(t), panel, x: 0, y: 0, w: 20, rot: 0, flip: false, opacity: 1, visible: true, locked: false, tint: null, inks: {}, stitch: null, finish: null, text: {...t, k: q.k, cap: q.r.cap}, angle: 35, repeat: null, method: '', pantone: '', note: ''}
   P.assets[id] = q.asset; await proxy(id, await loadImg(q.asset.data)); const p = meta.panels[panel], s = presets(panel, p, meta.name), m = (s[1] || s[0])[1]; applyPreset(l, {...m, w: Math.min(m.w, p.w * .7)}, P.assets); const maxH = p.h * .5; if (heightOf(l, P.assets) > maxH) l.w *= maxH / heightOf(l, P.assets)
-  P.layers.push(l); one(l.id); if ($('tab-art').hidden) showTab('art'); commit(); editText()
+  freeSpot(l, P.layers, meta, P.assets); P.layers.push(l); one(l.id); if ($('tab-art').hidden) showTab('art'); commit(); editText()
 }
 function editText() { if (!layer()?.text) return; document.body.classList.remove('bare'); if ($('tab-art').hidden) showTab('art'); const b = $('props').querySelector('textarea'); b?.focus(); b?.select() }
 let localFonts = null
@@ -397,7 +398,7 @@ function waysUi() {
 function docUi() {
   const n = $('docname'); if (n !== document.activeElement) n.value = P.info.style
   $('docstate').textContent = pristine() ? (filePath ? 'Saved' : '') : filePath ? 'Unsaved changes' : 'Not saved to a file yet'
-  const t = meta ? openItems(P, meta).length : 0, b = $('badge'); b.hidden = !t; b.textContent = t; b.title = t + ' things to confirm'
+  const t = meta ? openItems(P, meta, artInks).length : 0, b = $('badge'); b.hidden = !t; b.textContent = t; b.title = t + ' things to confirm'
 }
 function ui() {
   syncUnder(); undoUi(); docUi()
@@ -518,7 +519,7 @@ function liveFlat(code, spec) {
 }
 function packUi() {
   const I = P.info, S = P.spec, G = garment(P.garment), F = (k, t, w, ph = '') => `<label class="${w ? 'w2' : ''}">${t}${k === 'notes' ? `<textarea data-i="${k}">${esc(I[k])}</textarea>` : `<input data-i="${k}" value="${esc(I[k])}" placeholder="${ph}">`}</label>`
-  const box = $('tab-pack'), top = box.parentElement.scrollTop, rows = specRows(P.garment, S), conv = v => fmtLen(v, S.unit), todo = meta ? openItems(P, meta) : [], unfolded = box.querySelector('.todo')?.open
+  const box = $('tab-pack'), top = box.parentElement.scrollTop, rows = specRows(P.garment, S), conv = v => fmtLen(v, S.unit), todo = meta ? openItems(P, meta, artInks) : [], unfolded = box.querySelector('.todo')?.open
   box.innerHTML = `${todo.length ? `<details class="todo"${unfolded ? ' open' : ''}><summary>${todo.length} ${todo.length > 1 ? 'things' : 'thing'} to confirm before a factory sees this</summary><ul>${todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : `<p class="done">${icon('check')}Nothing left to confirm</p>`}<button id="editPack">${icon('edit')}Preview and edit the pages</button>
    <fieldset><legend>Style</legend><div class="form">${F('style', 'Style name', 1)}${F('number', 'Style number')}${F('season', 'Season')}${F('brand', 'Brand')}${F('designer', 'Designer')}${F('supplier', 'Supplier', 1)}</div></fieldset>
    <fieldset><legend>Fabric and colour</legend><div class="form">${F('fabric', 'Fabric', 1)}${F('gsm', 'Weight, g/m²')}${F('colorName', 'Colour name')}${F('pantone', 'Fabric Pantone', 1, '11-0601 TCX')}</div></fieldset>
@@ -556,12 +557,14 @@ const put3d = (cv, Q) => { clearTimeout(fineT); const D = dyed(Q, true); paintAt
 function colorsOf(i, max) { const p = pixels(i, 220); return palette(p.px, max) }
 /** renders and artwork colours the tech pack needs; the caller has already put the final texture on */
 async function packInputs(px, cv) {
-  const D = dyed(P, true), L = used(D.P, meta), pics = {}, pal = {}, art = {}, assets = {}
+  keepWay(); const w0 = P.ways[0], Q = w0.id === P.way ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}      // the pack always shows the first colourway, whichever one is on screen
+  const D = dyed(Q, true), L = used(D.P, meta), pics = {}, pal = {}, art = {}, assets = {}
   if (P.ways.length > 1) for (const w of P.ways) { put3d(cv, asWay(w)); pics['way/' + w.id] = await urlOf(await trim(await view.shot('front', 900, 900, null))) }
-  put3d(cv, P); for (const v of ORDER) pics[v] = await urlOf(await trim(await view.shot(v, px, px, null)))
+  put3d(cv, Q); for (const v of ORDER) pics[v] = await urlOf(await trim(await view.shot(v, px, px, null)))
   for (const l of L) if (l.asset.includes('~')) { const i = D.images[l.asset], k = Math.min(1, 1800 / Math.max(i.width, i.height)), t = new OffscreenCanvas(Math.max(1, i.width * k | 0), Math.max(1, i.height * k | 0)); t.getContext('2d').drawImage(i, 0, 0, t.width, t.height); assets[l.asset] = {...D.P.assets[l.asset], data: await urlOf(await png(t))}; art[l.id] = l.asset }
   for (const l of L) if (!pal[l.asset]) { const i = D.images[l.asset]; pal[l.asset] = i.sew ? {colors: i.sew.colors, flat: true, sew: i.sew} : colorsOf(i) }
-  return {pics, pal, doc: () => ({...P, assets: {...P.assets, ...assets}, layers: P.layers.map(l => art[l.id] ? {...l, asset: art[l.id]} : l)})}      // doc: the design with recoloured artwork as real pictures
+  if (Q !== P) put3d(cv, P)
+  return {pics, pal, doc: () => { const q = Q === P ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}; return {...q, assets: {...P.assets, ...assets}, layers: q.layers.map(l => art[l.id] ? {...l, asset: art[l.id]} : l)} }}      // doc: the design with recoloured artwork as real pictures
 }
 let packOpen = false
 async function editPack() {
@@ -569,8 +572,8 @@ async function editPack() {
   try {
   say('Opening the tech pack…'); const keep = sel; sel = null; const {pics, pal, doc} = await packInputs(800, big); sel = keep; redraw(); $('msg').className = ''
   openPackEditor({
-    build: () => techPack(doc(), meta, pics, pal, today(), true), pack: () => P.pack, commit: () => { const b = last; commit(true); if (last !== b) { done++; undone = 0 } }, undo: () => { if (!done) return; done--; undone++; return travel(undoStack, redoStack) }, redo: () => { if (!undone) return; undone--; done++; return travel(redoStack, undoStack) }, can: () => [done > 0, undone > 0], done: () => { packOpen = false; ui(); redraw() },
-    info: (k, v) => { if (k in P.info) P.info[k] = v }, layer: (id, f, v) => { const l = P.layers.find(x => x.id === id); if (l && ['name', 'method', 'pantone', 'note'].includes(f)) l[f] = v },
+    build: () => techPack(doc(), meta, pics, pal, today(), true, artInks), pack: () => P.pack, commit: () => { const b = last; commit(true); if (last !== b) { done++; undone = 0 } }, undo: () => { if (!done) return; done--; undone++; return travel(undoStack, redoStack) }, redo: () => { if (!undone) return; undone--; done++; return travel(redoStack, undoStack) }, can: () => [done > 0, undone > 0], done: () => { packOpen = false; ui(); redraw() },
+    info: (k, v) => { if (!(k in P.info)) return; if ((k === 'colorName' || k === 'pantone') && P.ways[0].id !== P.way) P.ways[0][k] = v; else P.info[k] = v }, layer: (id, f, v) => { const l = P.layers.find(x => x.id === id); if (l && ['name', 'method', 'pantone', 'note'].includes(f)) l[f] = v },
     num(code, size, t) {
       const v = parseLength(t); if (v === null) return 'Type a measurement as a number, like 71 or 27 1/2'
       const r = P.spec.rows[code] ||= {}; if (size === 't') r.t = v; else if ((size === P.spec.base || size === 'OS') && r.s?.[size] === undefined) r.v = v; else (r.s ||= {})[size] = v;      // a size with its own value never moves the other sizes
@@ -589,15 +592,16 @@ async function exportAll(dir, o, step = () => {}) {
   const hi = document.createElement('canvas'); hi.width = hi.height = Math.min(8192, view.maxTexture); hi.getContext('2d', {alpha: false})
   const name = fileSafe(P.info.style || garment(P.garment).label), put = async (rel, d, dpi) => { await host.write(dir, rel, d, dpi); done.push(rel) }
   try {
-    keepWay(); const D = dyed(P, true), L = used(D.P, meta), u = P.spec.unit, taken = new Set()
+    keepWay(); const D = dyed(P, true), L = used(D.P, meta), u = P.spec.unit, wn = {}, taken = new Set()
+    for (const w of P.ways) { const n = fileSafe(w.name); let k = n, i = 2; while (taken.has(k.toLowerCase())) k = `${n} ${i++}`; taken.add(k.toLowerCase()); wn[w.id] = k }      // colourway names as file names, told apart when two are alike
     if (o.mock) for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) {
-      put3d(hi, w ? asWay(w) : P); let dir = 'mockups'; if (w) { const n = fileSafe(w.name); let k = n, i = 2; while (taken.has(k.toLowerCase())) k = `${n} ${i++}`; taken.add(k.toLowerCase()); dir += '/' + k }
+      put3d(hi, w ? asWay(w) : P); const dir = 'mockups' + (w ? '/' + wn[w.id] : '')
       for (const v of [...ORDER, 'current']) { step(`Rendering ${w ? w.name + ', ' : ''}${v}`); await put(`${dir}/${name} ${v}.png`, await bytes(await view.shot(v, +o.px, +o.px, o.alpha ? null : P.bg))) }
     }
-    if (o.video) { const [vw, vh] = (o.vpx || '1080').split('x').map(Number), VH = vh || vw; for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) { step('Filming the turntable' + (w ? ', ' + w.name : '')); put3d(hi, w ? asWay(w) : P); await put(`mockups/${name}${w ? ' ' + fileSafe(w.name) + ' ' + w.id.slice(0, 4) : ''} turntable.mp4`, await encode(view.turntable(vw, VH, P.bg, 180), 180, vw, VH, 30)) } }
+    if (o.video) { const [vw, vh] = (o.vpx || '1080').split('x').map(Number), VH = vh || vw; for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) { step('Filming the turntable' + (w ? ', ' + w.name : '')); put3d(hi, w ? asWay(w) : P); await put(`mockups/${name}${w ? ' ' + wn[w.id] : ''} turntable.mp4`, await encode(view.turntable(vw, VH, P.bg, 180), 180, vw, VH, 30)) } }
     if (o.pack) {
       step('Rendering the tech pack views'); const {pics, pal, doc} = await packInputs(1500, hi)
-      step('Writing the tech pack'); await host.pdf(dir, `${name} tech pack.pdf`, (packResult = techPack(doc(), meta, pics, pal, today())).html); done.push(`${name} tech pack.pdf`)
+      step('Writing the tech pack'); await host.pdf(dir, `${name} tech pack.pdf`, (packResult = techPack(doc(), meta, pics, pal, today(), false, artInks)).html); done.push(`${name} tech pack.pdf`)
       step('Writing the measurements'); await put(`${name} measurements.csv`, csv(specCsvRows(P)))
     }
     if (o.print) for (const [i, l] of L.entries()) {
@@ -619,7 +623,9 @@ async function withRow(Q, row) {
   const assets = Object.create(Q.assets), add = []
   const layers = Q.layers.map(l => {
     if (!l.text || !hasFields(l.text.s)) return l
-    const q = textAsset({...l.text, s: shown(l.text, row)}), id = 'row~' + uid(), p = meta.panels[l.panel], w = l.w * l.text.k / q.k; assets[id] = q.asset; images[id] = q.r.cv; proxies[id] = q.r.cv; add.push(id); return {...l, id: l.id + '~r', asset: id, w: p ? Math.min(w, Math.max(p.w * .86, l.w)) : w}
+    const t = {...l.text, s: shown(l.text, row)}, p = meta.panels[l.panel], max = p ? Math.max(l.w, Math.min(p.w * .62, limitOf(l, Q)?.w ?? 99)) : Infinity      // a long name is squeezed sideways, not shrunk: every player's letters stay the same height
+    let q = textAsset(t), w = l.w * l.text.k / q.k; if (w > max * 1.01) { q = textAsset({...t, sq: max / w}); w = l.w * l.text.k / q.k }
+    const id = 'row~' + uid(); assets[id] = q.asset; images[id] = q.r.cv; proxies[id] = q.r.cv; add.push(id); return {...l, id: l.id + '~r', asset: id, w}
   })
   return {P: {...Q, assets, layers}, done: () => { for (const id of add) { delete images[id]; delete proxies[id] } for (const l of layers) { dyes.delete(l.id); dyes.delete(l.id + '/full') } }}
 }
@@ -656,7 +662,7 @@ function dlgState(state, text) {      // ask | work | done
   $('dlgopts').hidden = $('todo').hidden = state !== 'ask'; $('prog').hidden = state === 'ask'; $('prog').firstElementChild.hidden = state === 'done'; $('prog').lastElementChild.textContent = text || ''
   $('dlgt').textContent = {ask: 'Export', work: 'Exporting', done: 'Exported'}[state]; $('go').textContent = state === 'done' ? (host.web ? 'Download again' : 'Open folder') : host.web ? 'Export' : 'Choose folder and export'; $('go').disabled = state === 'work'; $('dlgx').disabled = state === 'work'; $('dlgx').textContent = state === 'done' ? 'Close' : 'Cancel'
 }
-$('export').onclick = () => { const t = openItems(P, meta); doneDir = null; $('todo').innerHTML = t.length ? `<details class="todo"><summary>${t.length} ${t.length > 1 ? 'things' : 'thing'} in the tech pack will say "To confirm"</summary><ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''; $('waysopt').hidden = P.ways.length < 2; $('waysopt').lastElementChild.textContent = `All ${P.ways.length} colourways`; dlgState('ask'); $('dlg').showModal(); $('go').focus() }
+$('export').onclick = () => { const t = openItems(P, meta, artInks); doneDir = null; $('todo').innerHTML = t.length ? `<details class="todo"><summary>${t.length} ${t.length > 1 ? 'things' : 'thing'} in the tech pack will say "To confirm"</summary><ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''; $('waysopt').hidden = P.ways.length < 2; $('waysopt').lastElementChild.textContent = `All ${P.ways.length} colourways`; dlgState('ask'); $('dlg').showModal(); $('go').focus() }
 $('dlgx').onclick = () => $('dlg').close(); $('dlg').oncancel = e => { if (busy) e.preventDefault() }
 $('dlgform').onsubmit = async e => {
   e.preventDefault(); if (busy) return

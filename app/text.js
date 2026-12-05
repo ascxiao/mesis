@@ -20,27 +20,27 @@ const fontOf = (t, px) => `${t.italic ? 'italic ' : ''}${t.bold ? '700 ' : ''}${
 export const loadFont = t => document.fonts.load(fontOf(t, 40), t.s || 'A').catch(() => [])
 const marks = s => [...new Intl.Segmenter().segment(s)].map(q => q.segment)
 
-/** draws the text as large as makes sense. Returns {cv, em: pixels per em, cap: capital height in em} */
+/** draws the text as large as makes sense. t.sq < 1 squeezes the letters sideways (a long player name), before any bend. Returns {cv, em: pixels per em, cap: capital height in em} */
 export function drawText(t, max = 3200) {
   const probe = new OffscreenCanvas(8, 8).getContext('2d'), E0 = 100, lines = (t.s.trim() ? t.s : ' ').replace(/\r/g, '').split('\n'); probe.font = fontOf(t, E0)
   const cap = probe.measureText('H').actualBoundingBoxAscent / E0 || .7
   const W0 = Math.max(...lines.map(s => { probe.letterSpacing = t.track + 'px'; return probe.measureText(s).width })), H0 = E0 * (1 + (lines.length - 1) * t.lead / 100)
-  const E = clamp(Math.floor(E0 * max / Math.max(W0, H0, 1)), 24, 1100), r = E / E0, step = E * t.lead / 100, gap = t.track / 100 * E, lw = t.line / 100 * E, sh = t.shade / 100 * E
+  const sq = clamp(t.sq || 1, .3, 1), E = clamp(Math.floor(E0 * max / Math.max(W0 * sq, H0, 1)), 24, 1100), r = E / E0, step = E * t.lead / 100, gap = t.track / 100 * E, lw = t.line / 100 * E, sh = t.shade / 100 * E
   const ctx = new OffscreenCanvas(8, 8).getContext('2d'); ctx.font = fontOf(t, E)
-  const width = s => { ctx.letterSpacing = gap + 'px'; return Math.max(1, ctx.measureText(s).width - gap) }, wide = lines.map(width), W = Math.max(...wide)
+  const width = s => { ctx.letterSpacing = gap + 'px'; return Math.max(1, (ctx.measureText(s).width - gap) * sq) }, wide = lines.map(width), W = Math.max(...wide)
   const a = Math.abs(t.bend) / 100, up = t.bend >= 0, arc = t.shape === 'arc' && a > .01, theta = arc ? a * 5.9 : 0, R = arc ? W / theta : 0
   /** pieces of text with where they sit, baseline centre */
   const runs = []
   lines.forEach((s, i) => {
     if (!arc) { const x = t.align === 'left' ? -W / 2 + wide[i] / 2 : t.align === 'right' ? W / 2 - wide[i] / 2 : 0; runs.push({s, x, y: i * step, rot: 0, w: wide[i]}); return }
     const rad = up ? R + (lines.length - 1 - i) * step : R + i * step, g = marks(s); let before = ''
-    for (const c of g) { const x0 = before ? width(before) + gap : 0, w = width(before + c) - x0; before += c; const ang = (x0 + w / 2 - wide[i] / 2) / Math.max(rad, E * .2); runs.push({s: c, x: Math.sin(ang) * rad, y: up ? -Math.cos(ang) * rad : Math.cos(ang) * rad, rot: up ? ang : -ang, w}) }
+    for (const c of g) { const x0 = before ? width(before) + gap * sq : 0, w = width(before + c) - x0; before += c; const ang = (x0 + w / 2 - wide[i] / 2) / Math.max(rad, E * .2); runs.push({s: c, x: Math.sin(ang) * rad, y: up ? -Math.cos(ang) * rad : Math.cos(ang) * rad, rot: up ? ang : -ang, w}) }
   })
   const pad = E * .6 + lw + sh, X = runs.map(q => q.x), Y = runs.map(q => q.y), ext = arc ? E : 0
   const x0 = Math.min(...runs.map(q => q.x - (arc ? E : q.w / 2))) - pad, x1 = Math.max(...runs.map(q => q.x + (arc ? E : q.w / 2))) + pad, y0 = Math.min(...Y) - E * 1.1 - pad - ext, y1 = Math.max(...Y) + E * .4 + pad + ext
   const k = Math.min(1, 8000 / Math.max(x1 - x0, y1 - y0)), A = new OffscreenCanvas(Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)), x = A.getContext('2d')
   x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); x.font = fontOf(t, E); x.letterSpacing = arc ? '0px' : gap + 'px'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.miterLimit = 2
-  const each = (dx, dy, f) => { for (const q of runs) { x.save(); x.translate(q.x + dx, q.y + dy); x.rotate(q.rot); f(q.s, -q.w / 2); x.restore() } }
+  const each = (dx, dy, f) => { for (const q of runs) { x.save(); x.translate(q.x + dx, q.y + dy); x.rotate(q.rot); x.scale(sq, 1); f(q.s, -q.w / 2 / sq); x.restore() } }
   const body = (dx, dy, c) => { x.fillStyle = x.strokeStyle = c; if (lw) { x.lineWidth = lw * 2; each(dx, dy, (s, w) => x.strokeText(s, w, 0)) } each(dx, dy, (s, w) => x.fillText(s, w, 0)) }
   if (sh) { const n = Math.max(2, Math.min(90, Math.ceil(sh * k / 1.5))), g = t.sang * Math.PI / 180; for (let i = n; i > 0; i--) body(Math.cos(g) * sh * i / n, Math.sin(g) * sh * i / n, INK.shade[1]) }
   if (lw) body(0, 0, t.ink2)
@@ -75,3 +75,13 @@ export const fillIn = (s, row) => s.replace(/\{(name|number)\}/gi, (_, k) => row
 export const hasFields = s => /\{(name|number)\}/i.test(s)
 /** "REYES, 10, M" lines -> [{name, number, size}] */
 export const readRoster = t => t.split(/\r?\n/).map(l => l.split(/[,;\t]/).map(s => s.trim())).filter(a => a[0] || a[1]).slice(0, 200).map(([name = '', number = '', size = '']) => ({name: name.slice(0, 40), number: number.slice(0, 6), size: size.slice(0, 8)}))
+/** what a print shop would trip over in the list of players: [text] */
+export function rosterIssues(rows) {
+  const r = [], by = {}, who = p => p.name || '#' + p.number
+  for (const p of rows) if (p.number) (by[p.number] ||= []).push(who(p))
+  for (const [n, a] of Object.entries(by)) if (a.length > 1) r.push(`Number ${n} is used ${a.length} times: ${a.join(', ')}`)
+  for (const p of rows) if (p.number && !/^\d{1,3}$/.test(p.number)) r.push(`${who(p)}: the number "${p.number}" is not 1 to 3 digits`)
+  for (const p of rows) if (/[#\d]/.test(p.name)) r.push(`"${p.name}": a number in the name, put it after a comma`)
+  const none = rows.filter(p => !p.size); if (none.length && none.length < rows.length) r.push(`No size for ${none.map(who).join(', ')}`)
+  return r
+}

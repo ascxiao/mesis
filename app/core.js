@@ -121,6 +121,17 @@ export function presets(panel, p, name) {
   if (panel === 'back') return [['Nape', {w: 7, x: 0, top: p.neckY - 3}], ['Upper back', {w: 28, x: 0, top: p.neckY - 8}], ['Full back', {w: 35, x: 0, top: p.neckY - 8}]]
   return [['Centre', {w: Math.min(9, p.w * .5), x: centreX(p), cy: (p.box[1] + p.box[3]) / 2}]]
 }
+/** a new layer goes below the art already in its place (along a lanyard strap: after it), so the two do not pile up. Stays put when there is no room */
+export function freeSpot(l, list, meta, assets) {
+  const p = meta.panels[l.panel], h = heightOf(l, assets), along = /^lanyard/.test(meta.name), was = [l.x, l.y], gap = along ? 2 : 1.5
+  const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+  for (let i = 0; i < 12; i++) {
+    const b = bounds(l, h), o = list.find(q => q !== l && q.panel === l.panel && q.visible && !q.repeat && !q.fit && !q.span && meet(b, bounds(q, heightOf(q, assets)))); if (!o) return
+    const ob = bounds(o, heightOf(o, assets))
+    if (along) { l.x = ob[2] + gap + (b[2] - b[0]) / 2; if (b[2] - b[0] + ob[2] + gap > p.box[2]) break } else { l.y = ob[1] - gap - (b[3] - b[1]) / 2; if (l.y - (b[3] - b[1]) / 2 < p.box[1] + 2) break }
+  }
+  [l.x, l.y] = was
+}
 export function applyPreset(l, q, assets) { l.sy = 1; l.fit = null; l.span = l.turn = false; l.w = q.maxH ? Math.min(q.w, q.maxH * assets[l.asset].w / assets[l.asset].h) : q.w; if (q.repeat !== undefined) l.repeat = q.repeat && {...q.repeat}; l.rot = q.rot || 0; l.x = q.x; const h = heightOf(l, assets); l.y = q.cy ?? q.top - h / 2 }
 
 /** how a factory locates this print. Front/back from the neck seam + centre line, everything else from the panel's lower edge + centre line. */

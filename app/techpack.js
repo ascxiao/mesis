@@ -1,5 +1,6 @@
 // Builds the tech pack as print-ready HTML (A4 landscape); the desktop side prints it to PDF.
 import {esc, heightOf, placement, panelLabel, fromLocal, tiles, layersOn, bounds, REPEATS, panelColors, shownOn} from './core.js'
+import {textInks, readRoster, hasFields, rosterIssues} from './text.js'
 import {FINISH} from './finish.js'
 import {WASHES, SURFACES} from './cloth.js'
 import {garment, specRows, fmtLen, baseValues, construction, bom, limitOf, edges, hasRib, partColors, SIZES} from './specs.js'
@@ -7,16 +8,32 @@ import {flat, pomMarks, svgWrap, crownHeight, unfit} from './flats.js'
 
 const f = v => Math.round(v * 100) / 100
 const cut = (t, n) => { const a = Array.from(t); return a.length > n ? a.slice(0, n - 1).join('') + '…' : t }
-/** things a factory will ask about: [text] */
-export function openItems(P, meta) {
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] }
+/** contrast ratio of two #rrggbb colours, 1 (the same) to 21 (black on white) */
+export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) }
+/** names of the colourways a layer is hard to see on. inksOf(l) = its original colours [{hex, share}] */
+export function hardToSee(l, P, meta, inksOf) {
+  const out = [], all = P.ways?.length ? P.ways : [{id: P.way}]
+  for (const w of all) {
+    const on = w.id === P.way, C = on ? P.colors : w.colors; if (!C || C.wash) continue      // a dyed body has many colours
+    const tint = on ? l.tint : w.tints?.[l.id], inks = (on ? l.inks : w.inks?.[l.id]) || {}, body = panelColors(C, meta)[shownOn(l.panel, meta)] || C.base
+    const art = tint ? [tint] : inksOf(l).filter(c => c.share >= .1).map(c => inks[c.hex] || c.hex)
+    if (art.length && art.every(c => contrast(c, body) < 1.5)) out.push(all.length > 1 ? w.name : 'the garment colour')
+  }
+  return out
+}
+/** things a factory will ask about: [text]. inksOf: the colours of a layer's artwork, for the contrast check */
+export function openItems(P, meta, inksOf = l => l.text ? textInks(l.text) : []) {
   const i = P.info, r = []
   if (!i.style) r.push('Style name'); if (!i.number) r.push('Style number'); if (!i.brand) r.push('Brand'); if (!i.colorName && !i.pantone) r.push('Fabric colour name or Pantone code'); if (!i.fabric) r.push('Fabric composition'); if (!i.gsm) r.push('Fabric weight'); if (garment(P.garment).kind !== 'strap') { if (!i.label) r.push('Main label'); if (!i.care) r.push('Care label') } if (!i.packaging) r.push('Packaging')
   const sr = specRows(P.garment, P.spec), no = unfit(P.garment, baseValues(sr)); if (no.length) r.push('Measurements that do not fit together: ' + no.map(k => sr.find(q => q.code === k).label.toLowerCase()).join(', '))
   for (const w of P.ways?.length > 1 ? P.ways : []) if (w.id !== P.way && !w.colorName && !w.pantone) r.push(`${cut(w.name, 30)}: fabric colour name or Pantone code`)
+  if (named(P)) for (const t of rosterIssues(readRoster(P.roster))) r.push('Names and numbers: ' + t)
   used(P, meta).forEach((l, n) => {
     const p = placement(l, meta, P.assets), t = `Artwork ${n + 1} (${cut(l.name, 26)})`
     if (!l.method) r.push(t + ': decoration method')
     if (!l.pantone) r.push(t + ': ink or thread colours (Pantone)')
+    const dim = hardToSee(l, P, meta, inksOf); if (dim.length) r.push(`${t}: hard to see on ${dim.join(', ')}, change its ink colour${P.ways?.length > 1 ? ' in ' + (dim.length > 1 ? 'those colourways' : 'that colourway') : ''} (Colour tab)`)
     if (p.dpi !== null && p.dpi < 150) r.push(`${t}: image is only ${p.dpi} DPI at this size, supply a larger file`)
     const m = limitOf(l, P), bb = bounds(l, p.h); if (m && !l.repeat && (bb[2] - bb[0] > m.w + .05 || bb[3] - bb[1] > m.h + .05)) r.push(`${t}: ${f(bb[2] - bb[0])} x ${f(bb[3] - bb[1])} cm is larger than most shops do for ${m.key} here (${m.w} x ${m.h} cm)`)
     if (l.repeat) return
@@ -25,6 +42,8 @@ export function openItems(P, meta) {
   })
   return r
 }
+/** the design prints a name or number per player, and has the list */
+const named = P => !!P.roster?.trim() && P.layers.some(l => l.visible && l.text && hasFields(l.text.s))
 export const used = (P, meta) => P.layers.filter(l => l.visible && meta.panels[l.panel]?.printable)
 /** which files a layer gets in the artwork folder */
 export const fileKind = l => l.repeat ? 'repeat tile' : l.stitch ? 'embroidery artwork' : 'print'
@@ -39,7 +58,7 @@ const slug = h => strip(h).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-
  * text {key: {v, was}} (was = generated text at the time, so a later design change can be flagged), rows {table: {del, add}}, hide, order, pages, notes (callouts)
  * pics: {front, back, ...: dataURL}; pal: {assetId: palette()}; edit = markup for the in-app editor. Returns {html, stale, pages}
  */
-export function techPack(P, meta, pics, pal, date, edit) {
+export function techPack(P, meta, pics, pal, date, edit, inksOf) {
   const K = P.pack || blankPack(), stale = []
   /** one editable piece of text. bind: attribute that says which design field it belongs to */
   const T = (key, auto, tag = 'span', attr = '', bind = '') => {
@@ -54,7 +73,7 @@ export function techPack(P, meta, pics, pal, date, edit) {
     return `<table class="${cls}"${edit ? ` data-t="${esc(id)}"` : ''}><thead><tr>${head.map((h, i) => T(`${id}/h/${cols[i]}`, h, 'th')).join('')}</tr></thead><tbody>${list.map(r => `<tr${edit ? ` data-r="${esc(r.k)}"${r.own ? ' data-own="1"' : ''}` : ''}>${r.c.map((c, i) => T(`${id}/${r.k}/${cols[i]}`, String(c), 'td', '', r.bind[i] || '')).join('')}</tr>`).join('')}</tbody></table>`
   }
   const row = (cells, k, bind) => Object.assign(cells, {k, bind}), info = k => `data-info="${k}"`
-  const G = garment(P.garment), u = P.spec.unit, rows = specRows(P.garment, P.spec).filter(r => !K.rows.spec?.del?.includes(r.code)), m = baseValues(specRows(P.garment, P.spec)), I = P.info, L = used(P, meta), todo = openItems(P, meta), base = G.oneSize ? 'One size' : P.spec.base
+  const G = garment(P.garment), u = P.spec.unit, rows = specRows(P.garment, P.spec).filter(r => !K.rows.spec?.del?.includes(r.code)), m = baseValues(specRows(P.garment, P.spec)), I = P.info, L = used(P, meta), todo = openItems(P, meta, inksOf), base = G.oneSize ? 'One size' : P.spec.base
   const len = v => fmtLen(v, u), num = v => String(u === 'in' ? f(v / 2.54) : Math.round(v * 10) / 10)      // len: measurements, num: artwork
   const both = v => u === 'in' ? `${num(v)} in (${Math.round(v * 10) / 10} cm)` : `${num(v)} cm (${f(v / 2.54)} in)`
   const tbc = v => v ? esc(v) : '<em class="tbc">To confirm</em>'
@@ -79,7 +98,7 @@ export function techPack(P, meta, pics, pal, date, edit) {
   const third = G.kind === 'cap' ? 'Side' : G.hood ? 'Hood, side' : '', fS = third && flat(P.garment, m, 'side', col.body, col.rib, ov), lineS = third && flat(P.garment, m, 'side', light)
 
   add('summary', 'Summary', `<div class="two"><div class="hero">${img('front')}${img('back')}</div><div>
-    ${T('style', tbc(I.style), 'h1', '', info('style'))}${table('summary', ['', ''], [row(['Style number', tbc(I.number)], 'number', {1: info('number')}), row(['Brand', tbc(I.brand)], 'brand', {1: info('brand')}), ...(I.season ? [row(['Season', esc(I.season)], 'season', {1: info('season')})] : []), ['Garment', esc(G.label)], ...(I.designer ? [row(['Designer', esc(I.designer)], 'designer', {1: info('designer')})] : []), ...(I.supplier ? [row(['Supplier', esc(I.supplier)], 'supplier', {1: info('supplier')})] : []), ['Sample size', esc(base)], ['Size range', G.oneSize ? 'One size' : P.spec.sizes.join(', ')], ['Main fabric', tbc([I.fabric, I.gsm && I.gsm + ' g/m²'].filter(Boolean).join(', '))], ['Colour', bodyCol], ['Artwork', L.length ? L.length + (L.length > 1 ? ' placements' : ' placement') : 'None'], ['Units', u === 'in' ? 'Inches' : 'Centimetres']], 'kv')}
+    ${T('style', tbc(I.style), 'h1', '', info('style'))}${table('summary', ['', ''], [row(['Style number', tbc(I.number)], 'number', {1: info('number')}), row(['Brand', tbc(I.brand)], 'brand', {1: info('brand')}), ...(I.season ? [row(['Season', esc(I.season)], 'season', {1: info('season')})] : []), ['Garment', esc(G.label)], ...(I.designer ? [row(['Designer', esc(I.designer)], 'designer', {1: info('designer')})] : []), ...(I.supplier ? [row(['Supplier', esc(I.supplier)], 'supplier', {1: info('supplier')})] : []), ['Sample size', esc(base)], ['Size range', G.oneSize ? 'One size' : P.spec.sizes.join(', ')], ['Main fabric', tbc([I.fabric, I.gsm && I.gsm + ' g/m²'].filter(Boolean).join(', '))], ['Colour', bodyCol + (P.ways?.length > 1 ? `, and ${P.ways.length - 1} more on the Colourways page` : '')], ['Artwork', L.length ? L.length + (L.length > 1 ? ' placements' : ' placement') : 'None'], ['Units', u === 'in' ? 'Inches' : 'Centimetres']], 'kv')}
     ${I.notes || edit ? `<h3>Notes</h3>${T('notes', esc(I.notes).replace(/\n/g, '<br>'), 'p', '', info('notes'))}` : ''}
     ${todo.length ? `<h3>Still to confirm</h3><ul class="todo">${todo.slice(0, 10).map(t => `<li>${esc(t)}</li>`).join('')}${todo.length > 10 ? `<li>and ${todo.length - 10} more</li>` : ''}</ul>` : ''}</div></div>`)
 
@@ -119,6 +138,11 @@ export function techPack(P, meta, pics, pal, date, edit) {
   } }
   for (let pg = 0; pg * 8 < L.length; pg++) add('artwork' + (pg ? '/' + pg : ''), 'Artwork' + (L.length > 8 ? ` (${pg + 1} of ${Math.ceil(L.length / 8)})` : ''), `<div class="arts">${L.slice(pg * 8, pg * 8 + 8).map(l => { const i = L.indexOf(l); const c = pal[l.asset], a = P.assets[l.asset], lay = k => `data-layer="${l.id}" data-f="${k}"`; return `<div class="art"><div class="chk"><img src="${a.data}" style="${l.flip ? 'transform:scaleX(-1);' : ''}opacity:${l.opacity}"></div><h3><b class="no">${i + 1}</b> ${T(`art/${l.id}/name`, esc(l.name), 'span', '', lay('name'))}</h3><p>${both(l.w)} x ${both(heightOf(l, P.assets))}</p>${l.flip || l.opacity < 1 ? `<p>${[l.flip && 'Mirrored', l.opacity < 1 && Math.round(l.opacity * 100) + '% opacity'].filter(Boolean).join(', ')}</p>` : ''}${T(`art/${l.id}/method`, tbc(l.method), 'p', '', lay('method'))}<p class="sws">${c ? c.colors.map(q => sw(q.hex)).join(' ') : ''}</p><p class="note">${c && !c.flat ? 'Photographic or graded, more colours than shown. ' : ''}Pantone: ${T(`art/${l.id}/pantone`, tbc(l.pantone), 'span', '', lay('pantone'))}</p>${l.repeat ? `<p>All-over repeat, ${REPEATS[l.repeat.type].toLowerCase()}</p>` : ''}${l.stitch ? '<p>Embroidered, stitches shown are a preview</p>' : ''}<p class="note">File: artwork/${esc(printName(l, i, P, u))} ${fileKind(l)}.png</p></div>` }).join('')}</div>${note('artwork', 'Screen colours are a guide. Match to the Pantone references.')}`)
 
+  if (named(P)) {      // the factory needs the list behind {name} and {number}, and how many of each size
+    const R = readRoster(P.roster), per = 22, by = {}; for (const r of R) by[r.size || 'No size'] = (by[r.size || 'No size'] || 0) + 1
+    const sizes = Object.entries(by).sort(([a], [b]) => (SIZES.indexOf(a) + 1 || 99) - (SIZES.indexOf(b) + 1 || 99)).map(([k, n]) => `${esc(k)}: ${n}`).join('&ensp;·&ensp;')
+    for (let pg = 0; pg * per < R.length; pg++) add('roster' + (pg ? '/' + pg : ''), 'Names and numbers' + (R.length > per ? ` (${pg + 1} of ${Math.ceil(R.length / per)})` : ''), `${pg ? '' : `<p><b>${R.length} ${R.length > 1 ? 'pieces' : 'piece'}</b>&ensp;${sizes}</p>`}${table('roster', ['', 'Name', 'Number', 'Size'], R.slice(pg * per, pg * per + per).map((r, i) => row([String(pg * per + i + 1), esc(r.name), esc(r.number), esc(r.size)], 'p' + (pg * per + i))))}${pg ? '' : note('roster', 'Artwork marked {name} or {number} is printed with each line of this list, in the same font, colour and letter height.')}`)
+  }
   const W = P.ways || []; if (W.length > 1) for (let pg = 0; pg * 4 < W.length; pg++) add('ways' + (pg ? '/' + pg : ''), 'Colourways' + (W.length > 4 ? ` (${pg + 1} of ${Math.ceil(W.length / 4)})` : ''), `<div class="ways">${W.slice(pg * 4, pg * 4 + 4).map(w => {
     const c = w.colors, parts = [['Body', c.base, [w.colorName, w.pantone].filter(Boolean).join(', ')], ...(hasRib(P.garment) ? [[G.kind === 'cap' ? 'Trims' : 'Rib', c.rib]] : []), ...Object.entries(E).filter(([k]) => c[k]).map(([k, e]) => [e.label, c[k]]), ...(G.kind === 'strap' ? [] : [['Stitching', c.thread]]), ...(G.cord ? [[G.cord, c.cord]] : []), ...(meta.ownUnder ? [['Underside', c.under]] : []), ...Object.entries(c.panels || {}).filter(([n]) => meta.panels[n]).map(([n, v]) => [panelLabel(n), v])], washRow = c.wash ? [row(['Dye or wash', esc(WASHES[c.wash.k][0])], 'wash')] : [], inks = L.filter(l => w.tints?.[l.id] || Object.keys(w.inks?.[l.id] || {}).length)
     return `<div><figure>${img('way/' + w.id)}</figure><h3>${esc(w.name)}</h3>${table('way/' + w.id, ['', ''], [...parts.map(([t, v, n]) => row([esc(t), !v || (v === c.base && t !== 'Body') ? 'Same as body' : sw(v) + (n ? ', ' + esc(n) : '')], slug(t))), ...washRow, ...inks.map(l => row([`Artwork ${L.indexOf(l) + 1}`, w.tints?.[l.id] ? 'One colour, ' + sw(w.tints[l.id]) : Object.entries(w.inks[l.id]).map(([a, b]) => sw(a) + ' to ' + sw(b)).join('<br>')], 'ink' + l.id))], 'kv')}</div>` }).join('')}</div>${note('ways', 'Confirm a Pantone code for every colour before bulk. Placement and sizes are the same in every colourway.')}`)
@@ -140,7 +164,7 @@ export function techPack(P, meta, pics, pal, date, edit) {
   const cols = G.oneSize ? ['OS'] : P.spec.sizes
   add('spec', 'Measurements', table('spec', ['', 'Point of measure', 'How to measure', 'Tol. ±', ...cols.map(s => s === P.spec.base ? `<u>${s}</u>` : s)], rows.map(r => row([`<b>${r.letter}</b>`, esc(r.label), esc(r.how), len(r.tol), ...cols.map(s => len(r.sizes[s]))], r.code, Object.fromEntries([[3, `data-num="${r.code}:t"`], ...cols.map((s, i) => [4 + i, `data-num="${r.code}:${s}"`])]))), 'spec', [0, 1, 2, 3, ...cols]) + note('spec', `All measurements in ${u === 'in' ? 'inches' : 'centimetres'}, garment laid flat and relaxed.${G.oneSize ? '' : ' Sample size underlined.'}${off.length ? ` The 3D views use a pattern that differs from this table on: ${off.map(r => `${esc(r.label.toLowerCase())} (3D ${num(r.model + r.grade * (SIZES.indexOf(P.spec.base) - 2))}, here ${num(r.base)})`).join(', ')}. Make the garment to this table.` : ''}`))
 
-  add('construction', 'Construction', `<div class="two"><div>${table('con', ['Area', 'Construction', 'Stitch'], construction(P.garment, m, u).map(r => r.map(esc)))}</div><div><div class="flats one"><figure>${svgWrap(lineF, lineF.svg)}</figure></div><h3>Labels and finishing</h3>${table('fin', ['', ''], [row(['Main label', tbc(I.label)], 'label', {1: info('label')}), row(['Care label', tbc(I.care)], 'care', {1: info('care')}), row(['Packaging', tbc(I.packaging)], 'packaging', {1: info('packaging')})], 'kv')}</div></div>${note('construction', '')}`)
+  add('construction', 'Construction', `<div class="two"><div>${table('con', ['Area', 'Construction', 'Stitch'], construction(P.garment, m, u).map(r => r.map(esc)))}</div><div><div class="flats one"><figure>${svgWrap(lineF, lineF.svg)}</figure></div><h3>Labels and finishing</h3>${table('fin', ['', ''], [...(G.kind === 'strap' ? [] : [row(['Main label', tbc(I.label)], 'label', {1: info('label')}), row(['Care label', tbc(I.care)], 'care', {1: info('care')})]), row(['Packaging', tbc(I.packaging)], 'packaging', {1: info('packaging')})], 'kv')}</div></div>${note('construction', '')}`)
   add('log', 'Sample log', table('log', ['Date', 'Sample', 'Comments', 'Change made', 'Approved by'], [row([esc(date), 'First issue', 'Tech pack created', '', ''], 'first'), ...Array.from({length: 9}, (_, i) => row(['&nbsp;', '', '', '', ''], 'l' + i))], 'log'))
   for (const g of K.pages) { const a = P.assets[g.asset], i = pages.findIndex(x => x.key === 'log'); pages.splice(i < 0 ? pages.length : i, 0, {key: 'own/' + g.id, title: 'New page', own: true, html: `<div class="${a ? 'two' : ''}">${a ? `<div class="pic"><img src="${a.data}"></div>` : ''}${T(`own/${g.id}/body`, '', 'div')}</div>`}) }
   // the person's order first, anything new keeps its natural place after its neighbour
@@ -150,9 +174,9 @@ export function techPack(P, meta, pics, pal, date, edit) {
   const X = v => f(v / 100 * 297 - 12), Y = v => f(v / 100 * 209.5 - 25)
   const calls = k => K.notes.filter(n => n.page === k).map(n => `<svg class="cl" viewBox="0 0 273 170"><line x1="${X(n.x)}" y1="${Y(n.y)}" x2="${X(n.tx)}" y2="${Y(n.ty)}"/></svg><i class="tip" ${edit ? `data-tip="${n.id}" title="Drag the pointer" ` : ''}style="left:${X(n.tx)}mm;top:${Y(n.ty)}mm"></i><div class="call" ${edit ? `data-call="${n.id}" ` : ''}style="left:${X(n.x)}mm;top:${Y(n.y)}mm">${edit ? '<b class="grip" title="Drag to move"></b>' : ''}${T('call/' + n.id, 'Callout')}${edit ? `<b class="x" data-delcall="${n.id}" title="Delete callout"><svg viewBox="0 0 16 16" width="10" height="10"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none"/></svg></b>` : ''}</div>`).join('')
   const cssStr = t => '"' + String(t).replace(/[\\"<>\n\r\f]/g, c => '\\' + c.charCodeAt(0).toString(16) + ' ') + '"', titleOf = p => K.text['title/' + p.key]?.v || p.title, box = 'font:8.5pt "Segoe UI",Arial,sans-serif;color:#6b6860;'
-  const foot = `${date}${G.oneSize ? "" : "  ·  Sample size " + P.spec.base}`, headTxt = [I.brand || 'Brand', I.style || 'Untitled style', I.number].filter(Boolean).map(t => cut(t, 34)).join('  ·  ')
+  const foot = `${date}${G.oneSize ? "" : "  ·  Sample size " + P.spec.base}`, headTxt = [I.brand, I.style || 'Untitled style', I.number].filter(Boolean).map(t => cut(t, 34)).join('  ·  ')
   const pageCss = edit ? '' : `@page{size:A4 landscape;margin:25mm 12mm 14mm;@top-right{content:${cssStr(headTxt)};${box}vertical-align:bottom;text-align:right;padding-bottom:2mm;margin-bottom:5mm;border-bottom:.5mm solid #16150f;width:55%}@bottom-left{content:${cssStr(foot)};${box}}@bottom-right{content:"Page " counter(page) " of " counter(pages);${box}}}` + shown.map((p, i) => `@page p${i}{@top-left{content:${cssStr(cut(titleOf(p), 60))};font:700 ${titleOf(p).length > 34 ? 10.5 : 14}pt "Segoe UI",Arial,sans-serif;color:#16150f;vertical-align:bottom;text-align:left;padding-bottom:2mm;margin-bottom:5mm;border-bottom:.5mm solid #16150f;width:45%}}`).join('')
-  const head = `${esc(I.brand || 'Brand')}&ensp;·&ensp;${esc(I.style || 'Untitled style')}${I.number ? '&ensp;·&ensp;' + esc(I.number) : ''}`
+  const head = `${I.brand ? esc(I.brand) + '&ensp;·&ensp;' : ''}${esc(I.style || 'Untitled style')}${I.number ? '&ensp;·&ensp;' + esc(I.number) : ''}`
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(I.style || 'Tech pack')}</title><style>
 ${pageCss}*{box-sizing:border-box}body{margin:0;font:9.5pt/1.4 "Segoe UI",Arial,sans-serif;color:#16150f;-webkit-print-color-adjust:exact;overflow-wrap:anywhere}
 section{position:relative;break-after:page}section:last-child{break-after:auto}.body{position:relative}${edit ? 'section{width:297mm;min-height:209.5mm;padding:25mm 12mm 14mm}' : ''}
