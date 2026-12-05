@@ -75,7 +75,7 @@ export function createView(host) {
   return {
     dom: r.domElement, controls: o, invalidate, maxTexture: r.capabilities.maxTextureSize,
     async load(name) {
-      const n = ++seq, g = (await gltf.loadAsync(`app://local/models/out/${name}.glb`)).scene
+      const n = ++seq, g = (await gltf.loadAsync(`../models/out/${name}.glb`)).scene
       if (n !== seq) { dispose(g); return false }        // a newer pick won
       if (cur) { s.remove(cur); dispose(cur) }
       cur = g; s.add(g); solid = []; g.traverse(m => { if (m.isMesh && !/^(Trim|Metal|Drawstrings|Thread|Eyelets)$/.test(m.material.name)) solid.push(m) }); g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) { const a = m.material, b = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(b, a); b.defines = {STANDARD: '', PHYSICAL: ''}; b.name = a.name; b.sheen = 1; b.sheenRoughness = .55; b.sheenColor = new THREE.Color(0, 0, 0); m.material = b; a.dispose() } if (/^(Fabric|Rib)$/.test(m.material.name)) m.material.onBeforeCompile = finishes; else if (/^Inside/.test(m.material.name)) m.material.onBeforeCompile = decode; m.geometry.boundsTree = new MeshBVH(m.geometry, {maxLeafSize: 10}); m.raycast = acceleratedRaycast } }); box.setFromObject(g); box.getCenter(centre); tex = null; return true

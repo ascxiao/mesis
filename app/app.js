@@ -293,7 +293,7 @@ let wanted = null, picker = null
 async function setGarment(name, keep, still, quiet) {
   wanted = name
   $('stage').classList.add('busy'); $('loading').textContent = 'Loading ' + garment(name).label; try {
-  const [m, ok] = await Promise.all([fetch(`app://local/models/out/${name}.json`).then(r => r.json()), view.load(name)]); if (!ok || wanted !== name) return
+  const [m, ok] = await Promise.all([fetch(`../models/out/${name}.json`).then(r => r.json()), view.load(name)]); if (!ok || wanted !== name) return
   const first = !meta, old = P.garment; meta = prepMeta(m); setUnder(meta, P.under === 'own'); P.garment = name
   if (!keep && name !== old) { P.layers.forEach(l => { moveLayer(l, old, name, P.lastBody, meta, P.assets); if (l.fit) fitTo(l, meta, P.assets) }); if (family(name) === 'body') P.lastBody = name; if (garment(old).v !== garment(name).v || !garment(name).v) { (P.spec.saved ||= {})[old] = P.spec.rows; P.spec.rows = P.spec.saved[name] || {} } else delete P.spec.rows.ND; for (const k of ['fabric', 'gsm']) if (!P.info[k] || P.info[k] === FABRICS[old]?.[k]) P.info[k] = FABRICS[name]?.[k] || '' }
   if (!meta.panels[panel]?.printable) panel = Object.keys(meta.panels).find(n => meta.panels[n].printable)
@@ -654,7 +654,7 @@ window.cliExport = async (text, dir) => { await adopt(parse(text)); const d = aw
 let busy = false, doneDir = null
 function dlgState(state, text) {      // ask | work | done
   $('dlgopts').hidden = $('todo').hidden = state !== 'ask'; $('prog').hidden = state === 'ask'; $('prog').firstElementChild.hidden = state === 'done'; $('prog').lastElementChild.textContent = text || ''
-  $('dlgt').textContent = {ask: 'Export', work: 'Exporting', done: 'Exported'}[state]; $('go').textContent = state === 'done' ? 'Open folder' : 'Choose folder and export'; $('go').disabled = state === 'work'; $('dlgx').disabled = state === 'work'; $('dlgx').textContent = state === 'done' ? 'Close' : 'Cancel'
+  $('dlgt').textContent = {ask: 'Export', work: 'Exporting', done: 'Exported'}[state]; $('go').textContent = state === 'done' ? (host.web ? 'Download again' : 'Open folder') : host.web ? 'Export' : 'Choose folder and export'; $('go').disabled = state === 'work'; $('dlgx').disabled = state === 'work'; $('dlgx').textContent = state === 'done' ? 'Close' : 'Cancel'
 }
 $('export').onclick = () => { const t = openItems(P, meta); doneDir = null; $('todo').innerHTML = t.length ? `<details class="todo"><summary>${t.length} ${t.length > 1 ? 'things' : 'thing'} in the tech pack will say "To confirm"</summary><ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''; $('waysopt').hidden = P.ways.length < 2; $('waysopt').lastElementChild.textContent = `All ${P.ways.length} colourways`; dlgState('ask'); $('dlg').showModal(); $('go').focus() }
 $('dlgx').onclick = () => $('dlg').close(); $('dlg').oncancel = e => { if (busy) e.preventDefault() }
@@ -667,7 +667,7 @@ $('dlgform').onsubmit = async e => {
     const d = await host.exportDir(folderName()); if (!d) return
     const bar = $('prog').firstElementChild; bar.max = ((o.mock ? 7 : 0) + (o.video ? 1 : 0)) * (o.ways ? P.ways.length : 1) + (o.pack ? 3 : 0) + (o.print ? used(P, meta).length : 0) + (o.proj ? 1 : 0); bar.value = 0; dlgState('work', 'Starting')
     const r = await exportAll(d, o, t => { dlgState('work', t); bar.value++ }), st = o.pack ? packResult.stale.length : 0
-    doneDir = d; dlgState('done', `${r.length} files in ${d}.${st ? ` Check the tech pack: ${st} of your text edits no longer match the design.` : ''}`); $('go').focus()
+    doneDir = d; if (host.web) host.reveal(d); dlgState('done', `${r.length} files ${host.web ? `downloaded as ${d}.zip` : 'in ' + d}.${st ? ` Check the tech pack: ${st} of your text edits no longer match the design.` : ''}`); $('go').focus()
   } catch (err) { console.error(err); dlgState('ask'); $('dlg').close(); say('Export failed, so its folder is incomplete: ' + err.message, true) } finally { busy = false; host.busy(false); $('dlg').removeAttribute('closedby') }
 }
 

@@ -18,7 +18,7 @@ export function batchDialog(api) {
    <fieldset><legend>Picture sizes</legend><div class="ticks">${Object.entries(STORES).map(([k, [t, , w, h]]) => `<label><input type="checkbox" name="stores" value="${k}"${on('stores', k, k === 'shopify')}><span>${t}<small>${w} × ${h}</small></span></label>`).join('')}</div></fieldset>
    <fieldset><legend>Options</legend><div class="ticks">${api.ways > 1 ? tick('ways', '1', `All ${api.ways} colourways`, ' checked') : ''}${api.players ? tick('rows', '1', `One for each of the ${api.players} names`, ' checked') + tick('prints', '1', 'Print file for each name', ' checked') : ''}<label>File type <select name="format"><option value="png">PNG</option><option value="jpg"${was.format === 'jpg' ? ' selected' : ''}>JPG, smaller files</option></select></label>${tick('alpha', '1', 'Transparent background', was.alpha ? ' checked' : '')}</div>${api.fields && !api.players ? '<p class="hint">Your text asks for {name} or {number}. Add the list under Edit > Names and numbers first.</p>' : ''}</fieldset>
    <div class="work" hidden><progress></progress><p role="status"></p></div><p class="notice" hidden></p>
-   <div class="row end"><span class="count grow hint"></span><button type="button" class="no">Cancel</button><button class="primary go">Choose folder and export</button></div></form>`)
+   <div class="row end"><span class="count grow hint"></span><button type="button" class="no">Cancel</button><button class="primary go">${window.host?.web ? 'Export' : 'Choose folder and export'}</button></div></form>`)
   const $ = s => d.querySelector(s), all = n => [...d.querySelectorAll(`[name=${n}]:checked`)].map(q => q.value), has = n => !!d.querySelector(`[name=${n}]:checked`); let state = 'ask', out = null
   const read = () => ({garments: all('garments'), views: all('views'), stores: all('stores'), ways: has('ways'), rows: has('rows'), prints: has('prints'), format: $('[name=format]').value, alpha: has('alpha')})
   const count = o => o.garments.length * (o.ways ? api.ways : 1) * (o.rows ? api.players : 1) * o.views.length * o.stores.length
@@ -32,8 +32,8 @@ export function batchDialog(api) {
       const o = read(), bar = $('progress'); store('batch', {views: o.views, stores: o.stores, format: o.format, alpha: o.alpha}); state = 'work'; $('.notice').hidden = true
       for (const f of d.querySelectorAll('fieldset')) f.disabled = true; $('.go').disabled = $('.no').disabled = true; $('.work').hidden = false; bar.max = count(o); bar.value = 0; $('.work p').textContent = 'Starting'
       try { out = await api.run(o, t => { bar.value++; $('.work p').textContent = t }) } catch (err) { console.error(err); $('.notice').hidden = false; $('.notice').innerHTML = icon('warn') + `<span>${esc('Stopped, so the folder is incomplete: ' + err.message)}</span>` }
-      state = out ? 'done' : 'ask'; for (const f of d.querySelectorAll('fieldset')) f.disabled = false; $('.no').disabled = $('.go').disabled = false; $('.work').hidden = !out
-      if (out) { for (const f of d.querySelectorAll('fieldset')) f.hidden = true; bar.hidden = true; $('.work p').textContent = `${out.files.length} files in ${out.dir}.`; $('.count').textContent = ''; $('.no').textContent = 'Close'; $('.go').textContent = 'Open folder'; $('.go').focus() } else tell()
+      state = out ? 'done' : 'ask'; if (out && window.host?.web) api.reveal(out.dir); for (const f of d.querySelectorAll('fieldset')) f.disabled = false; $('.no').disabled = $('.go').disabled = false; $('.work').hidden = !out
+      if (out) { for (const f of d.querySelectorAll('fieldset')) f.hidden = true; bar.hidden = true; $('.work p').textContent = window.host?.web ? `${out.files.length} files, downloaded as ${out.dir}.zip` : `${out.files.length} files in ${out.dir}.`; $('.count').textContent = ''; $('.no').textContent = 'Close'; $('.go').textContent = window.host?.web ? 'Download again' : 'Open folder'; $('.go').focus() } else tell()
     }
   })
 }

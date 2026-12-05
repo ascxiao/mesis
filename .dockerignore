@@ -1,0 +1,8 @@
+# only what the image needs
+*
+!app
+!models/out
+!server.mjs
+!package.json
+!package-lock.json
+app/test*.mjs
