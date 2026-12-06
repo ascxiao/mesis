@@ -4,7 +4,7 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><img src="docs/images/app.webp" alt="The app: a hoodie with a badge and arched text, the flat front panel on the right, three colourways on the left" width="900"></p>
+<p align="center"><img src="docs/images/app.webp" alt="The app: a tee with a hand-drawn sprout, its colourways on the left and the colour controls on the right" width="900"></p>
 
 Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colourways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
 
@@ -18,7 +18,9 @@ Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped
 - **Exports:** mockups in six views, store sizes (Shopify, Etsy, Amazon, Instagram, Story), a 6 second turntable MP4, print files, and the design as a `.mes` file you can open again. Files saved as `.mockup`, from before the app was called Mesis, still open.
 - **Tech pack:** a PDF with a technical drawing, artwork placements measured from the neck seam, a graded measurement table, construction, bill of materials and a "still to confirm" list. Every page can be edited before export, and the measurements also come as CSV.
 
-<p align="center"><img src="docs/images/colourways.webp" alt="The same hoodie design in oat, navy and rust" width="900"></p>
+<p align="center"><img src="docs/images/gallery.webp" alt="A sprout tee, a Curio's Pages tee front and back, an Overcast hoodie and cap" width="900"></p>
+
+<p align="center"><img src="docs/images/colourways.webp" alt="The Overcast hoodie from the back in forest, oat and black" width="900"></p>
 
 ## Quick start
 
@@ -44,7 +46,7 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 
 `npm install --omit=dev`, then `node server.mjs`, and open http://localhost:8080. Set `CHROME` to a Chrome, Edge or Chromium program for PDFs; without one, the tech pack downloads as HTML that you print to PDF.
 
-<p align="center"><img src="docs/images/techpack.webp" alt="Two tech pack pages: the summary, and the front placement with measurements from the neck seam" width="900"></p>
+<p align="center"><img src="docs/images/techpack.webp" alt="Two tech pack pages for the Overcast hoodie: the summary, and the back placement with measurements from the neck seam" width="900"></p>
 
 ## How it is built
 

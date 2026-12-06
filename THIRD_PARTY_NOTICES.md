@@ -31,3 +31,7 @@ The Docker image also contains Debian packages under their own licences. Their c
 ## Made for this project
 
 The garment patterns, cloth simulation, 3D models in `models/out`, garment thumbnails, icons, logo, the embroidery, wash and sharpening code in `rust/`, and the MP4 writer were made for this project and are covered by `LICENSE`. Garment measurements are based on public size charts; the source is noted at the top of `app/specs.js`.
+
+## Artwork in the screenshots
+
+The designs shown in `docs/images` (the sprout drawing, Overcast, Curio's Pages and Waeland Studios) belong to their owners and appear only as examples of what the app makes. They are not covered by `LICENSE` and may not be reused.
