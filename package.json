@@ -9,12 +9,76 @@
   "three-mesh-bvh": "^0.10.0"
  },
  "devDependencies": {
-  "electron": "^45.5.0"
+  "electron": "^45.5.0",
+  "electron-builder": "^26.18.0"
  },
  "version": "1.0.0",
  "main": "app/main.cjs",
  "scripts": {
   "start": "electron .",
-  "test": "node app/test.mjs && node app/test_bg.mjs"
+  "test": "node app/test.mjs && node app/test_bg.mjs",
+  "dist": "electron-builder --win nsis"
+ },
+ "build": {
+  "appId": "org.mockupgenerator.app",
+  "productName": "Mockup Generator",
+  "copyright": "Copyright (C) 2026 the Mockup Generator contributors",
+  "directories": {
+   "output": "dist",
+   "buildResources": "build"
+  },
+  "files": [
+   "app/**",
+   "!app/test*.mjs",
+   "models/out/**",
+   "LICENSE",
+   "THIRD_PARTY_NOTICES.md",
+   "package.json",
+   {
+    "from": "node_modules/three/examples/jsm",
+    "to": "node_modules/three/examples/jsm",
+    "filter": [
+     "loaders/GLTFLoader.js",
+     "controls/OrbitControls.js",
+     "environments/RoomEnvironment.js",
+     "utils/BufferGeometryUtils.js",
+     "utils/SkeletonUtils.js"
+    ]
+   }
+  ],
+  "fileAssociations": [
+   {
+    "ext": "mockup",
+    "name": "Mockup design",
+    "description": "Mockup Generator design",
+    "icon": "build/icon.ico"
+   }
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.ico"
+  },
+  "nsis": {
+   "oneClick": false,
+   "perMachine": false,
+   "allowElevation": true,
+   "allowToChangeInstallationDirectory": true,
+   "license": "LICENSE",
+   "createDesktopShortcut": true,
+   "createStartMenuShortcut": true,
+   "shortcutName": "Mockup Generator",
+   "uninstallDisplayName": "Mockup Generator",
+   "installerIcon": "build/icon.ico",
+   "uninstallerIcon": "build/icon.ico",
+   "deleteAppDataOnUninstall": false,
+   "artifactName": "Mockup-Generator-Setup-${version}.exe"
+  }
  }
 }

@@ -13,11 +13,14 @@ Mockup Generator is licensed under the GNU Affero General Public License, versio
 
 The fonts are redistributed unmodified. Fonts with a Reserved Font Name keep it: a changed version must be renamed.
 
+The Windows installer also contains [Electron](https://www.electronjs.org) (MIT), which includes Chromium and its components. Their licences are installed next to the program as `LICENSE.electron.txt` and `LICENSES.chromium.html`.
+
 ## Used to run or build it, not included in this repository
 
 | What | Licence | Used for |
 |---|---|---|
-| [Electron](https://www.electronjs.org) | MIT | The desktop app |
+| [Electron](https://www.electronjs.org) | MIT | The desktop app, downloaded by npm |
+| [electron-builder](https://www.electron.build) and [NSIS](https://nsis.sourceforge.io) | MIT, zlib | Making the Windows installer |
 | [Chromium](https://www.chromium.org) (Debian package in the Docker image) | BSD-3-Clause and others | Printing tech pack PDFs in the browser version |
 | [Node.js](https://nodejs.org) (Docker base image `node:22-bookworm-slim`) | MIT and others | Running `server.mjs` |
 | [Blender](https://www.blender.org) 4.1 | GPL-2.0-or-later | Exporting the garment models (`models/src/blend.py`) |

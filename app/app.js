@@ -691,6 +691,8 @@ async function openHome() {
     fresh: g => newDoc(g), browse: () => openDoc(), forget: p => host.forget(p), open: p => tell((async () => { if (!fresh()) return; const q = await host.openRecent(p); await adopt(parse(q.text)); await settle(q.path); $('home')?.close() })(), 'Could not open that file')})
   return r
 }
+const openGiven = async r => { if (!fresh()) return; await adopt(parse(r.text)); await settle(r.path); $('home')?.close() }      // a file double-clicked in Explorer
+host.onOpen?.(r => window.ready.then(() => tell(openGiven(r), 'Could not open that file')))
 const openDoc = () => tell((async () => { if (!fresh()) return; const r = await host.open(); if (!r) return; await adopt(parse(r.text)); await settle(r.path); $('home')?.close() })(), 'Could not open that file')
 $('undo').onclick = () => travel(undoStack, redoStack); $('redo').onclick = () => travel(redoStack, undoStack)
 $('addtext').onclick = $('addtext2').onclick = () => tell(addText(), 'Could not add text'); $('homebtn').onclick = () => tell(openHome(), 'Could not open the home page'); $('batchbtn').onclick = () => { $('dlg').close(); tell(batch(), 'Could not export') }
@@ -762,7 +764,8 @@ window.ready = (async () => {
   let d = null, was = null, bad = false; if (!location.search.includes('cli')) try { was = await host.restore(); if (was) d = parse(was.text) } catch (e) { console.error(e); bad = true; await host.setAside() }
   await adopt(blank()); savedSnap = last
   if (d) try { await adopt(d); filePath = was.path; if (was.saved) savedSnap = last; await host.dirty(!pristine()) } catch (e) { console.error(e); bad = true; await host.setAside(); await adopt(blank()) }
-  docUi(); if (!/cli|nohome/.test(location.search)) openHome().catch(console.error); if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
+  docUi(); const given = location.search.includes('cli') ? null : await host.launchFile?.()
+  if (given) tell(openGiven(given), 'Could not open that file'); else if (!/cli|nohome/.test(location.search)) openHome().catch(console.error); if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
 })()
 tell(window.ready, 'Could not start')
 window.__test = {get P() { return P }, get sel() { return sel }, set sel(v) { one(v); ui(); redraw() }, get also() { return also }, travel: n => n < 0 ? travel(undoStack, redoStack, -n) : travel(redoStack, undoStack, n), dyes, addFiles, addText, retype, batchRun, openHome, exportAll, setGarment, view, spot3d, commit, get meta() { return meta }}

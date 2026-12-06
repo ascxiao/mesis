@@ -30,9 +30,13 @@ Then open **http://localhost:8080**. Chrome or Edge work best, on a computer wit
 
 Without Compose: `docker build -t mockup-generator .` then `docker run -p 127.0.0.1:8080:8080 mockup-generator`. To let others on your network use it, publish the port as `8080:8080`.
 
-### On Windows, as a desktop app
+### On Windows, with the installer
 
-Needs [Node.js](https://nodejs.org) 22 or newer. Double-click `Mockup Generator.bat`; the first start downloads Electron, after that it works offline. Or from a terminal: `npm install`, then `npm start`.
+Download `Mockup-Generator-Setup-<version>.exe` from the Releases page and run it. It asks where to install, adds Start menu and desktop shortcuts, and opens `.mockup` files when you double-click them. Uninstall it from Windows Settings, Apps. Your designs and the app's automatic copy are kept.
+
+The installer is not code-signed yet, so Windows SmartScreen may say it is from an unknown publisher: choose **More info**, then **Run anyway**.
+
+To build the installer yourself: `npm install`, then `npm run dist`. It is written to `dist/`. To run from source without installing, `npm start`, or double-click `Mockup Generator.bat`.
 
 ### Without Docker
 
@@ -49,6 +53,7 @@ Needs [Node.js](https://nodejs.org) 22 or newer. Double-click `Mockup Generator.
 | `rust/` | Embroidery, ink recolouring, washes and sharpening, compiled to `app/fast.wasm` by `build.sh` |
 | `models/src/` | Sewing patterns, the cloth simulation that drapes them, and the Blender export |
 | `models/out/` | The finished garments the app loads: a `.glb` mesh and a `.json` file of printable panels each |
+| `build/` | The app icon. The installer settings are under `build` in `package.json` |
 
 `npm test` runs the checks. `npx electron . --export design.mockup outFolder` exports a design without opening the window; add `--video` for the turntable.
 

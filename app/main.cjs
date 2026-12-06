@@ -4,9 +4,13 @@ const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'models', 'out'),
 const cli = process.argv.indexOf('--export')      // electron . --export design.mockup outFolder : whole pipeline without the window
 protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, stream: true}}])
 Menu.setApplicationMenu(null); nativeTheme.themeSource = 'dark'; app.commandLine.appendSwitch('force_high_performance_gpu')      // laptops: use the dedicated card
-if (process.env.MOCKUP_USERDATA) app.setPath('userData', process.env.MOCKUP_USERDATA)   // tests keep away from the real autosave
+app.setPath('userData', process.env.MOCKUP_USERDATA || path.join(app.getPath('appData'), 'mockup-generator'))   // the same folder whether run from source or installed; tests keep away from the real autosave
 if (cli < 0 && !app.requestSingleInstanceLock()) app.exit(0)      // two windows would share one autosave
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
+/** a design file named on the command line: Windows passes it when one is double-clicked */
+const mockupArg = (argv, cwd = process.cwd()) => argv.slice(1).filter(a => /\.mockup$/i.test(a)).map(a => path.resolve(cwd, a)).find(a => fs.existsSync(a))
+let launch = cli < 0 ? mockupArg(process.argv) : null
+const handOver = p => { known.add(p); return {path: p, text: fs.readFileSync(p, 'utf8')} }
+app.on('second-instance', (e, argv, cwd) => { if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); const p = mockupArg(argv, cwd); if (p) win.webContents.send('open-file', handOver(p)) })
 let win, dirty = false, closing = false
 const auto = () => path.join(app.getPath('userData'), 'autosave.mockup')
 const writeSafe = (f, data) => { const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f) }
@@ -56,6 +60,7 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit())
 
 const H = (n, f) => ipcMain.handle(n, (e, ...a) => { if (e.senderFrame?.url.startsWith('app://local/')) return f(...a); throw Error('refused') })
+H('launchFile', () => { const p = launch; launch = null; return p ? handOver(p) : null })
 H('garments', () => fs.readdirSync(OUT).filter(f => f.endsWith('.glb') && fs.existsSync(path.join(OUT, f.replace('.glb', '.json')))).map(f => f.slice(0, -4)))
 H('open', async () => { const r = await dialog.showOpenDialog(win, {filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (!r.canceled) known.add(r.filePaths[0]); return r.canceled ? null : {path: r.filePaths[0], text: fs.readFileSync(r.filePaths[0], 'utf8')} })
 let savePath = null
