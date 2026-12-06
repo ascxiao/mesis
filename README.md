@@ -4,7 +4,7 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><img src="docs/images/app.webp" alt="The app: a tee with a hand-drawn sprout, its colourways on the left and the colour controls on the right" width="900"></p>
+<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the tee is turned, switched between colourways, moved to a hoodie, and the tech pack is opened" width="900"></p>
 
 Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colourways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
 
