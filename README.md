@@ -4,7 +4,7 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, the colorways are switched, the design moves to a hoodie that is turned too, and the tech pack editor opens" width="900"></p>
+<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, six colorways named after Pantone colors are switched, a new one is colored from the fabric swatches, the design moves to a hoodie that is turned too, and the tech pack shows every colorway with its Pantone code" width="900"></p>
 
 Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colorways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
 
