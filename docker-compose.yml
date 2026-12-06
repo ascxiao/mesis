@@ -1,7 +1,7 @@
 # docker compose up -d, then open http://localhost:8080
 # The port is open to this computer only. To let others on your network use it, change it to "8080:8080".
 services:
-  mockup:
+  mesis:
     build: .
     image: mesis
     ports:
