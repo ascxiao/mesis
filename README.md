@@ -4,12 +4,13 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the tee is turned, switched between colourways, moved to a hoodie, and the tech pack is opened" width="900"></p>
+<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, the colourways are switched, the design moves to a hoodie that is turned too, and the tech pack editor opens" width="900"></p>
 
 Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colourways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
 
 ## What it does
 
+- **Real 3D models, not AI:** your design goes on garments built in 3D from real sewing patterns. Nothing is AI-generated.
 - **17 garments** at real measurements: tees, tank, polo, long sleeve, crewneck, hoodie, five jackets, cap, socks and three lanyards.
 - **Artwork and text** placed on a flat panel or right on the 3D garment, with sizes in cm or inches, 25 bundled fonts, arched text, repeats and all-over prints.
 - **Print finishes and fabrics:** puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery; tie-dye, acid and stone washes; jersey, French terry, corduroy, denim, nylon, leather and more.
