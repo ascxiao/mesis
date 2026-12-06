@@ -1,18 +1,21 @@
 const {app, BrowserWindow, ipcMain, dialog, protocol, net, shell, Menu, nativeTheme} = require('electron')
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), {pathToFileURL} = require('url')
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'models', 'out'), SERVE = ['app', 'models/out', 'node_modules/three', 'node_modules/three-mesh-bvh'].map(p => path.join(ROOT, p) + path.sep)
-const cli = process.argv.indexOf('--export')      // electron . --export design.mockup outFolder : whole pipeline without the window
+const cli = process.argv.indexOf('--export')      // electron . --export design.mes outFolder : whole pipeline without the window
 protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, stream: true}}])
 Menu.setApplicationMenu(null); nativeTheme.themeSource = 'dark'; app.commandLine.appendSwitch('force_high_performance_gpu')      // laptops: use the dedicated card
-app.setPath('userData', process.env.MOCKUP_USERDATA || path.join(app.getPath('appData'), 'mockup-generator'))   // the same folder whether run from source or installed; tests keep away from the real autosave
+const DATA = path.join(app.getPath('appData'), 'Mesis'), OLD = path.join(app.getPath('appData'), 'mockup-generator')      // the app was called Mockup Generator before
+if (!process.env.MOCKUP_USERDATA && !fs.existsSync(DATA) && fs.existsSync(OLD)) try { fs.renameSync(OLD, DATA) } catch { /* still in use: keep using it this time */ }
+app.setPath('userData', process.env.MOCKUP_USERDATA || (fs.existsSync(DATA) || !fs.existsSync(OLD) ? DATA : OLD))   // the same folder whether run from source or installed; tests keep away from the real autosave
+const DESIGN = /\.(mes|mockup)$/i      // .mockup: design files from before the name changed
 if (cli < 0 && !app.requestSingleInstanceLock()) app.exit(0)      // two windows would share one autosave
 /** a design file named on the command line: Windows passes it when one is double-clicked */
-const mockupArg = (argv, cwd = process.cwd()) => argv.slice(1).filter(a => /\.mockup$/i.test(a)).map(a => path.resolve(cwd, a)).find(a => fs.existsSync(a))
+const mockupArg = (argv, cwd = process.cwd()) => argv.slice(1).filter(a => DESIGN.test(a)).map(a => path.resolve(cwd, a)).find(a => fs.existsSync(a))
 let launch = cli < 0 ? mockupArg(process.argv) : null
 const handOver = p => { known.add(p); return {path: p, text: fs.readFileSync(p, 'utf8')} }
 app.on('second-instance', (e, argv, cwd) => { if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); const p = mockupArg(argv, cwd); if (p) win.webContents.send('open-file', handOver(p)) })
 let win, dirty = false, closing = false
-const auto = () => path.join(app.getPath('userData'), 'autosave.mockup')
+const auto = () => { const f = path.join(app.getPath('userData'), 'autosave.mes'), old = f.replace(/mes$/, 'mockup'); if (!fs.existsSync(f) && fs.existsSync(old)) fs.renameSync(old, f); return f }
 const writeSafe = (f, data) => { const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f) }
 const known = new Set()        // design files the person picked
 const allowed = new Set()      // folders this run created for exports
@@ -29,7 +32,7 @@ app.whenReady().then(() => {
     const r = await net.fetch(pathToFileURL(f).href).catch(() => null)
     return r ? new Response(r.body, {headers: {'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-store'}}) : new Response('missing', {status: 404})
   })
-  win = new BrowserWindow({width: 1560, height: 940, minWidth: 1080, minHeight: 640, show: cli < 0 && !process.env.MOCKUP_HIDE, backgroundColor: '#161616', title: 'Mockup Generator', titleBarStyle: 'hidden', titleBarOverlay: {color: '#232323', symbolColor: '#c8c8c8', height: 39},
+  win = new BrowserWindow({width: 1560, height: 940, minWidth: 1080, minHeight: 640, show: cli < 0 && !process.env.MOCKUP_HIDE, backgroundColor: '#161616', title: 'Mesis', titleBarStyle: 'hidden', titleBarOverlay: {color: '#232323', symbolColor: '#c8c8c8', height: 39},
     webPreferences: {preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false}})
   if (cli < 0 && !process.env.MOCKUP_HIDE) win.maximize()
   if (cli >= 0) { win.setOpacity(0); win.setSkipTaskbar(true); win.setIgnoreMouseEvents(true); win.showInactive() }      // a truly hidden window stops producing frames and the pictures never finish
@@ -50,7 +53,7 @@ app.whenReady().then(() => {
     win.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message) })
     win.webContents.once('did-finish-load', async () => {
       try {
-        const [file, dir] = process.argv.slice(cli + 1); if (!file || !dir) throw Error('usage: electron . --export design.mockup outFolder')
+        const [file, dir] = process.argv.slice(cli + 1); if (!file || !dir) throw Error('usage: electron . --export design.mes outFolder')
         const r = await win.webContents.executeJavaScript(`(async()=>{await window.ready;return window.cliExport(${JSON.stringify(fs.readFileSync(file, 'utf8'))},${JSON.stringify(path.resolve(dir))})})()`)
         console.log(r); app.exit(0)
       } catch (e) { console.error(e.message || e); app.exit(1) }
@@ -62,28 +65,28 @@ app.on('window-all-closed', () => app.quit())
 const H = (n, f) => ipcMain.handle(n, (e, ...a) => { if (e.senderFrame?.url.startsWith('app://local/')) return f(...a); throw Error('refused') })
 H('launchFile', () => { const p = launch; launch = null; return p ? handOver(p) : null })
 H('garments', () => fs.readdirSync(OUT).filter(f => f.endsWith('.glb') && fs.existsSync(path.join(OUT, f.replace('.glb', '.json')))).map(f => f.slice(0, -4)))
-H('open', async () => { const r = await dialog.showOpenDialog(win, {filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (!r.canceled) known.add(r.filePaths[0]); return r.canceled ? null : {path: r.filePaths[0], text: fs.readFileSync(r.filePaths[0], 'utf8')} })
+H('open', async () => { const r = await dialog.showOpenDialog(win, {filters: [{name: 'Mesis design', extensions: ['mes', 'mockup']}]}); if (!r.canceled) known.add(r.filePaths[0]); return r.canceled ? null : {path: r.filePaths[0], text: fs.readFileSync(r.filePaths[0], 'utf8')} })
 let savePath = null
 H('save', async (text, name, as) => {
-  if (as || !savePath) { const r = await dialog.showSaveDialog(win, {defaultPath: path.join(app.getPath('documents'), name + '.mockup'), filters: [{name: 'Mockup design', extensions: ['mockup']}]}); if (r.canceled) return null; savePath = r.filePath }
+  if (as || !savePath) { const r = await dialog.showSaveDialog(win, {defaultPath: path.join(app.getPath('documents'), name + '.mes'), filters: [{name: 'Mesis design', extensions: ['mes']}]}); if (r.canceled) return null; savePath = r.filePath }
   writeSafe(savePath, text); known.add(savePath); note(); return savePath
 })
 const listFile = () => path.join(app.getPath('userData'), 'recent.json')      // designs opened or saved, for the home page
-const readList = () => { try { const a = JSON.parse(fs.readFileSync(listFile(), 'utf8')); return Array.isArray(a) ? a.filter(r => typeof r?.path === 'string' && r.path.endsWith('.mockup')) : [] } catch { return [] } }
+const readList = () => { try { const a = JSON.parse(fs.readFileSync(listFile(), 'utf8')); return Array.isArray(a) ? a.filter(r => typeof r?.path === 'string' && DESIGN.test(r.path)) : [] } catch { return [] } }
 H('recents', () => readList().map(r => { let at = r.at, there = true; try { at = fs.statSync(r.path).mtimeMs } catch { there = false } return {...r, at, there} }))
 H('recent', (thumb, label) => { if (!savePath) return; const ok = /^data:image\/(webp|png);base64,[\w+/=]+$/.test(thumb) && thumb.length < 4e5; writeSafe(listFile(), JSON.stringify([{path: savePath, label: String(label).slice(0, 60), thumb: ok ? thumb : '', at: Date.now()}, ...readList().filter(r => r.path.toLowerCase() !== savePath.toLowerCase())].slice(0, 40))) })
 H('forget', p => writeSafe(listFile(), JSON.stringify(readList().filter(r => r.path !== p))))
 H('openRecent', p => { if (!readList().some(r => r.path === p)) throw Error('refused'); if (!fs.existsSync(p)) throw Error('That file was moved or deleted'); known.add(p); return {path: p, text: fs.readFileSync(p, 'utf8')} })
 H('opened', p => { savePath = known.has(p) ? p : null; note() })
 H('dirty', d => { if (dirty !== !!d) { dirty = !!d; note() } })
-H('setAside', () => { if (fs.existsSync(auto())) fs.renameSync(auto(), path.join(app.getPath('userData'), `autosave.bad ${Date.now()}.mockup`)) })
+H('setAside', () => { if (fs.existsSync(auto())) fs.renameSync(auto(), path.join(app.getPath('userData'), `autosave.bad ${Date.now()}.mes`)) })
 H('autosave', text => writeSafe(auto(), text))
 const side = () => path.join(app.getPath('userData'), 'session.json')      // which file the automatic copy belongs to, and whether it matched
 const note = () => { try { writeSafe(side(), JSON.stringify({path: savePath, saved: !dirty})) } catch { /* only a convenience */ } }
 H('restore', () => {
   if (!fs.existsSync(auto())) return null
   let s = {}; try { s = JSON.parse(fs.readFileSync(side(), 'utf8')) } catch { /* first run */ }
-  if (typeof s.path === 'string' && s.path.endsWith('.mockup') && fs.existsSync(s.path)) { savePath = s.path; known.add(s.path) }
+  if (typeof s.path === 'string' && DESIGN.test(s.path) && fs.existsSync(s.path)) { savePath = s.path; known.add(s.path) }
   return {text: fs.readFileSync(auto(), 'utf8'), path: savePath, saved: !!savePath && s.saved === true}
 })
 let busy = false; H('busy', b => { busy = !!b })

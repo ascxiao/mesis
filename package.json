@@ -1,5 +1,5 @@
 {
- "name": "mockup-generator",
+ "name": "mesis",
  "private": true,
  "description": "Design apparel on 3D garments and export mockups, print files and tech packs",
  "license": "AGPL-3.0-or-later",
@@ -20,9 +20,9 @@
   "dist": "electron-builder --win nsis"
  },
  "build": {
-  "appId": "org.mockupgenerator.app",
-  "productName": "Mockup Generator",
-  "copyright": "Copyright (C) 2026 the Mockup Generator contributors",
+  "appId": "org.mesis.app",
+  "productName": "Mesis",
+  "copyright": "Copyright (C) 2026 the Mesis contributors",
   "directories": {
    "output": "dist",
    "buildResources": "build"
@@ -48,9 +48,15 @@
   ],
   "fileAssociations": [
    {
+    "ext": "mes",
+    "name": "Mesis design",
+    "description": "Mesis design",
+    "icon": "build/icon.ico"
+   },
+   {
     "ext": "mockup",
-    "name": "Mockup design",
-    "description": "Mockup Generator design",
+    "name": "Mesis design (older)",
+    "description": "Mesis design, from before the name changed",
     "icon": "build/icon.ico"
    }
   ],
@@ -73,12 +79,12 @@
    "license": "LICENSE",
    "createDesktopShortcut": true,
    "createStartMenuShortcut": true,
-   "shortcutName": "Mockup Generator",
-   "uninstallDisplayName": "Mockup Generator",
+   "shortcutName": "Mesis",
+   "uninstallDisplayName": "Mesis",
    "installerIcon": "build/icon.ico",
    "uninstallerIcon": "build/icon.ico",
    "deleteAppDataOnUninstall": false,
-   "artifactName": "Mockup-Generator-Setup-${version}.exe"
+   "artifactName": "Mesis-Setup-${version}.exe"
   }
  }
 }

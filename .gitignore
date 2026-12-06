@@ -6,5 +6,6 @@ rust/target/
 models/build/
 models/renders/
 # your own designs
+*.mes
 *.mockup
 dist/

@@ -3,14 +3,14 @@
 // Tech pack PDFs are made by the server when there is one (server.mjs); without it the pack comes as print-ready HTML.
 import {ORDER} from './picker.js'
 
-if (!window.host) {
+if (!window.host) {      // the storage below keeps its name from before the app was renamed, so saved work is not lost
   const store = new Promise((ok, no) => { const r = indexedDB.open('mockup-generator', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
   const kv = async (mode, f) => { const s = (await store).transaction('kv', mode), r = f(s.objectStore('kv')); return new Promise((ok, no) => { s.oncomplete = () => ok(r.result); s.onerror = () => no(s.error) }) }
   const get = k => kv('readonly', s => s.get(k)), put = (k, v) => kv('readwrite', s => s.put(v, k)), del = k => kv('readwrite', s => s.delete(k))
-  const TYPES = [{description: 'Mockup design', accept: {'application/json': ['.mockup']}}]
+  const TYPES = [{description: 'Mesis design', accept: {'application/json': ['.mes', '.mockup']}}]
   let file = null, handle = null, text = '', dirty = false
   const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
-  const choose = () => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.mockup'; i.oncancel = () => ok(null); i.onchange = () => ok(i.files[0] || null); i.click() })
+  const choose = () => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.mes,.mockup'; i.oncancel = () => ok(null); i.onchange = () => ok(i.files[0] || null); i.click() })
   const exports = new Map()
   const list = async () => (await get('recent')) || []
   window.host = {
@@ -25,10 +25,10 @@ if (!window.host) {
     async save(t, name, as) {
       text = t
       if (window.showSaveFilePicker) {
-        try { if (as || !handle) handle = await showSaveFilePicker({suggestedName: name + '.mockup', types: TYPES}); const w = await handle.createWritable(); await w.write(t); await w.close(); return handle.name }
+        try { if (as || !handle) handle = await showSaveFilePicker({suggestedName: name + '.mes', types: TYPES}); const w = await handle.createWritable(); await w.write(t); await w.close(); return handle.name }
         catch (e) { if (e.name === 'AbortError') return null; throw e }
       }
-      if (as || !file) file = name + '.mockup'; download(new Blob([t], {type: 'application/json'}), file); return file
+      if (as || !file) file = name + '.mes'; download(new Blob([t], {type: 'application/json'}), file); return file
     },
     opened(p) { file = p },
     dirty(d) { dirty = !!d },

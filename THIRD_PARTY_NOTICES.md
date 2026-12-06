@@ -1,6 +1,6 @@
 # Third-party notices
 
-Mockup Generator is licensed under the GNU Affero General Public License, version 3 or later (see `LICENSE`). It includes or uses the following work by others, each under its own licence.
+Mesis is licensed under the GNU Affero General Public License, version 3 or later (see `LICENSE`). It includes or uses the following work by others, each under its own licence.
 
 ## Shipped with the app
 

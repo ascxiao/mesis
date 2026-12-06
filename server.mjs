@@ -58,4 +58,4 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, e.message || 'Something went wrong') }
 })
 server.keepAliveTimeout = 65000      // longer than a browser keeps an idle connection, so it never sends on one the server is closing
-server.listen(PORT, HOST, () => console.log(`Mockup Generator: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (PDFs ${CHROME ? 'by ' + path.basename(CHROME) : 'off: set CHROME'})`))
+server.listen(PORT, HOST, () => console.log(`Mesis: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (PDFs ${CHROME ? 'by ' + path.basename(CHROME) : 'off: set CHROME'})`))

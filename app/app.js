@@ -178,8 +178,8 @@ $('histbox').ontoggle = () => historyUi()
 // ---------- files
 /** checks a design file before trusting it: it may come from anywhere */
 function parse(text) {
-  let d; try { d = JSON.parse(text.replace(/^\ufeff/, '')) } catch { throw Error('This is not a mockup design file, or it is damaged') }
-  const b = blank(); if (d?.v !== 1 || !Array.isArray(d.layers) || !d.assets || typeof d.assets !== 'object') throw Error('This is not a mockup design file')
+  let d; try { d = JSON.parse(text.replace(/^\ufeff/, '')) } catch { throw Error('This is not a Mesis design file, or it is damaged') }
+  const b = blank(); if (d?.v !== 1 || !Array.isArray(d.layers) || !d.assets || typeof d.assets !== 'object') throw Error('This is not a Mesis design file')
   const hex = v => HEX.test(v) ? v : null, n = (v, f, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : f, str = (v, m = 2000) => typeof v === 'string' ? v.slice(0, m) : ''
   const o = b; o.garment = garments.includes(d.garment) ? d.garment : 'tee'; o.bg = hex(d.bg) || b.bg; o.lastBody = garments.includes(d.lastBody) ? d.lastBody : family(o.garment) === 'body' ? o.garment : 'tee'
   const place = l => ({panel: /^\w+$/.test(l?.panel) ? l.panel : 'front', x: n(l?.x, 0, -200, 200), y: n(l?.y, -30, -200, 200), w: n(l?.w, 20, .05, 400), rot: n(l?.rot, 0, -360, 360), sy: n(l?.sy, 1, .005, 200), fit: l?.fit === 'cover' || l?.fit === 'stretch' ? l.fit : null, span: !!l?.span, turn: !!l?.turn})
@@ -613,7 +613,7 @@ async function exportAll(dir, o, step = () => {}) {
       const ext = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/gif': 'gif', 'image/avif': 'avif', 'image/bmp': 'bmp'}[a.mime] || 'img'
       await put(`artwork/${n} original.${ext}`, await bytes(await (await fetch(a.data)).blob()))
     }
-    if (o.proj) step('Saving the design copy'); if (o.proj) await put(`${name}.mockup`, serialize())
+    if (o.proj) step('Saving the design copy'); if (o.proj) await put(`${name}.mes`, serialize())
     return done
   } finally { sel = keepSel; grid = keepGrid; hi.__tex?.dispose(); hi.width = hi.height = 1; dropFx(); paint() }
 }

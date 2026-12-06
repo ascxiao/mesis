@@ -28,4 +28,4 @@ body:
     id: files
     attributes:
       label: Screenshots or the design file
-      description: Drag in a screenshot, or a .mockup file zipped up. Leave out anything private.
+      description: Drag in a screenshot, or a .mes file zipped up. Leave out anything private.

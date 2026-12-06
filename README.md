@@ -1,4 +1,4 @@
-<h1 align="center">Mockup Generator</h1>
+<h1 align="center">Mesis</h1>
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
@@ -13,7 +13,7 @@ Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped
 - **Print finishes and fabrics:** puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery; tie-dye, acid and stone washes; jersey, French terry, corduroy, denim, nylon, leather and more.
 - **Colourways:** keep several sets of colours per design. The app warns when artwork would disappear on one of them.
 - **Names and numbers:** one picture and print file per player for team orders, with checks for repeated numbers and missing sizes.
-- **Exports:** mockups in six views, store sizes (Shopify, Etsy, Amazon, Instagram, Story), a 6 second turntable MP4, print files, and the design as a `.mockup` file you can open again.
+- **Exports:** mockups in six views, store sizes (Shopify, Etsy, Amazon, Instagram, Story), a 6 second turntable MP4, print files, and the design as a `.mes` file you can open again. Files saved as `.mockup`, from before the app was called Mesis, still open.
 - **Tech pack:** a PDF with a technical drawing, artwork placements measured from the neck seam, a graded measurement table, construction, bill of materials and a "still to confirm" list. Every page can be edited before export, and the measurements also come as CSV.
 
 <p align="center"><img src="docs/images/colourways.webp" alt="The same hoodie design in oat, navy and rust" width="900"></p>
@@ -28,15 +28,15 @@ docker compose up -d
 
 Then open **http://localhost:8080**. Chrome or Edge work best, on a computer with a decent graphics chip, since the 3D runs in your browser. The container only serves the app and prints tech pack PDFs.
 
-Without Compose: `docker build -t mockup-generator .` then `docker run -p 127.0.0.1:8080:8080 mockup-generator`. To let others on your network use it, publish the port as `8080:8080`.
+Without Compose: `docker build -t mesis .` then `docker run -p 127.0.0.1:8080:8080 mesis`. To let others on your network use it, publish the port as `8080:8080`.
 
 ### On Windows, with the installer
 
-Download `Mockup-Generator-Setup-<version>.exe` from the Releases page and run it. It asks where to install, adds Start menu and desktop shortcuts, and opens `.mockup` files when you double-click them. Uninstall it from Windows Settings, Apps. Your designs and the app's automatic copy are kept.
+Download `Mesis-Setup-<version>.exe` from the Releases page and run it. It asks where to install, adds Start menu and desktop shortcuts, and opens `.mes` files when you double-click them. Uninstall it from Windows Settings, Apps. Your designs and the app's automatic copy are kept.
 
 The installer is not code-signed yet, so Windows SmartScreen may say it is from an unknown publisher: choose **More info**, then **Run anyway**.
 
-To build the installer yourself: `npm install`, then `npm run dist`. It is written to `dist/`. To run from source without installing, `npm start`, or double-click `Mockup Generator.bat`.
+To build the installer yourself: `npm install`, then `npm run dist`. It is written to `dist/`. To run from source without installing, `npm start`, or double-click `Mesis.bat`.
 
 ### Without Docker
 
@@ -55,7 +55,7 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 | `models/out/` | The finished garments the app loads: a `.glb` mesh and a `.json` file of printable panels each |
 | `build/` | The app icon. The installer settings are under `build` in `package.json` |
 
-`npm test` runs the checks. `npx electron . --export design.mockup outFolder` exports a design without opening the window; add `--video` for the turntable.
+`npm test` runs the checks. `npx electron . --export design.mes outFolder` exports a design without opening the window; add `--video` for the turntable.
 
 ### Rebuilding a garment
 
@@ -74,8 +74,8 @@ Bug reports and ideas are welcome as issues. For code changes, please open an is
 
 ## Licence
 
-Copyright (C) 2026 the Mockup Generator contributors.
+Copyright (C) 2026 the Mesis contributors.
 
-Mockup Generator is free software: you can redistribute it and modify it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. If you run a changed version for others over a network, you must offer them its source.
+Mesis is free software: you can redistribute it and modify it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. If you run a changed version for others over a network, you must offer them its source.
 
 It bundles fonts and libraries under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Designs and exports you make with it are yours.

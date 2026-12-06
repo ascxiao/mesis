@@ -4,7 +4,7 @@ Thanks for helping. This is a small project, so a few things keep it workable.
 
 ## Issues
 
-- **Bugs:** say what you did, what you expected and what happened, and attach the `.mockup` file or a screenshot if you can. Mention whether you use the desktop app or the browser version.
+- **Bugs:** say what you did, what you expected and what happened, and attach the `.mes` file or a screenshot if you can. Mention whether you use the desktop app or the browser version.
 - **Ideas:** describe the job you are trying to do (for example "a print shop quoting a team order"), not only the feature.
 
 ## Code

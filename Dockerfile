@@ -1,7 +1,7 @@
-# Mockup Generator in a browser. Build: docker build -t mockup-generator .   Run: docker run -p 8080:8080 mockup-generator   Open: http://localhost:8080
+# Mesis in a browser. Build: docker build -t mesis .   Run: docker run -p 8080:8080 mesis   Open: http://localhost:8080
 # The 3D work runs in the visitor's browser; the container serves the app and prints tech pack PDFs with Chromium.
 FROM node:22-bookworm-slim
-LABEL org.opencontainers.image.title="Mockup Generator" org.opencontainers.image.licenses="AGPL-3.0-or-later"
+LABEL org.opencontainers.image.title="Mesis" org.opencontainers.image.licenses="AGPL-3.0-or-later"
 RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv
 COPY package.json package-lock.json ./
