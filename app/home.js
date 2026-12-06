@@ -10,7 +10,7 @@ const nameOf = p => p.split(/[\\/]/).pop().replace(/\.(mes|mockup)$/i, ''), fold
 export async function homePage(api) {
   if (document.getElementById('home')) return
   const d = document.createElement('dialog'), c = api.current; d.id = 'home'; d.setAttribute('aria-label', 'Home')
-  d.innerHTML = `<header><img src="logo.svg" alt="" width="28" height="28"><b>Mesis</b></header>
+  d.innerHTML = `<header><img src="mesis.png" alt="" width="28" height="28"><b>Mesis</b></header>
    <div class="page"><div class="top"><section class="cur"${c.empty ? ' hidden' : ''}><h2>Open now</h2><button class="card wide" id="homego"><img alt="" src="${c.pic}"><span><b>${esc(c.name)}</b><small>${esc(c.garment)}</small><small>${c.file ? (c.saved ? 'Saved' : 'Has unsaved changes') : 'Not saved to a file yet'}</small><em>Continue ${icon('right')}</em></span></button></section>
     <section class="new"><h2>New design<button class="quiet" id="homeopen">Open a file…</button></h2><div class="gar"></div></section></div>
    <section class="rec"><h2>Recent files<input id="homefind" type="search" placeholder="Search" aria-label="Search recent files" spellcheck="false"></h2><div class="grid"></div></section></div>`
