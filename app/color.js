@@ -1,4 +1,4 @@
-// Colour maths, and the Colour tab: what to colour, wheel, sliders, harmonies, swatches.
+// Color maths, and the Color tab: what to color, wheel, sliders, harmonies, swatches.
 import {esc, clamp} from './core.js'
 import {icon, iconBtn, keepFocus} from './icons.js'
 
@@ -15,28 +15,28 @@ export function readHex(t) {
 export function toHsv(hex) { const [r, g, b] = toRgb(hex).map(v => v / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b), h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return {h: h * 60, s: M ? d / M * 100 : 0, v: M * 100} }
 export function toHex({h, s, v}) { const f = n => { const k = (n + h / 60) % 6; return (v - v * s / 100 * Math.max(0, Math.min(k, 4 - k, 1))) * 2.55 }; return rgbHex([f(5), f(3), f(1)]) }
 export const HARMONY = {none: ['Harmony off', []], comp: ['Complementary', [180]], split: ['Split complementary', [150, 210]], ana: ['Analogous', [-30, 30]], tri: ['Triadic', [120, 240]], tet: ['Tetradic', [90, 180, 270]], shade: ['Shades', null]}
-/** the other colours of a scheme */
+/** the other colors of a scheme */
 export function harmony(mode, c) { const H = HARMONY[mode]?.[1]; return H ? H.map(d => ({...c, h: (c.h + d + 360) % 360})) : H === null ? [-50, -25, 25, 50].map(d => ({...c, v: clamp(c.v + d, 8, 100)})).filter((q, i, a) => Math.abs(q.v - c.v) > 4 && a.findIndex(x => x.v === q.v) === i) : [] }
 
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage[k] || '[]').filter(c => HEX.test(c)); localStorage[k] = JSON.stringify(v) } catch { return [] } }
 /**
  * api: {targets(): [{key, label, value, own, small, follows, set(hex|null), reset}], live(), commit(), artwork(): [hex], say(text, bad)}
- * reset = label of the button that clears the colour (only when it may be cleared). Returns {render(), pick(key), dropper()}
+ * reset = label of the button that clears the color (only when it may be cleared). Returns {render(), pick(key), dropper()}
  */
 export function colorPanel(box, presets, api) {
-  box.innerHTML = `<div id="targets" role="radiogroup" aria-label="What to colour"></div>
-   <details id="single"><summary>Single panels</summary><div id="panelColors" role="radiogroup" aria-label="Panel to colour"></div></details>
-   <details id="inkbox" open><summary>Inks in the artwork</summary><div id="inkColors" role="radiogroup" aria-label="Ink to recolour"></div></details>
-   <div id="colors"><div class="chead"><button type="button" id="was" title="Back to the colour it was"><i></i><b></b></button><span id="cname"></span><input class="hex" aria-label="Colour code" maxlength="24" spellcheck="false">${iconBtn('dropper', 'Pick a colour from the screen (I)')}</div>
-    <canvas id="wheel" width="440" height="440" aria-hidden="true" data-hint="Drag to pick a colour. Shift = fine, Ctrl = 15° steps"></canvas>
+  box.innerHTML = `<div id="targets" role="radiogroup" aria-label="What to color"></div>
+   <details id="single"><summary>Single panels</summary><div id="panelColors" role="radiogroup" aria-label="Panel to color"></div></details>
+   <details id="inkbox" open><summary>Inks in the artwork</summary><div id="inkColors" role="radiogroup" aria-label="Ink to recolor"></div></details>
+   <div id="colors"><div class="chead"><button type="button" id="was" title="Back to the color it was"><i></i><b></b></button><span id="cname"></span><input class="hex" aria-label="Color code" maxlength="24" spellcheck="false">${iconBtn('dropper', 'Pick a color from the screen (I)')}</div>
+    <canvas id="wheel" width="440" height="440" aria-hidden="true" data-hint="Drag to pick a color. Shift = fine, Ctrl = 15° steps"></canvas>
     <div class="cmode"><div class="seg" role="group" aria-label="Slider type"><button type="button" data-m="hsv">HSB</button><button type="button" data-m="rgb">RGB</button></div><button type="button" id="creset" class="quiet"></button></div>
     <div id="sliders"></div>
-    <div class="crow2"><select id="harm" aria-label="Harmony">${Object.entries(HARMONY).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('')}</select><div id="harmony" class="sws" role="group" aria-label="Matching colours"></div></div></div>
-   <h3>Fabric</h3><div id="swatches" class="sws" role="group" aria-label="Fabric colours"></div>
-   <div id="garsec"><h3>On this garment</h3><div id="garsw" class="sws" role="group" aria-label="Colours on this garment"></div></div>
-   <div id="artsec"><h3>In your artwork</h3><div id="artsw" class="sws" role="group" aria-label="Colours in your artwork"></div></div>
-   <h3>Saved<button type="button" id="csave" class="quiet">${icon('plus')}Save this colour</button></h3><div id="saved" class="sws" role="group" aria-label="Saved colours"></div>
-   <div id="recsec"><h3>Recent</h3><div id="recent" class="sws" role="group" aria-label="Recent colours"></div></div>`
+    <div class="crow2"><select id="harm" aria-label="Harmony">${Object.entries(HARMONY).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('')}</select><div id="harmony" class="sws" role="group" aria-label="Matching colors"></div></div></div>
+   <h3>Fabric</h3><div id="swatches" class="sws" role="group" aria-label="Fabric colors"></div>
+   <div id="garsec"><h3>On this garment</h3><div id="garsw" class="sws" role="group" aria-label="Colors on this garment"></div></div>
+   <div id="artsec"><h3>In your artwork</h3><div id="artsw" class="sws" role="group" aria-label="Colors in your artwork"></div></div>
+   <h3>Saved<button type="button" id="csave" class="quiet">${icon('plus')}Save this color</button></h3><div id="saved" class="sws" role="group" aria-label="Saved colors"></div>
+   <div id="recsec"><h3>Recent</h3><div id="recent" class="sws" role="group" aria-label="Recent colors"></div></div>`
   const $ = s => box.querySelector(s), cv = $('#wheel'), x = cv.getContext('2d'), N = cv.width, R = N / 2 - 16
   let active = 'base', c = {h: 0, s: 0, v: 0}, was = null, mode = 'hsv', disc = null
   const all = () => api.targets(), cur = () => { const T = all(); return T.find(t => t.key === active) || T[0] }, hex = () => toHex(c)
@@ -93,14 +93,14 @@ export function colorPanel(box, presets, api) {
     const gar = [...new Set(T.filter(q => !q.ink && q.key !== 'bg' && q.key !== 'art' && q.key !== t.key && q.value).map(q => q.value))]; $('#garsec').hidden = !gar.length; keepFocus($('#garsw'), () => $('#garsw').replaceChildren(...gar.map(q => sw(q))))
     const art = api.artwork(), rec = store('recent'), sv = store('saved'); $('#artsec').hidden = !art.length; keepFocus($('#artsw'), () => $('#artsw').replaceChildren(...art.map(q => sw(q))))
     $('#recsec').hidden = !rec.length; keepFocus($('#recent'), () => $('#recent').replaceChildren(...rec.map(q => sw(q))))
-    keepFocus($('#saved'), () => { $('#saved').replaceChildren(...sv.map(q => sw(q, '', () => { store('saved', store('saved').filter(o => o !== q)); render() }))); if (!sv.length) $('#saved').innerHTML = '<span class="hint">Colours you save stay here for every design.</span>' })
+    keepFocus($('#saved'), () => { $('#saved').replaceChildren(...sv.map(q => sw(q, '', () => { store('saved', store('saved').filter(o => o !== q)); render() }))); if (!sv.length) $('#saved').innerHTML = '<span class="hint">Colors you save stay here for every design.</span>' })
     values()
   }
-  async function dropper() { if (!window.EyeDropper) return api.say('The screen colour picker is not available here', true); try { const v = readHex((await new EyeDropper().open()).sRGBHex.replace(/^rgba?\(|\)$/g, '')); if (v) { sync(v); apply(v, true) } } catch { /* Esc */ } }
+  async function dropper() { if (!window.EyeDropper) return api.say('The screen color picker is not available here', true); try { const v = readHex((await new EyeDropper().open()).sRGBHex.replace(/^rgba?\(|\)$/g, '')); if (v) { sync(v); apply(v, true) } } catch { /* Esc */ } }
 
   $('#swatches').append(...presets.map(([n, v]) => sw(v, n)))
   for (const b of box.querySelectorAll('[data-m]')) b.onclick = () => { mode = b.dataset.m; sliders(); values() }
-  $('.hex').onchange = e => { const v = readHex(e.target.value); if (v) { sync(v); apply(v, true) } else { api.say('Type a colour code like #1F2F4F', true); e.target.value = hex().toUpperCase() } }
+  $('.hex').onchange = e => { const v = readHex(e.target.value); if (v) { sync(v); apply(v, true) } else { api.say('Type a color code like #1F2F4F', true); e.target.value = hex().toUpperCase() } }
   $('.chead .ib').onclick = dropper; $('#creset').onclick = () => { cur().set(null); api.live(); api.commit(); render() }
   $('#was').onclick = () => { const v = was; if (v) { sync(v); apply(v, true) } }
   $('#csave').onclick = () => { const v = hex(); store('saved', [...store('saved').filter(q => q !== v), v].slice(-48)); render() }

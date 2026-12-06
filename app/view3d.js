@@ -42,7 +42,7 @@ const finishes = sh => {
     .replace('#include <lights_physical_fragment>', THREE.ShaderChunk.lights_physical_fragment.replace('material.sheenColor = sheenColor;', 'material.sheenColor = sheenColor * (1. - fxC);') + `
 material.specularColor = mix(material.specularColor, vec3(.2), fxG); material.specularColorBlended = mix(material.specularColorBlended, vec3(.2), fxG); material.specularF90 = max(material.specularF90, fxG);`)
 }
-/** light presets: env = light from all around, key = main light, rim = light from behind, fill = second rim on the other side, warm = colour of the key */
+/** light presets: env = light from all around, key = main light, rim = light from behind, fill = second rim on the other side, warm = color of the key */
 export const LIGHTS = {studio: ['Studio', {env: .42, key: 2.2, rim: .9, fill: 0}], soft: ['Soft', {env: .85, key: 1, rim: .5, fill: 0}], bright: ['Catalogue', {env: 1.25, key: .75, rim: 0, fill: 0}], edge: ['Edge light', {env: .3, key: 1.5, rim: 4.2, fill: 4.2}], drama: ['Dramatic', {env: .1, key: 3, rim: 1.8, fill: .4}], warm: ['Golden hour', {env: .35, key: 2.6, rim: 1.4, fill: 0, warm: '#ffeedb'}]}
 export function createView(host) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'})
@@ -80,7 +80,7 @@ export function createView(host) {
       if (cur) { s.remove(cur); dispose(cur) }
       cur = g; s.add(g); solid = []; g.traverse(m => { if (m.isMesh && !/^(Trim|Metal|Drawstrings|Thread|Eyelets)$/.test(m.material.name)) solid.push(m) }); g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/^(Fabric|Inside|Rib|InsideRib)$/.test(m.material.name)) { const a = m.material, b = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(b, a); b.defines = {STANDARD: '', PHYSICAL: ''}; b.name = a.name; b.sheen = 1; b.sheenRoughness = .55; b.sheenColor = new THREE.Color(0, 0, 0); m.material = b; a.dispose() } if (/^(Fabric|Rib)$/.test(m.material.name)) m.material.onBeforeCompile = finishes; else if (/^Inside/.test(m.material.name)) m.material.onBeforeCompile = decode; m.geometry.boundsTree = new MeshBVH(m.geometry, {maxLeafSize: 10}); m.raycast = acceleratedRaycast } }); box.setFromObject(g); box.getCenter(centre); tex = null; return true
     },
-    /** colours: {base, rib, thread, cord}; canvas = the painted pattern atlas */
+    /** colors: {base, rib, thread, cord}; canvas = the painted pattern atlas */
     material(canvas, colors, inside) {
       if (!cur) return
       if (tex?.image !== canvas) { tex = canvas.__tex || (canvas.__tex = Object.assign(new THREE.CanvasTexture(canvas), {flipY: false, anisotropy: 16})) }

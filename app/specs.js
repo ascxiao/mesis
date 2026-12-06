@@ -33,7 +33,7 @@ const BASE = {
   hoodie: {label: 'Hoodie', kind: 'fleece', long: true, hood: true, cord: 'Drawcord', m: {...hoodFleece, L: [71, 71], CH: [58, 58], HEM: [55, 55], SW: [52, 52], SL: [61, 61], AH: [25, 22.3], BIC: [22.5, 21.7], CUFF: [9, 8.8], NW: [20, 21.5], ND: [9.5, 10], NDB: [2, 2.4], BDW: [47, 51.1], HDH: [37, 32.5], HDW: [26, 30], PKW: [35, 34], PKH: [19, 18]}},
   tank: {label: 'Tank', kind: 'tank', m: {L: [71, 71], CH: [51, 51], HEM: [51, 51], SW: [34, 34], AH: [24, 22.3], NW: [22, 23], ND: [15, 15.5], NDB: [7, 7], RIB: [1.4, 1.4], SLOPE: [3.6, 3.6], HH: [2.2, 2.2]}},
   polo: {label: 'Polo', kind: 'polo', collar: 'fold', close: 'polo', cord: 'Buttons', m: {L: [73, 72], CH: [55, 55.5], HEM: [54, 54.5], SW: [47, 47], SL: [23, 23.1], AH: [23, 21.9], BIC: [20, 20.7], CUFF: [16, 16.2], NW: [18, 18.2], ND: [8.5, 8.4], NDB: [2, 2.2], SLOPE: [4.5, 4.6], HH: [2.2, 2.2], CFH: [2.5, 2.6], CPT: [6.5, 6.4], PLK: [16, 16.6]}},
-  // Outerwear. collar: stand | fold; close: zip | snap | button; shell = cuffs and waistband in the main fabric; cord = what the trim colour paints
+  // Outerwear. collar: stand | fold; close: zip | snap | button; shell = cuffs and waistband in the main fabric; cord = what the trim color paints
   windbreaker: {label: 'Windbreaker', kind: 'jacket', long: true, collar: 'stand', close: 'zip', shell: true, cord: 'Zip', yoke: [22, 18], welt: [16.5, 50], m: {L: [68, 68], CH: [57, 58], HEM: [55, 56], SW: [49, 50], SL: [63, 62.5], AH: [25.5, 23.1], BIC: [23, 22.8], CUFF: [10, 10.2], NW: [19.5, 20], ND: [8.5, 8.5], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [6.5, 6.5], CFH: [3.5, 3.5], BDH: [3.5, 3.5], BDW: [50, 50.4]}},
   bomber: {label: 'Bomber', kind: 'jacket', long: true, collar: 'stand', close: 'zip', cord: 'Zip tape', welt: [16.5, 45], m: {L: [66, 65.5], CH: [58, 58], HEM: [55, 55], SW: [49, 49.5], SL: [63, 62.5], AH: [25, 23.1], BIC: [22.5, 22.9], CUFF: [9, 8.6], NW: [19, 20], ND: [8.5, 8.8], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [5, 5], CFH: [6.5, 6.5], BDH: [6.5, 6.5], BDW: [46, 47.3]}},
   varsity: {label: 'Varsity', kind: 'jacket', long: true, collar: 'stand', close: 'snap', cord: 'Snaps', welt: [16.5, 45], m: {L: [67, 67], CH: [58, 58], HEM: [55, 55], SW: [49.5, 50], SL: [63, 62.5], AH: [25, 23.1], BIC: [22.5, 22.8], CUFF: [9, 8.6], NW: [19, 20], ND: [9, 9.5], NDB: [2.2, 2.2], SLOPE: [4.5, 5.8], COL: [4.5, 4.5], CFH: [6.5, 6.5], BDH: [6.5, 6.5], BDW: [47, 48.4]}},
@@ -81,7 +81,7 @@ export function construction(name, m, unit) {
   const G = garment(name), c = G.m, L = k => `${fmtLen(m[k], unit)} ${unit}`
   if (G.kind === 'cap') return [['Crown', 'Six panels, front two with fused buckram', 'Lockstitch 301, seams covered with tape inside'], ['Seams', 'Topstitched both sides', 'Double row, 6 mm apart'], ['Brim', 'Pre-curved PE insert, fabric wrapped', 'Six rows of lockstitch, 6 mm apart'], ['Sweatband', 'Cotton twill, turned inside', 'Lockstitch 301'], ['Eyelets', 'Six, embroidered, matching thread', ''], ['Button', 'Fabric covered', ''], ['Closure', 'Self-fabric strap with metal buckle', 'Lockstitch 301, bar tacks']]
   if (G.kind === 'sock') return [['Cuff', `1x1 rib with elastane, ${L('CFH')}`, 'Knitted in'], ['Leg and foot', 'Single jersey, 168 needles', 'Knitted to shape'], ['Heel', 'Reciprocated Y heel', 'Knitted in'], ['Toe', 'Hand-linked or Rosso seam, flat inside', 'Linked'], ['Artwork', 'Knitted jacquard unless the placement page names another method', ''], ['Finishing', 'Boarded, paired and tagged', '']]
-  if (G.kind === 'strap') return [['Strap', `Flat polyester ribbon, ${L('SWD')} wide, heat-cut edges`, 'Woven'], ['Print', 'Both sides, colour to the edges unless the placement page says otherwise', 'Dye sublimation'], ['Ends', G.hooks ? 'Each end folded 2.8 cm through its own D-ring' : 'Ends laid together, folded 2.8 cm through the ' + (G.m.BKL ? 'buckle' : 'D-ring'), 'Cap rivet'], ...(G.m.BKL ? [['Buckle', `Side-release plastic buckle, ${L('BKL')} closed`, 'Strap folded round the bar, cap rivet'], ['Detachable strap', `${L('TAB')}, doubled, folded through the buckle and the D-ring`, 'Cap rivet']] : []), ['Hook', `Metal swivel trigger hook, ${L('HKL')}${G.hooks ? ', two' : ''}`, '']]
+  if (G.kind === 'strap') return [['Strap', `Flat polyester ribbon, ${L('SWD')} wide, heat-cut edges`, 'Woven'], ['Print', 'Both sides, color to the edges unless the placement page says otherwise', 'Dye sublimation'], ['Ends', G.hooks ? 'Each end folded 2.8 cm through its own D-ring' : 'Ends laid together, folded 2.8 cm through the ' + (G.m.BKL ? 'buckle' : 'D-ring'), 'Cap rivet'], ...(G.m.BKL ? [['Buckle', `Side-release plastic buckle, ${L('BKL')} closed`, 'Strap folded round the bar, cap rivet'], ['Detachable strap', `${L('TAB')}, doubled, folded through the buckle and the D-ring`, 'Cap rivet']] : []), ['Hook', `Metal swivel trigger hook, ${L('HKL')}${G.hooks ? ', two' : ''}`, '']]
   if (G.kind === 'jacket') return jacketRows(G, L)
   const fl = G.kind === 'fleece', rows = [['Side seams', 'Overlocked', '4-thread overlock 514'], ['Shoulder seams', 'Overlocked, shoulder-to-shoulder tape', '4-thread overlock 514 + twin needle'], ['Neck tape', 'Self-fabric or herringbone, inside back neck', 'Lockstitch 301']]
   if (G.kind === 'polo') rows.push(['Collar', `Flat-knit rib, ${L('CPT')} points, tipped neck seam`, 'Overlock 514, covered with tape'], ['Placket', `Two-piece, ${L('PLK')} long, 3.4 cm wide, fused`, 'Lockstitch 301, box stitch at the lower edge'], ['Buttons', 'Three, horizontal top buttonhole, others vertical', 'Lockstitch buttonholes'])
@@ -106,7 +106,7 @@ function jacketRows(G, L) {
   rows.push(['Cuffs', G.shell ? (d ? `Self fabric, ${L('CFH')}, one button` : `Self fabric, ${L('CFH')}, elastic inside`) : `1x1 rib, ${L('CFH')} finished, folded`, d ? 'Lockstitch 301' : '516'], G.m.BDH ? ['Waistband', G.shell ? (d ? `Self fabric, ${L('BDH')}, interlined` : `Self fabric, ${L('BDH')}, elastic inside`) : `1x1 rib, ${L('BDH')} finished, folded`, d ? 'Lockstitch 301' : '516'] : ['Bottom hem', `Turned ${L('HH')}, drawcord with toggles`, 'Lockstitch 301'], ['Stitch density', 'All seams', d ? '3.5 stitches/cm (9 SPI)' : '4 stitches/cm (10 SPI)'])
   return rows
 }
-/** bill of materials: [component, material, placement, quantity] (colour filled by the tech pack) */
+/** bill of materials: [component, material, placement, quantity] (color filled by the tech pack) */
 export function bom(name, info, unit) {
   const G = garment(name), body = [info.fabric, info.gsm && info.gsm + ' g/m²'].filter(Boolean).join(', ')
   const r = [['Main fabric', body, G.kind === 'cap' ? 'Crown, brim, strap' : G.kind === 'sock' ? 'Leg, foot, heel, toe' : G.kind === 'strap' ? 'Strap' : 'Body' + (G.kind === 'tank' ? '' : ', sleeves') + (G.hood ? ', hood, pocket' : ''), 'body', 'per marker']]
@@ -134,14 +134,14 @@ export function limitOf(l, P) {
   return {key, w: cap ? Math.min(d[0], cap[0]) : d[0], h: cap ? Math.min(d[1], cap[1]) : d[1]}
 }
 
-/** the sleeve edge and the bottom edge of a garment: what they are called, and whether they are rib (then they follow the rib colour) or folded fabric (then they follow the body) */
+/** the sleeve edge and the bottom edge of a garment: what they are called, and whether they are rib (then they follow the rib color) or folded fabric (then they follow the body) */
 export function edges(name) {
   const G = garment(name); if (G.kind === 'cap' || G.kind === 'strap') return {}; if (G.kind === 'sock') return {hem: {label: 'Heel and toe', rib: false, at: 'heel and toe'}}
   if (G.shell) return {cuff: {label: 'Cuffs', rib: false, at: 'cuffs', panel: /^cuff/}, hem: G.m.BDH ? {label: 'Waistband', rib: false, at: 'waistband', panel: /^waistband/} : {label: 'Bottom hem', rib: false, at: 'bottom hem'}}
   return {cuff: G.m.CFH ? {label: 'Cuffs', rib: true, at: 'cuffs'} : G.kind === 'tank' ? {label: 'Armholes', rib: true, at: 'armhole binding'} : {label: 'Sleeve hems', rib: false, at: 'sleeve hems'}, hem: G.m.BDH ? {label: 'Waistband', rib: true, at: 'waistband'} : {label: 'Bottom hem', rib: false, at: 'bottom hem'}}
 }
-/** are there rib parts to colour */
+/** are there rib parts to color */
 export const hasRib = name => !garment(name).shell
 export const HEM_CM = {cuff: 2.3, hem: 2.4}      // folded hems on the 3D models
-/** every part's real colour */
+/** every part's real color */
 export function partColors(name, c) { const rib = c.rib || c.base, E = edges(name), of = k => c[k] || (E[k]?.rib ? rib : c.base); return {base: c.base, rib, cuff: of('cuff'), hem: of('hem'), thread: c.thread || c.base, cord: c.cord || c.base} }

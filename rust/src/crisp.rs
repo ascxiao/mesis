@@ -42,7 +42,7 @@ fn grow(src: &[f32], w: usize, h: usize, f: usize, b: f32, c: f32) -> Vec<f32> {
     }
     out
 }
-/// out: w*f x h*f RGBA. pal: the k flat colours of the artwork, or k = 0 for a photo
+/// out: w*f x h*f RGBA. pal: the k flat colors of the artwork, or k = 0 for a photo
 #[no_mangle]
 /// # Safety
 /// pointers come from alloc: w*h*f*f*4 bytes, w*h*4 bytes, k*3 floats
@@ -65,7 +65,7 @@ pub fn enlarge(out: &mut [u8], px: &[u8], w: usize, h: usize, f: usize, pal: &[C
         }
         return;
     }
-    // how much of each colour every source pixel holds; plane k = transparent
+    // how much of each color every source pixel holds; plane k = transparent
     let mut m = vec![vec![0f32; w * h]; k + 1];
     let (mut last, mut mem) = ([0u8; 4], (0usize, 0usize, 0f32));
     let mut have = false;

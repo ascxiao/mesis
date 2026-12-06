@@ -4,9 +4,9 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, the colourways are switched, the design moves to a hoodie that is turned too, and the tech pack editor opens" width="900"></p>
+<p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, the colorways are switched, the design moves to a hoodie that is turned too, and the tech pack editor opens" width="900"></p>
 
-Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colourways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
+Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colorways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
 
 ## What it does
 
@@ -14,14 +14,14 @@ Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped
 - **17 garments** at real measurements: tees, tank, polo, long sleeve, crewneck, hoodie, five jackets, cap, socks and three lanyards.
 - **Artwork and text** placed on a flat panel or right on the 3D garment, with sizes in cm or inches, 25 bundled fonts, arched text, repeats and all-over prints.
 - **Print finishes and fabrics:** puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery; tie-dye, acid and stone washes; jersey, French terry, corduroy, denim, nylon, leather and more.
-- **Colourways:** keep several sets of colours per design. The app warns when artwork would disappear on one of them.
+- **Colorways:** keep several sets of colors per design. The app warns when artwork would disappear on one of them.
 - **Names and numbers:** one picture and print file per player for team orders, with checks for repeated numbers and missing sizes.
 - **Exports:** mockups in six views, store sizes (Shopify, Etsy, Amazon, Instagram, Story), a 6 second turntable MP4, print files, and the design as a `.mes` file you can open again. Files saved as `.mockup`, from before the app was called Mesis, still open.
 - **Tech pack:** a PDF with a technical drawing, artwork placements measured from the neck seam, a graded measurement table, construction, bill of materials and a "still to confirm" list. Every page can be edited before export, and the measurements also come as CSV.
 
 <p align="center"><img src="docs/images/gallery.webp" alt="A sprout tee, a Curio's Pages tee front and back, an Overcast hoodie and cap" width="900"></p>
 
-<p align="center"><img src="docs/images/colourways.webp" alt="The Overcast hoodie from the back in forest, oat and black" width="900"></p>
+<p align="center"><img src="docs/images/colorways.webp" alt="The Overcast hoodie from the back in forest, oat and black" width="900"></p>
 
 ## Quick start
 
@@ -55,7 +55,7 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 |---|---|
 | `app/` | The app: plain JavaScript modules, three.js, no build step. `main.cjs` and `preload.cjs` are the Electron side |
 | `server.mjs`, `Dockerfile` | The browser version: serves `app/` and prints PDFs with headless Chromium. `app/webhost.js` stands in for the desktop side |
-| `rust/` | Embroidery, ink recolouring, washes and sharpening, compiled to `app/fast.wasm` by `build.sh` |
+| `rust/` | Embroidery, ink recoloring, washes and sharpening, compiled to `app/fast.wasm` by `build.sh` |
 | `models/src/` | Sewing patterns, the cloth simulation that drapes them, and the Blender export |
 | `models/out/` | The finished garments the app loads: a `.glb` mesh and a `.json` file of printable panels each |
 | `build/` | The app icon. The installer settings are under `build` in `package.json` |

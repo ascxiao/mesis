@@ -148,7 +148,7 @@ export function placement(l, meta, assets) {
 }
 export function insidePoly(out, [x, y]) { let n = 0; for (const c of crossings(out, x)) if (c > y) n++; return n % 2 === 1 }
 
-/** dominant colours of RGBA pixels: [{hex, share}], plus `flat` = the listed colours cover nearly everything */
+/** dominant colors of RGBA pixels: [{hex, share}], plus `flat` = the listed colors cover nearly everything */
 export function palette(px, max = 6) {
   const m = new Map(); let n = 0
   for (let i = 0; i < px.length; i += 4) {
@@ -161,7 +161,7 @@ export function palette(px, max = 6) {
     const q = [r / c, g / c, b / c], o = groups.find(G => Math.hypot(G.c[0] - q[0], G.c[1] - q[1], G.c[2] - q[2]) < 44)
     if (o) o.n += c; else groups.push({c: q, n: c})
   }
-  // the soft edge between two colours is not a colour of its own
+  // the soft edge between two colors is not a color of its own
   const mix = (G, big) => G.n / n < .07 && big.some((A, i) => big.some((B, j) => { if (j <= i) return false; const v = [0, 1, 2].map(k => B.c[k] - A.c[k]), L = v[0] ** 2 + v[1] ** 2 + v[2] ** 2, t = [0, 1, 2].reduce((s, k) => s + (G.c[k] - A.c[k]) * v[k], 0) / (L || 1); return t > .04 && t < .96 && Math.hypot(...[0, 1, 2].map(k => G.c[k] - A.c[k] - v[k] * t)) < 30 }))
   const big = []; let soft = 0; for (const G of groups.sort((a, b) => b.n - a.n)) if (G.n / n > .012) { if (mix(G, big)) soft += G.n; else if (big.length < max) big.push(G) }
   return {colors: big.map(G => ({hex: '#' + G.c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), share: G.n / n})), flat: (soft + big.reduce((s, G) => s + G.n, 0)) / n > .93}
@@ -195,10 +195,10 @@ export function tiles(l, h, [x0, y0, x1, y1]) {
   return out
 }
 /** everything drawn on a panel, bottom to top: its own layers plus repeats that cover the whole garment */
-/** the underside of a lanyard: the same as the front, or (own) with its own colour and artwork. Returns the part that is shown on part n */
+/** the underside of a lanyard: the same as the front, or (own) with its own color and artwork. Returns the part that is shown on part n */
 export const shownOn = (n, meta) => /^inside_/.test(n) && !meta.ownUnder ? n.replace('inside', 'strap') : n
 export function setUnder(meta, own) { meta.ownUnder = !!own; for (const n of ['inside_l', 'inside_r']) if (meta.panels[n]) meta.panels[n].printable = !!own }
-/** every part's colour, with the underside filled in */
+/** every part's color, with the underside filled in */
 export const panelColors = (c, meta) => { const o = {...c.panels}; for (const s of ['l', 'r']) if (meta.panels['inside_' + s]) o['inside_' + s] = meta.ownUnder ? c.panels?.['inside_' + s] || c.under || c.base : c.panels?.['strap_' + s] || c.base; return o }
 const faces = (a, b) => /^inside/.test(a) === /^inside/.test(b)      // front artwork never wraps onto an underside that has its own
 export const layersOn = (list, n0, meta) => layersAt(list, shownOn(n0, meta), meta)

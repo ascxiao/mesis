@@ -12,12 +12,12 @@ function call(arrays, back, f) {
 const flat = cs => new Float32Array(cs.flat())
 /** px RGBA; from, to: lists of [r,g,b] */
 export const inks = (px, from, to) => call([px, flat(from), flat(to)], 1, (p, f, t) => X.inks(p, px.length / 4, f, t, from.length))[0]
-/** px RGBA of the artwork, pal = thread colours [[r,g,b]], ppc = pixels per cm, puff, angle in degrees */
+/** px RGBA of the artwork, pal = thread colors [[r,g,b]], ppc = pixels per cm, puff, angle in degrees */
 export function stitch(px, w, h, pal, ppc, puff, angle, quick) {
   const [st, data] = call([new Float32Array(8 + pal.length), px, flat(pal)], 2, (s, p, c) => X.stitch(p, w, h, c, pal.length, ppc, (puff ? 1 : 0) | (quick ? 2 : 0), angle, s))
   return {data, area: st[0], outline: st[1], thin: st[2], stitches: st[3], satin: st[4], areas: [...st.slice(8)]}
 }
-/** cloth colours of one panel after a dye or wash. p = the 21 numbers listed in rust/src/wash.rs */
+/** cloth colors of one panel after a dye or wash. p = the 21 numbers listed in rust/src/wash.rs */
 export const wash = (w, h, p) => call([new Uint8ClampedArray(w * h * 4), new Float32Array(p)], 1, (o, q) => X.wash(o, w, h, q))[0]
-/** px RGBA enlarged f times with clean edges. pal = its flat colours [[r,g,b]], or [] for a photo */
+/** px RGBA enlarged f times with clean edges. pal = its flat colors [[r,g,b]], or [] for a photo */
 export const crisp = (px, w, h, f, pal) => call([new Uint8ClampedArray(w * h * f * f * 4), px, pal.length ? flat(pal) : new Float32Array(3)], 1, (o, p, c) => X.crisp(o, p, w, h, f, c, pal.length))[0]

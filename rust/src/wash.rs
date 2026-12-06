@@ -33,7 +33,7 @@ fn step(a: f32, b: f32, x: f32) -> f32 {
 fn mix(a: C3, b: C3, t: f32) -> C3 {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
-/// the cloth's own colour with dye taken out of it
+/// the cloth's own color with dye taken out of it
 fn fade(c: C3, t: f32) -> C3 {
     let g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
     mix(c, mix([g; 3], [236., 232., 224.], 0.62), t)
@@ -51,7 +51,7 @@ pub struct Wash {
     pub y: [f32; 2],
     pub up: [f32; 2],
 }
-/// colour of the cloth at (x, y) cm
+/// color of the cloth at (x, y) cm
 pub fn at(w: &Wash, x: f32, y: f32) -> C3 {
     let (s, a) = (w.seed.wrapping_mul(7919), w.amt);
     let up = w.up[0] + (w.up[1] - w.up[0]) * ((y - w.y[0]) / (w.y[1] - w.y[0]).max(0.1));
@@ -65,7 +65,7 @@ pub fn at(w: &Wash, x: f32, y: f32) -> C3 {
             let c = mix(w.base, w.c2, step(0.5, 0.72, f) * a);
             mix(c, w.c3, step(0.54, 0.76, g) * a * 0.8)
         }
-        // pigment dye: soft uneven colour, worn high points
+        // pigment dye: soft uneven color, worn high points
         2 => {
             let n = fbm(x / 9., y / 9., s, 4) * 0.7 + noise(x * 7., y * 7., s + 5) * 0.3;
             let c = fade(w.base, (0.08 + step(0.3, 0.75, n) * 0.4) * a);
@@ -107,7 +107,7 @@ pub fn at(w: &Wash, x: f32, y: f32) -> C3 {
             let c = mix(c, w.c3, step(0.52, 0.64, m));
             mix(c, [240., 238., 232.], step(0.10, 0.02, (n - 0.49).abs() * 2.) * 0.35)
         }
-        // dip dye: second colour climbs from the bottom
+        // dip dye: second color climbs from the bottom
         7 => {
             let t = up + (fbm(x / 4., y / 12., s, 4) - 0.5) * 0.16 + (noise(x * 1.8, y / 6., s + 2) - 0.5) * 0.03;
             mix(w.c2, w.base, step(a * 0.95 - 0.16, a * 0.95 + 0.16, t))

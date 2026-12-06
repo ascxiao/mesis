@@ -23,7 +23,7 @@ fn d2(a: &C3, b: &C3) -> f32 {
     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
 }
 
-/// Recolours each ink on its own. A pixel is read as a blend of the two inks it lies closest between, so soft edges and shading survive.
+/// Recolors each ink on its own. A pixel is read as a blend of the two inks it lies closest between, so soft edges and shading survive.
 /// from/to: k RGB triples as f32
 #[no_mangle]
 /// # Safety
@@ -186,7 +186,7 @@ fn outlines(w: usize, h: usize, lab: &[u8]) -> Vec<(u8, Vec<(f32, f32)>)> {
 }
 
 /// Turns artwork into stitches. px is replaced by the sewn picture.
-/// pal: k thread colours (RGB f32). ppc: pixels per cm on the garment. kind: 1 = 3D puff, 2 = quick (no numbers). angle: fill direction in degrees.
+/// pal: k thread colors (RGB f32). ppc: pixels per cm on the garment. kind: 1 = 3D puff, 2 = quick (no numbers). angle: fill direction in degrees.
 /// stats: [area cm2, outline cm, share of the area that is thinner than 0.8 mm, stitches, share of the area in satin columns, pixels per thread 0..k as area cm2 from index 8]
 #[no_mangle]
 /// # Safety
@@ -216,7 +216,7 @@ pub fn sew(px: &mut [u8], w: usize, h: usize, pal: &[C3], ppc: f32, puff: bool, 
         })
         .collect();
     for _ in 0..2 {
-        // the blur between two colours must not become a thin line of a third one
+        // the blur between two colors must not become a thin line of a third one
         let src = lab.clone();
         for y in 1..h - 1 {
             for x in 1..w - 1 {
@@ -357,7 +357,7 @@ pub fn sew(px: &mut [u8], w: usize, h: usize, pal: &[C3], ppc: f32, puff: bool, 
         }
     }
 
-    // 4. colour x light, soft dark line where two threads meet
+    // 4. color x light, soft dark line where two threads meet
     for i in 0..w * h {
         let l = lab[i];
         let p = &mut px[i * 4..i * 4 + 4];

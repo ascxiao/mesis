@@ -1,7 +1,7 @@
 // Background remover for plain, checkerboard ("fake transparency") and line-grid backgrounds. Pure: works on RGBA arrays, tested by test.mjs.
 const d2 = (px, i, c) => { const a = px[i] - c[0], b = px[i + 1] - c[1], e = px[i + 2] - c[2]; return a * a + b * b + e * e }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-/** squared distance from a pixel to the line between two colours (covers blurred edges between squares or around grid lines) */
+/** squared distance from a pixel to the line between two colors (covers blurred edges between squares or around grid lines) */
 function seg2(px, i, A, B) {
   const v = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = v[0] ** 2 + v[1] ** 2 + v[2] ** 2 || 1
   const t = Math.min(1, Math.max(0, ((px[i] - A[0]) * v[0] + (px[i + 1] - A[1]) * v[1] + (px[i + 2] - A[2]) * v[2]) / L))
@@ -22,7 +22,7 @@ export function detect(px, w, h) {
   let hit = 0, all = 0; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (y < band || y >= h - band || x < band || x >= w - band) { all++; if (ok((y * w + x) * 4)) hit++ }
   return {colors: cs, cover: hit / all, transparent: false, checker: cs.length >= 2 ? fitChecker(px, w, h, cs[0], cs[1]) : null}
 }
-/** finds square size and offset of a checkerboard from the colour changes along the edges; null if it is not one */
+/** finds square size and offset of a checkerboard from the color changes along the edges; null if it is not one */
 function fitChecker(px, w, h, A, B) {
   const tol = Math.max(64, dist(A, B) ** 2 / 4), cls = (x, y) => { const i = (y * w + x) * 4, a = d2(px, i, A), b = d2(px, i, B); return Math.min(a, b) > tol ? -1 : a < b ? 0 : 1 }
   const axis = (len, at) => {       // at(line, p) -> class; returns {s, o} from the best-fitting lines
@@ -61,7 +61,7 @@ export function removeBackground(px, w, h, det, {tol = 30, holes = true, clicks 
   const like = new Uint8Array(N), pair = det.colors.length > 1 ? [det.colors[0], det.colors[1]] : null, segT = T * .55
   for (let k = 0, i = 0; k < N; k++, i += 4) {
     if (px[i + 3] < 16) { like[k] = 1; continue }
-    if (ck) {      // a checkerboard says which of its two colours belongs at each spot, so white artwork on a grey square is kept
+    if (ck) {      // a checkerboard says which of its two colors belongs at each spot, so white artwork on a grey square is kept
       const x = k % w, y = k / w | 0, fx = (x + .5 - ck.ox) / ck.sx, fy = (y + .5 - ck.oy) / ck.sy, ix = Math.floor(fx), iy = Math.floor(fy), want = ck.first[(ix + iy) & 1]
       if (d2(px, i, want) < T) { like[k] = 1; continue }
       const ex = Math.min(fx - ix, ix + 1 - fx) * ck.sx, ey = Math.min(fy - iy, iy + 1 - fy) * ck.sy
@@ -84,7 +84,7 @@ export function removeBackground(px, w, h, det, {tol = 30, holes = true, clicks 
         const [A, B] = ck ? ck.first : pair
         let a = 0, b = 0; for (let j = from; j < tail; j++) { const i = q[j] * 4; d2(px, i, A) < d2(px, i, B) ? a++ : b++ }
         if (!ck) keep = Math.min(a, b) < area * .02
-        else if (Math.min(a, b) < area * .12) {      // one square colour only: a small real hole, or white artwork broken up along the squares. Artwork is edged by the wrong square colour.
+        else if (Math.min(a, b) < area * .12) {      // one square color only: a small real hole, or white artwork broken up along the squares. Artwork is edged by the wrong square color.
           let edge = 0, wrong = 0; for (let j = from; j < tail; j++) for (const n of [q[j] - 1, q[j] + 1, q[j] - w, q[j] + w]) if (!like[n]) { edge++; if (Math.min(d2(px, n * 4, A), d2(px, n * 4, B)) < T) wrong++ }
           keep = wrong > edge * .2
         }
@@ -109,7 +109,7 @@ export function removeBackground(px, w, h, det, {tol = 30, holes = true, clicks 
     if (mask[k]) continue; const x = k % w, y = k / w | 0; let rim = 0
     for (let r = 1; r <= 2 && !rim; r++) if ((x >= r && mask[k - r]) || (x < w - r && mask[k + r]) || (y >= r && mask[k - r * w]) || (y < h - r && mask[k + r * w])) rim = r
     if (!rim) continue
-    const i = k * 4, bg = nearBg(x, y, i); let far = null, fd = -1      // the cleanest artwork colour close by
+    const i = k * 4, bg = nearBg(x, y, i); let far = null, fd = -1      // the cleanest artwork color close by
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (mask[j]) continue; const D = d2(px, j * 4, bg); if (D > fd) { fd = D; far = j * 4 } }
     const fg = Math.sqrt(fd), a = fg < 20 ? 1 : Math.min(1, Math.sqrt(d2(px, i, bg)) / (fg * .96))
     if (a > .98) continue

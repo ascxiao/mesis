@@ -1,4 +1,4 @@
-// Text artwork: layout, shapes, outline and block shadow, drawn to a picture. Colours are fixed inks, so recolouring and colourways work exactly as for images.
+// Text artwork: layout, shapes, outline and block shadow, drawn to a picture. Colors are fixed inks, so recoloring and colorways work exactly as for images.
 import {clamp} from './core.js'
 
 /** fonts that come with the app (open licences, see fonts/README.md): name -> [file, look] */
@@ -13,7 +13,7 @@ export function cleanText(t) {
   const b = blankText(), n = (k, lo, hi) => Number.isFinite(t[k]) ? clamp(t[k], lo, hi) : b[k], hex = v => /^#[0-9a-f]{6}$/i.test(v)
   return {s: t.s.slice(0, 400), font: typeof t.font === 'string' && /^[^"'\\;{}<>]{1,80}$/.test(t.font) ? t.font : b.font, bold: !!t.bold, italic: !!t.italic, track: n('track', -30, 200), lead: n('lead', 40, 300), align: Object.hasOwn(ALIGN, t.align) ? t.align : b.align, shape: Object.hasOwn(SHAPES, t.shape) ? t.shape : 'none', bend: n('bend', -100, 100), line: n('line', 0, 30), shade: n('shade', 0, 60), sang: n('sang', -180, 180), fill: hex(t.fill) ? t.fill : b.fill, ink2: hex(t.ink2) ? t.ink2 : b.ink2, k: n('k', .001, 1000), cap: n('cap', .05, 3)}
 }
-/** the inks this text uses, for the Colour tab */
+/** the inks this text uses, for the Color tab */
 export const textInks = t => [{hex: t.fill, label: INK.fill[0], share: 1}, ...(t.line > 0 ? [{hex: t.ink2, label: INK.line[0], share: 1}] : []), ...(t.shade > 0 ? [{hex: INK.shade[1], label: INK.shade[0], share: 1}] : [])]
 const fontOf = (t, px) => `${t.italic ? 'italic ' : ''}${t.bold ? '700 ' : ''}${px}px "${t.font}", sans-serif`
 /** resolves when the font can be drawn */

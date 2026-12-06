@@ -15,7 +15,7 @@ export function handles(x, l, h, k, tol, px = 1) {
   path(); x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 3.4 * px; x.stroke(); path(); x.strokeStyle = '#fff'; x.lineWidth = 1.7 * px; x.stroke()
   for (const c of [...C, R]) { x.beginPath(); c === R ? x.arc(...c, rr, 0, 7) : x.rect(c[0] - rr * .8, c[1] - rr * .8, rr * 1.6, rr * 1.6); x.fillStyle = c === R ? '#5b9bff' : '#fff'; x.fill(); x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 1.4 * px; x.stroke() }
 }
-/** folded hem in its own colour on this panel, or null */
+/** folded hem in its own color on this panel, or null */
 function foldOf(n, P, E, p) {
   const k = p.regions ? 'hem' : ['cuff', 'hem'].find(q => E[q]?.panel?.test(n)) || (n === 'front' || n === 'back' ? 'hem' : /^sleeve/.test(n) ? 'cuff' : null); if (!k || !E[k] || E[k].rib || !P.colors[k]) return null
   const whole = E[k].panel; if (whole && !whole.test(n)) return null

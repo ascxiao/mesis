@@ -9,7 +9,7 @@ import {icon, iconBtn, fillIcons, keepFocus} from './icons.js'
 import {openPackEditor} from './packedit.js'
 import {openBgDialog, backgroundOf, pixels} from './bgui.js'
 import {colorPanel, HEX, toRgb} from './color.js'
-import {loadFast, inks as recolour, stitch, crisp} from './fast.js'
+import {loadFast, inks as recolor, stitch, crisp} from './fast.js'
 import {encode} from './mp4.js'
 import {numberFields} from './num.js'
 import {commands} from './menu.js'
@@ -23,13 +23,13 @@ import {garmentPicker, ORDER as GARMENTS} from './picker.js'
 
 const $ = id => document.getElementById(id), host = window.host, uid = () => crypto.randomUUID()
 const savedLimits = () => { try { return cleanLimits(JSON.parse(localStorage.limits || '{}')) } catch { return {} } }, cleanLimits = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => k in METHODS && (v === null || (Array.isArray(v) && v.length === 2 && v.every(n => n > 0 && n < 500)))))
-const blank = () => ({v: 1, garment: 'tee', lastBody: 'tee', colors: {base: '#e8e6e1', rib: null, cuff: null, hem: null, thread: null, cord: null, under: null, panels: {}, wash: null}, surface: 'auto', under: 'same', roster: '', bg: '#e4e3df', light: {p: 'studio', b: 1, a: 0}, limits: savedLimits(), layers: [], assets: {}, way: 'w1', ways: [{id: 'w1', name: 'Colourway 1', colors: {}, tints: {}, colorName: '', pantone: ''}],      // ways = saved sets of colours; the one in use is copied here on every change
+const blank = () => ({v: 1, garment: 'tee', lastBody: 'tee', colors: {base: '#e8e6e1', rib: null, cuff: null, hem: null, thread: null, cord: null, under: null, panels: {}, wash: null}, surface: 'auto', under: 'same', roster: '', bg: '#e4e3df', light: {p: 'studio', b: 1, a: 0}, limits: savedLimits(), layers: [], assets: {}, way: 'w1', ways: [{id: 'w1', name: 'Colorway 1', colors: {}, tints: {}, colorName: '', pantone: ''}],      // ways = saved sets of colors; the one in use is copied here on every change
   spec: {unit: 'cm', basis: 'retail', base: 'M', sizes: ['S', 'M', 'L', 'XL', '2XL'], rows: {}},
   info: {style: '', number: '', brand: '', season: '', designer: '', supplier: '', ...FABRICS.tee, colorName: '', pantone: '', label: '', care: '', packaging: '', notes: ''}, pack: blankPack()})
 let P = blank(), meta, images = {}, proxies = {}, sel = null, panel = 'front', grid = false, flatMap, undoStack = [], redoStack = [], last = '', garments = [], filePath = null, savedSnap = ''
 const view = createView($('stage')), big = document.createElement('canvas'), small = document.createElement('canvas')
 big.width = big.height = Math.min(4096, view.maxTexture); small.width = small.height = 2048; for (const c of [big, small]) c.getContext('2d', {alpha: false})      // opaque + no sRGB conversion = straight GPU copy, 7 ms instead of 100
-const lining = document.createElement('canvas'); lining.width = lining.height = 256; lining.getContext('2d', {alpha: false})      // inside of the fabric: panel colours, no prints
+const lining = document.createElement('canvas'); lining.width = lining.height = 256; lining.getContext('2d', {alpha: false})      // inside of the fabric: panel colors, no prints
 const shrink = img => { const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)); return createImageBitmap(img, {resizeWidth: Math.max(1, Math.round(img.naturalWidth * k)), resizeHeight: Math.max(1, Math.round(img.naturalHeight * k)), resizeQuality: 'high'}) }
 const proxy = async (id, img) => { proxies[id] = await shrink(img); images[id] = img }
 const layer = () => P.layers.find(l => l.id === sel), also = new Set(), picked = () => P.layers.filter(l => l.id === sel || also.has(l.id)), one = id => { sel = id; also.clear() }      // sel = the main selected layer, also = the others
@@ -46,15 +46,15 @@ let raf = 0, want = {}
 function redraw(o = {}) { Object.assign(want, {live: !!o.live}); raf ||= requestAnimationFrame(() => { raf = 0; paint(want.live) }) }
 const tol3d = () => Math.max(.3, Math.min(meta.panels[panel]?.w || 50, (meta.panels[panel]?.h || 50) * 6, 60) * .016)
 const colsOf = c => partColors(P.garment, c)
-const dyes = new Map()      // recoloured copies of artwork, one small and one full size per layer
-const recolours = l => l.tint || Object.keys(l.inks || {}).length, worn = l => l.finish === 'crack' && !l.stitch, dyedLayer = l => recolours(l) || l.stitch || worn(l)
+const dyes = new Map()      // recolored copies of artwork, one small and one full size per layer
+const recolors = l => l.tint || Object.keys(l.inks || {}).length, worn = l => l.finish === 'crack' && !l.stitch, dyedLayer = l => recolors(l) || l.stitch || worn(l)
 const canvasOf = (img, w, h) => { const c = new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), x = c.getContext('2d', {willReadFrequently: true}); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c }
-const rgbs = cs => cs.map(c => toRgb(c.hex)), inkCache = new WeakMap(), inksOf = l => { if (l.text) return textInks(l.text); const i = proxies[l.asset]; if (!i) return []; if (!inkCache.has(i)) inkCache.set(i, colorsOf(i, 8).colors); return inkCache.get(i) }      // the colours found in a picture
-/** artwork after recolouring, before any stitching */
+const rgbs = cs => cs.map(c => toRgb(c.hex)), inkCache = new WeakMap(), inksOf = l => { if (l.text) return textInks(l.text); const i = proxies[l.asset]; if (!i) return []; if (!inkCache.has(i)) inkCache.set(i, colorsOf(i, 8).colors); return inkCache.get(i) }      // the colors found in a picture
+/** artwork after recoloring, before any stitching */
 function tinted(l, img, full) {
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, up = full && /svg/.test(P.assets[l.asset].mime) ? Math.max(1, 3000 / Math.max(w, h)) : Math.min(1, 6000 / Math.max(w, h)), c = canvasOf(img, w * up, h * up), x = c.getContext('2d')
   if (l.tint) { x.globalCompositeOperation = 'source-in'; x.fillStyle = l.tint; x.fillRect(0, 0, c.width, c.height) }
-  else if (recolours(l)) { const D = x.getImageData(0, 0, c.width, c.height), from = inksOf(l); x.putImageData(new ImageData(recolour(D.data, rgbs(from), from.map(q => toRgb(l.inks[q.hex] || q.hex))), c.width, c.height), 0, 0) }
+  else if (recolors(l)) { const D = x.getImageData(0, 0, c.width, c.height), from = inksOf(l); x.putImageData(new ImageData(recolor(D.data, rgbs(from), from.map(q => toRgb(l.inks[q.hex] || q.hex))), c.width, c.height), 0, 0) }
   return c
 }
 function sewn(l, c, full) {      // thread needs real size: pixels per cm on the garment
@@ -77,9 +77,9 @@ function crispOf(l, img, f) {
 function dye(l, img, full, fine) {
   const f = full && fine ? enlarge(l) : 1; if (f > 1) img = crispOf(l, img, f)
   const k = l.id + (full ? '/full' : ''), key = JSON.stringify([l.tint, l.tint ? 0 : l.inks, l.stitch, l.stitch && l.angle, (l.stitch || worn(l)) && full && Math.round(l.w * 10), worn(l)]), had = dyes.get(k); if (had?.img === img && had.key === key) return had.cv
-  let cv = recolours(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); if (worn(l)) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 3600 / Math.max(w, h)); cv = crack(cv || canvasOf(img, w * k, h * k), l.w) } cv ||= img; dyes.set(k, {img, key, cv}); return cv
+  let cv = recolors(l) ? tinted(l, img, full) : null; if (l.stitch) cv = sewn(l, cv || img, full); if (worn(l)) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 3600 / Math.max(w, h)); cv = crack(cv || canvasOf(img, w * k, h * k), l.w) } cv ||= img; dyes.set(k, {img, key, cv}); return cv
 }
-/** the design as drawn: recoloured and embroidered layers point at their changed picture */
+/** the design as drawn: recolored and embroidered layers point at their changed picture */
 function dyed(Q, fine) {
   const own = l => images[l.asset] && (dyedLayer(l) || (fine && enlarge(l) > 1))
   if (!Q.layers.some(own)) return {P: Q, images, proxies}
@@ -128,11 +128,11 @@ new ResizeObserver(() => redraw()).observe($('flat'))
 
 // ---------- history
 const keepWay = () => Object.assign(P.ways.find(w => w.id === P.way), {colors: structuredClone(P.colors), tints: Object.fromEntries(P.layers.filter(l => l.tint).map(l => [l.id, l.tint])), inks: Object.fromEntries(P.layers.filter(l => Object.keys(l.inks || {}).length).map(l => [l.id, {...l.inks}])), colorName: P.info.colorName, pantone: P.info.pantone})
-const artInks = l => inksOf(P.layers.find(q => q.id === l.id) || l)      // a tech pack layer may carry a recoloured copy of the picture
-const asWay = w => ({...P, colors: w.colors, layers: P.layers.map(l => ({...l, tint: w.tints[l.id] || null, inks: w.inks?.[l.id] || {}}))})      // the design in another colourway, without switching to it
+const artInks = l => inksOf(P.layers.find(q => q.id === l.id) || l)      // a tech pack layer may carry a recolored copy of the picture
+const asWay = w => ({...P, colors: w.colors, layers: P.layers.map(l => ({...l, tint: w.tints[l.id] || null, inks: w.inks?.[l.id] || {}}))})      // the design in another colorway, without switching to it
 function useWay(id) { keepWay(); loadWay(id); commit() }
 function loadWay(id) { const w = P.ways.find(q => q.id === id); P.way = id; P.colors = structuredClone(w.colors); for (const l of P.layers) { l.tint = w.tints[l.id] || null; l.inks = {...w.inks?.[l.id]} } P.info.colorName = w.colorName; P.info.pantone = w.pantone }
-function addWay() { keepWay(); let n = P.ways.length + 1; while (P.ways.some(w => w.name === 'Colourway ' + n)) n++; const w = {...structuredClone(P.ways.find(q => q.id === P.way)), id: uid().slice(0, 8), name: 'Colourway ' + n, colorName: '', pantone: ''}; P.ways.push(w); loadWay(w.id); commit() }
+function addWay() { keepWay(); let n = P.ways.length + 1; while (P.ways.some(w => w.name === 'Colorway ' + n)) n++; const w = {...structuredClone(P.ways.find(q => q.id === P.way)), id: uid().slice(0, 8), name: 'Colorway ' + n, colorName: '', pantone: ''}; P.ways.push(w); loadWay(w.id); commit() }
 function delWay(id) { if (P.ways.length < 2) return; const i = P.ways.findIndex(w => w.id === id), name = P.ways[i].name; P.ways.splice(i, 1); if (P.way === id) loadWay(P.ways[Math.max(0, i - 1)].id); commit(); say(name + ' deleted', false, ['Undo', () => $('undo').click()]) }
 const snap = () => { keepWay(); return JSON.stringify({...P, assets: undefined}) }
 let at
@@ -152,19 +152,19 @@ const serialize = () => { const ids = new Set([...P.layers.map(l => l.asset), ..
   return JSON.stringify({...P, assets: Object.fromEntries(Object.entries(P.assets).filter(([k]) => ids.has(k)))}) }
 
 const labels = new Map()      // snapshot -> what made it
-const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolour', inks: 'Recolour', fit: 'Fit of', span: 'Fit of', turn: 'Fit of', sy: 'Fit of', crisp: 'Sharpness of', stitch: 'Finish of', finish: 'Finish of', text: 'Edit text of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
+const MOVED = {panel: 'Move', x: 'Move', y: 'Move', w: 'Resize', rot: 'Rotate', flip: 'Mirror', opacity: 'Opacity of', visible: 'Show or hide', locked: 'Lock or unlock', tint: 'Recolor', inks: 'Recolor', fit: 'Fit of', span: 'Fit of', turn: 'Fit of', sy: 'Fit of', crisp: 'Sharpness of', stitch: 'Finish of', finish: 'Finish of', text: 'Edit text of', angle: 'Stitch angle of', repeat: 'Repeat of', method: 'Method of', pantone: 'Pantone of', note: 'Note on', name: 'Rename', asset: 'Background of'}
 function describe(a, b) {
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
   if (a.garment !== b.garment) return 'Change to ' + garment(b.garment).label.toLowerCase()
-  if (a.ways.length !== b.ways.length) return b.ways.length > a.ways.length ? 'Add colourway' : 'Delete colourway'
+  if (a.ways.length !== b.ways.length) return b.ways.length > a.ways.length ? 'Add colorway' : 'Delete colorway'
   if (a.way !== b.way) return 'Switch to ' + b.ways.find(w => w.id === b.way)?.name
-  if (!same(a.ways.map(w => w.name), b.ways.map(w => w.name))) return 'Rename colourway'
+  if (!same(a.ways.map(w => w.name), b.ways.map(w => w.name))) return 'Rename colorway'
   const A = new Map(a.layers.map(l => [l.id, l])), B = new Map(b.layers.map(l => [l.id, l])), add = b.layers.filter(l => !A.has(l.id)), gone = a.layers.filter(l => !B.has(l.id)), names = L => L.length > 1 ? L.length + ' images' : L[0].name
   if (add.length) return 'Add ' + names(add); if (gone.length) return 'Delete ' + names(gone)
   const ch = b.layers.filter(l => !same(l, A.get(l.id))); if (ch.length) { const k = Object.keys(MOVED).find(k => !same(ch[0][k], A.get(ch[0].id)[k])); if (k) return MOVED[k] + ' ' + names(ch) }
   if (!same(a.layers.map(l => l.id), b.layers.map(l => l.id))) return 'Reorder layers'
-  if (!same(a.colors, b.colors)) { const N = {base: 'Body', rib: 'Rib', cuff: edges(b.garment).cuff?.label, hem: edges(b.garment).hem?.label, thread: 'Stitching', cord: garment(b.garment).cord || 'Trim'}, k = Object.keys(N).find(k => (a.colors[k] || null) !== (b.colors[k] || null)); return k ? N[k] + ' colour' : a.colors.under !== b.colors.under ? 'Underside colour' : !same(a.colors.wash, b.colors.wash) ? 'Dye or wash' : 'Panel colour' }
-  for (const [k, t] of [['bg', 'Background colour'], ['light', 'Lighting'], ['spec', 'Measurements'], ['info', 'Style details'], ['pack', 'Tech pack pages'], ['limits', 'Print limits'], ['surface', 'Fabric texture'], ['under', 'Underside'], ['roster', 'Names and numbers']]) if (!same(a[k], b[k])) return t
+  if (!same(a.colors, b.colors)) { const N = {base: 'Body', rib: 'Rib', cuff: edges(b.garment).cuff?.label, hem: edges(b.garment).hem?.label, thread: 'Stitching', cord: garment(b.garment).cord || 'Trim'}, k = Object.keys(N).find(k => (a.colors[k] || null) !== (b.colors[k] || null)); return k ? N[k] + ' color' : a.colors.under !== b.colors.under ? 'Underside color' : !same(a.colors.wash, b.colors.wash) ? 'Dye or wash' : 'Panel color' }
+  for (const [k, t] of [['bg', 'Background color'], ['light', 'Lighting'], ['spec', 'Measurements'], ['info', 'Style details'], ['pack', 'Tech pack pages'], ['limits', 'Print limits'], ['surface', 'Fabric texture'], ['under', 'Underside'], ['roster', 'Names and numbers']]) if (!same(a[k], b[k])) return t
   return 'Edit'
 }
 function historyUi() {
@@ -199,7 +199,7 @@ function parse(text) {
   o.pack.hide = arr(K.hide).filter(key); o.pack.order = arr(K.order).filter(key)
   o.pack.pages = arr(K.pages).filter(g => id(g?.id)).map(g => ({id: g.id, ...(typeof g.asset === 'string' && Object.hasOwn(o.assets, g.asset) ? {asset: g.asset} : {})})); o.pack.notes = arr(K.notes).filter(q => id(q?.id) && key(q.page)).map(q => ({id: q.id, page: q.page, x: n(q.x, 50, 0, 100), y: n(q.y, 50, 0, 400), tx: n(q.tx, 40, 0, 100), ty: n(q.ty, 40, 0, 400)}))
   for (const k in o.info) if (typeof d.info?.[k] === 'string') o.info[k] = str(d.info[k], 4000)
-  const ids = new Set(), ways = arr(d.ways).slice(0, 40).filter(w => w && id(w.id) && !ids.has(w.id) && ids.add(w.id)).map(w => ({id: w.id, name: str(w.name, 60) || 'Colourway', colors: cols(w.colors), tints: Object.fromEntries(Object.entries(w.tints || {}).filter(([k, v]) => id(k) && hex(v))), inks: Object.fromEntries(Object.entries(w.inks || {}).filter(([k]) => id(k)).map(([k, v]) => [k, inkMap(v)])), colorName: str(w.colorName, 4000), pantone: str(w.pantone, 4000)}))
+  const ids = new Set(), ways = arr(d.ways).slice(0, 40).filter(w => w && id(w.id) && !ids.has(w.id) && ids.add(w.id)).map(w => ({id: w.id, name: str(w.name, 60) || 'Colorway', colors: cols(w.colors), tints: Object.fromEntries(Object.entries(w.tints || {}).filter(([k, v]) => id(k) && hex(v))), inks: Object.fromEntries(Object.entries(w.inks || {}).filter(([k]) => id(k)).map(([k, v]) => [k, inkMap(v)])), colorName: str(w.colorName, 4000), pantone: str(w.pantone, 4000)}))
   if (ways.length) { o.ways = ways; o.way = ids.has(d.way) ? d.way : ways[0].id; if (o.way !== d.way) o.colors = structuredClone(ways[0].colors) }
   return o
 }
@@ -366,7 +366,7 @@ function targets() {
   return [part('base', 'Body'), ...(hasRib(P.garment) ? [part('rib', G.kind === 'cap' ? 'Trims' : 'Rib', 'Same as body')] : []), ...Object.entries(edges(P.garment)).map(([k, e]) => ({key: k, label: e.label, value: colsOf(c)[k], own: !!c[k], follows: e.rib ? 'As rib' : 'As body', reset: e.rib ? 'Same as rib' : 'Same as body', set: v => { c[k] = v }})), ...(G.kind === 'sock' || G.kind === 'strap' ? [] : [part('thread', 'Stitching', 'Same as body')]), ...(G.cord ? [part('cord', G.cord, 'Same as body')] : []), ...(meta?.ownUnder ? [part('under', 'Underside', 'Same as body')] : []),
     ...(c.wash ? [[2, 'c2'], [3, 'c3']].filter(([i]) => WASHES[c.wash.k][i]).map(([i, k]) => ({key: 'wash' + i, label: WASHES[c.wash.k][i], value: c.wash[k], own: true, set: v => { if (v) c.wash = {...c.wash, [k]: v} }})) : []),
     {key: 'bg', label: 'Background', value: P.bg, own: true, set: v => { P.bg = v; showBg = true; backdrop() }},
-    ...(l && !l.locked ? [{key: 'art', label: 'Artwork: ' + l.name, value: l.tint, own: !!l.tint, follows: recolours(l) ? 'Inks changed' : 'Original', reset: 'Original colours', set: v => { l.tint = v; if (!v) l.inks = {} }},
+    ...(l && !l.locked ? [{key: 'art', label: 'Artwork: ' + l.name, value: l.tint, own: !!l.tint, follows: recolors(l) ? 'Inks changed' : 'Original', reset: 'Original colors', set: v => { l.tint = v; if (!v) l.inks = {} }},
       ...(l.tint ? [] : inksOf(l).map((c, i) => ({key: 'ink:' + c.hex, ink: true, label: c.label || `Ink ${i + 1}, ${Math.max(1, Math.round(c.share * 100))}%`, value: l.inks?.[c.hex] || c.hex, own: !!l.inks?.[c.hex], follows: 'Original', reset: 'Original ink', set: v => { l.inks = {...l.inks}; if (v) l.inks[c.hex] = v; else delete l.inks[c.hex] }})))] : []),
     ...(meta ? Object.entries(meta.panels).filter(([n, p]) => p.material === 'fabric' && (meta.ownUnder || !/^inside_/.test(n))).map(([n]) => ({key: 'p:' + n, small: true, label: panelLabel(n), value: c.panels[n] || (/^inside_/.test(n) && c.under) || c.base, own: !!c.panels[n], reset: /^inside_/.test(n) ? 'Same as the underside' : 'Same as body', set: v => { if (v) c.panels[n] = v; else delete c.panels[n] }})) : [])]
 }
@@ -374,11 +374,11 @@ const artCols = new Map(), artwork = () => [...new Set(P.layers.filter(l => prox
 const cp = colorPanel($('tab-col'), CLOTH, {targets, live: () => redraw({live: true}), commit: () => commit(), artwork, say})
 function showTab(t) { for (const o of document.querySelectorAll('[data-tab]')) o.setAttribute('aria-selected', o.dataset.tab === t); for (const k of ['art', 'col', 'pack']) $('tab-' + k).hidden = k !== t; ui(); redraw() }
 function colorTab(key) { document.body.classList.remove('bare'); showTab('col'); cp.pick(key) }
-/** dye, wash and texture of the cloth, at the top of the Colour tab */
+/** dye, wash and texture of the cloth, at the top of the Color tab */
 function clothUi() {
   let b = $('clothbox'); if (!b) { b = el('<div id="clothbox" class="f"></div>'); $('targets').before(b) }
   const w = P.colors.wash, o = (k, t, on) => `<option value="${k}"${on ? ' selected' : ''}>${t}</option>`
-  b.innerHTML = `<label>Dye or wash<select id="wash">${o('', 'None', !w)}${Object.entries(WASHES).map(([k, q]) => o(k, q[0], w?.k === k)).join('')}</select></label><label>Texture<select id="surf">${o('auto', 'As the garment', P.surface === 'auto')}${Object.entries(SURFACES).map(([k, q]) => o(k, q[0], P.surface === k)).join('')}</select></label>${w ? `<label>Strength, %<input class="num" id="washa" data-step="1" data-min="0" data-max="100" inputmode="decimal" value="${Math.round(w.a * 100)}"></label><button type="button" id="shuffle" class="w3">Try another pattern</button>` : ''}${meta?.panels.inside_l ? `<label class="w2">Underside<select id="under">${o('same', 'Same as the front', P.under !== 'own')}${o('own', 'Its own colour and artwork', P.under === 'own')}</select></label>` : ''}`
+  b.innerHTML = `<label>Dye or wash<select id="wash">${o('', 'None', !w)}${Object.entries(WASHES).map(([k, q]) => o(k, q[0], w?.k === k)).join('')}</select></label><label>Texture<select id="surf">${o('auto', 'As the garment', P.surface === 'auto')}${Object.entries(SURFACES).map(([k, q]) => o(k, q[0], P.surface === k)).join('')}</select></label>${w ? `<label>Strength, %<input class="num" id="washa" data-step="1" data-min="0" data-max="100" inputmode="decimal" value="${Math.round(w.a * 100)}"></label><button type="button" id="shuffle" class="w3">Try another pattern</button>` : ''}${meta?.panels.inside_l ? `<label class="w2">Underside<select id="under">${o('same', 'Same as the front', P.under !== 'own')}${o('own', 'Its own color and artwork', P.under === 'own')}</select></label>` : ''}`
   if (meta?.panels.inside_l) $('under').onchange = e => { const own = e.target.value === 'own'; setUnderside(own); if (own) cp.pick('under') }
   $('wash').onchange = e => { P.colors.wash = e.target.value ? {...newWash(e.target.value)} : null; commit() }
   $('surf').onchange = e => { const old = P.surface, txt = k => k === 'auto' ? FABRICS[P.garment]?.fabric : SURFACES[k][4]; P.surface = e.target.value; if (!P.info.fabric || P.info.fabric === txt(old)) P.info.fabric = txt(P.surface) || ''; commit() }
@@ -389,7 +389,7 @@ function backdrop(on) { if (on !== undefined) showBg = on; try { localStorage.sh
 function waysUi() {
   const G = garment(P.garment), ol = $('ways'); ol.replaceChildren(...P.ways.map(w => {
     const on = w.id === P.way, c = on ? P.colors : w.colors, parts = [['base', c.base], ['rib', c.rib], ...Object.keys(edges(P.garment)).map(k => [k, c[k]]), ['thread', c.thread], ...(G.cord ? [['cord', c.cord]] : []), ...Object.entries(c.panels || {}).filter(([n]) => meta?.panels[n]).map(([n, v]) => ['p:' + n, v])].filter(q => q[1])
-    const li = el(`<li aria-current="${on}"><button class="stripe" title="${on ? 'Edit these colours' : 'Switch to ' + esc(w.name)}">${parts.map(([k, v]) => `<i data-key="${k}" style="background:${v}"></i>`).join('')}</button>${on ? `<input value="${esc(w.name)}" aria-label="Colourway name" maxlength="60" spellcheck="false">` : `<button class="quiet wname">${esc(w.name)}</button>`}${P.ways.length > 1 ? iconBtn('trash', 'Delete ' + esc(w.name)) : ''}</li>`)
+    const li = el(`<li aria-current="${on}"><button class="stripe" title="${on ? 'Edit these colors' : 'Switch to ' + esc(w.name)}">${parts.map(([k, v]) => `<i data-key="${k}" style="background:${v}"></i>`).join('')}</button>${on ? `<input value="${esc(w.name)}" aria-label="Colorway name" maxlength="60" spellcheck="false">` : `<button class="quiet wname">${esc(w.name)}</button>`}${P.ways.length > 1 ? iconBtn('trash', 'Delete ' + esc(w.name)) : ''}</li>`)
     li.firstChild.onclick = e => on ? colorTab(e.target.dataset.key || 'base') : useWay(w.id); if (P.ways.length > 1) li.lastChild.onclick = () => delWay(w.id)
     const n = li.children[1]; if (on) { n.oninput = typing; n.onchange = () => { w.name = n.value.trim() || w.name; commit() }; n.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') n.blur() } } else n.onclick = () => useWay(w.id)
     return li
@@ -407,7 +407,7 @@ function ui() {
   if (!$('tab-col').hidden) { keepFocus($('tab-col'), clothUi); cp.render() }
   lightUi(); historyUi()
   $('bg').style.setProperty('--c', P.bg); $('start').hidden = !!P.layers.length; keepFocus($('ways'), waysUi); keepFocus($('layers'), layersUi)
-  keepFocus($('panels'), () => { const pn = $('panels'); pn.replaceChildren(); if (meta) for (const [n, p] of Object.entries(meta.panels)) if (p.printable) { const b = el(`<button aria-pressed="${n === panel}">${esc(panelLabel(n))}</button>`); b.onclick = () => { panel = n; if (layer()?.panel !== n) one(null); view.look(LOOK[n] ?? 0); ui(); redraw() }; pn.append(b) } if (meta?.panels.inside_l && P.under !== 'own') { const b = el(`<button class="more" title="Give the underside its own colour and artwork">${icon('plus')}Underside</button>`); b.onclick = () => setUnderside(true); pn.append(b) } })
+  keepFocus($('panels'), () => { const pn = $('panels'); pn.replaceChildren(); if (meta) for (const [n, p] of Object.entries(meta.panels)) if (p.printable) { const b = el(`<button aria-pressed="${n === panel}">${esc(panelLabel(n))}</button>`); b.onclick = () => { panel = n; if (layer()?.panel !== n) one(null); view.look(LOOK[n] ?? 0); ui(); redraw() }; pn.append(b) } if (meta?.panels.inside_l && P.under !== 'own') { const b = el(`<button class="more" title="Give the underside its own color and artwork">${icon('plus')}Underside</button>`); b.onclick = () => setUnderside(true); pn.append(b) } })
   keepFocus($('props'), props); if (!$('tab-pack').hidden) keepFocus($('tab-pack'), packUi)
 }
 let dragged = null
@@ -437,7 +437,7 @@ function props() {
   const u = unit(), num = (k, s, lo, hi) => `<input class="num" data-k="${k}" data-step="${s}"${lo === undefined ? '' : ` data-min="${lo}"`}${hi === undefined ? '' : ` data-max="${hi}"`} inputmode="decimal" spellcheck="false">`
   box.replaceChildren(el(`<header><input data-k="name" aria-label="Layer name" maxlength="120"><span class="grow"></span></header>`), el('<p class="notice warn" hidden></p>'), el('<div class="row pre" role="group" aria-label="Common positions"></div>'),
     el(`<div class="f" data-hint="Drag a number sideways to change it, or type a sum like 28/2. Shift = fine, Ctrl = coarse"><label>Width, ${u}${num('w', .1, .05)}</label><label>Height, ${u}${num('h', .1, .05)}</label><label>Rotation, °${num('rot', 1)}</label><label data-l="vert"><span></span>${num('vert', .1)}</label><label title="Positive is to the right as you look at the panel">From centre, ${u}${num('dx', .1)}</label><label>Opacity, %${num('opacity', 1, 0, 100)}</label></div>`),
-    el(`<div class="f two"><label>Method<select id="method"></select><input data-k="method" placeholder="Type the method" aria-label="Method, your own words"></label><label>Pantone colours<input data-k="pantone" placeholder="186 C, White"></label><label class="w3">Note for the factory<input data-k="note"></label></div>`), el('<div class="row act"></div>'))
+    el(`<div class="f two"><label>Method<select id="method"></select><input data-k="method" placeholder="Type the method" aria-label="Method, your own words"></label><label>Pantone colors<input data-k="pantone" placeholder="186 C, White"></label><label class="w3">Note for the factory<input data-k="note"></label></div>`), el('<div class="row act"></div>'))
   if (l.text) box.querySelector('header').after(textProps(l))
   const ms = box.querySelector('#method'), mine = box.querySelector('[data-k=method]'), listed = !l.method || l.method in METHODS
   ms.append(new Option('Choose', ''), ...Object.keys(METHODS).map(m => new Option(m)), new Option('Other, type it', '*')); ms.value = listed ? l.method : '*'; mine.hidden = listed
@@ -457,7 +457,7 @@ function props() {
   for (const [t, q] of presets(l.panel, meta.panels[l.panel], meta.name)) { const b = el(`<button>${t}</button>`); b.onclick = () => { applyPreset(l, q, P.assets); commit() }; box.querySelector('.pre').append(b) }
   const i = P.layers.indexOf(l), hd = box.querySelector('header'), act = (n, t, f, off) => { const b = el(iconBtn(n, t)); b.disabled = !!off; b.onclick = f; hd.append(b) }, swap = j => { P.layers.splice(i, 1); P.layers.splice(j, 0, l); commit() }
   act('up', 'Bring forward', () => swap(i + 1), i === P.layers.length - 1); act('down', 'Send backward', () => swap(i - 1), !i); act('cx', 'Centre across (C)', () => run('centrex')); act('cy', 'Centre up and down (Shift+C)', () => run('centrey')); act('mirror', 'Mirror (M)', () => { l.flip = !l.flip; commit() }); act('copy', 'Duplicate (Ctrl+D)', dup); act('trash', 'Delete (Del)', del)
-  const row = box.querySelector('.act'), bg = el(`<button>${icon('wand')}Remove background</button>`); bg.onclick = () => tell(removeBg(l), 'Could not remove the background'); const rc = el(`<button>${icon('fill')}Recolour</button>`); rc.onclick = () => colorTab('art'); row.append(bg, rc)
+  const row = box.querySelector('.act'), bg = el(`<button>${icon('wand')}Remove background</button>`); bg.onclick = () => tell(removeBg(l), 'Could not remove the background'); const rc = el(`<button>${icon('fill')}Recolor</button>`); rc.onclick = () => colorTab('art'); row.append(bg, rc)
   if (l.text) bg.remove()
   if (P.assets[l.asset].from) { const b = el('<button>Put background back</button>'); b.onclick = () => restoreBg(l); row.append(b) }
   for (const n of box.querySelectorAll('input[data-k]')) { n.oninput = () => { setProp(l, n.dataset.k, n.value); typing(); redraw({live: true}); propValues(n) }; n.onchange = () => { if (n.dataset.k === 'name' && !n.value.trim()) l.name = l.text ? textName(l.text) : 'Image'; commit(true); layersUi(); propValues(null, true) } }
@@ -522,7 +522,7 @@ function packUi() {
   const box = $('tab-pack'), top = box.parentElement.scrollTop, rows = specRows(P.garment, S), conv = v => fmtLen(v, S.unit), todo = meta ? openItems(P, meta, artInks) : [], unfolded = box.querySelector('.todo')?.open
   box.innerHTML = `${todo.length ? `<details class="todo"${unfolded ? ' open' : ''}><summary>${todo.length} ${todo.length > 1 ? 'things' : 'thing'} to confirm before a factory sees this</summary><ul>${todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : `<p class="done">${icon('check')}Nothing left to confirm</p>`}<button id="editPack">${icon('edit')}Preview and edit the pages</button>
    <fieldset><legend>Style</legend><div class="form">${F('style', 'Style name', 1)}${F('number', 'Style number')}${F('season', 'Season')}${F('brand', 'Brand')}${F('designer', 'Designer')}${F('supplier', 'Supplier', 1)}</div></fieldset>
-   <fieldset><legend>Fabric and colour</legend><div class="form">${F('fabric', 'Fabric', 1)}${F('gsm', 'Weight, g/m²')}${F('colorName', 'Colour name')}${F('pantone', 'Fabric Pantone', 1, '11-0601 TCX')}</div></fieldset>
+   <fieldset><legend>Fabric and color</legend><div class="form">${F('fabric', 'Fabric', 1)}${F('gsm', 'Weight, g/m²')}${F('colorName', 'Color name')}${F('pantone', 'Fabric Pantone', 1, '11-0601 TCX')}</div></fieldset>
    <fieldset><legend>Labels and packing</legend><div class="form">${F('label', 'Main label', 1, 'Woven, 5 x 2 cm, black on white')}${F('care', 'Care label', 1, 'Wash 30, no bleach, no tumble dry')}${F('packaging', 'Packaging', 1, 'Folded, one per clear bag')}${F('notes', 'Notes', 1)}</div></fieldset>
    <fieldset><legend>Measurements</legend><div class="form"><label>Based on<select data-s="basis"><option value="retail"${S.basis === 'retail' ? ' selected' : ''}>Retail size chart</option><option value="model"${S.basis === 'model' ? ' selected' : ''}>The 3D model's pattern</option></select></label><label>Units<select data-s="unit"><option value="cm"${S.unit === 'cm' ? ' selected' : ''}>Centimetres</option><option value="in"${S.unit === 'in' ? ' selected' : ''}>Inches</option></select></label></div>
    <p class="hint">${S.basis === 'retail' ? 'Normal shop sizing. The mockup is cut within a few centimetres of it.' : 'Exactly what the mockup shows.'}</p>
@@ -555,16 +555,16 @@ const today = () => new Date().toLocaleDateString('en-GB', {day: 'numeric', mont
 let packResult = null
 const put3d = (cv, Q) => { clearTimeout(fineT); const D = dyed(Q, true); paintAtlas(lining, Q, meta, {}); paintAtlas(cv, D.P, meta, D.images); view.surface(P.surface, meta.atlas_cm); view.material(cv, colsOf(Q.colors), lining); finishes(D, Math.min(4096, view.maxTexture)) }
 function colorsOf(i, max) { const p = pixels(i, 220); return palette(p.px, max) }
-/** renders and artwork colours the tech pack needs; the caller has already put the final texture on */
+/** renders and artwork colors the tech pack needs; the caller has already put the final texture on */
 async function packInputs(px, cv) {
-  keepWay(); const w0 = P.ways[0], Q = w0.id === P.way ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}      // the pack always shows the first colourway, whichever one is on screen
+  keepWay(); const w0 = P.ways[0], Q = w0.id === P.way ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}      // the pack always shows the first colorway, whichever one is on screen
   const D = dyed(Q, true), L = used(D.P, meta), pics = {}, pal = {}, art = {}, assets = {}
   if (P.ways.length > 1) for (const w of P.ways) { put3d(cv, asWay(w)); pics['way/' + w.id] = await urlOf(await trim(await view.shot('front', 900, 900, null))) }
   put3d(cv, Q); for (const v of ORDER) pics[v] = await urlOf(await trim(await view.shot(v, px, px, null)))
   for (const l of L) if (l.asset.includes('~')) { const i = D.images[l.asset], k = Math.min(1, 1800 / Math.max(i.width, i.height)), t = new OffscreenCanvas(Math.max(1, i.width * k | 0), Math.max(1, i.height * k | 0)); t.getContext('2d').drawImage(i, 0, 0, t.width, t.height); assets[l.asset] = {...D.P.assets[l.asset], data: await urlOf(await png(t))}; art[l.id] = l.asset }
   for (const l of L) if (!pal[l.asset]) { const i = D.images[l.asset]; pal[l.asset] = i.sew ? {colors: i.sew.colors, flat: true, sew: i.sew} : colorsOf(i) }
   if (Q !== P) put3d(cv, P)
-  return {pics, pal, doc: () => { const q = Q === P ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}; return {...q, assets: {...P.assets, ...assets}, layers: q.layers.map(l => art[l.id] ? {...l, asset: art[l.id]} : l)} }}      // doc: the design with recoloured artwork as real pictures
+  return {pics, pal, doc: () => { const q = Q === P ? P : {...asWay(w0), way: w0.id, info: {...P.info, colorName: w0.colorName, pantone: w0.pantone}}; return {...q, assets: {...P.assets, ...assets}, layers: q.layers.map(l => art[l.id] ? {...l, asset: art[l.id]} : l)} }}      // doc: the design with recolored artwork as real pictures
 }
 let packOpen = false
 async function editPack() {
@@ -593,7 +593,7 @@ async function exportAll(dir, o, step = () => {}) {
   const name = fileSafe(P.info.style || garment(P.garment).label), put = async (rel, d, dpi) => { await host.write(dir, rel, d, dpi); done.push(rel) }
   try {
     keepWay(); const D = dyed(P, true), L = used(D.P, meta), u = P.spec.unit, wn = {}, taken = new Set()
-    for (const w of P.ways) { const n = fileSafe(w.name); let k = n, i = 2; while (taken.has(k.toLowerCase())) k = `${n} ${i++}`; taken.add(k.toLowerCase()); wn[w.id] = k }      // colourway names as file names, told apart when two are alike
+    for (const w of P.ways) { const n = fileSafe(w.name); let k = n, i = 2; while (taken.has(k.toLowerCase())) k = `${n} ${i++}`; taken.add(k.toLowerCase()); wn[w.id] = k }      // colorway names as file names, told apart when two are alike
     if (o.mock) for (const w of o.ways && P.ways.length > 1 ? P.ways : [null]) {
       put3d(hi, w ? asWay(w) : P); const dir = 'mockups' + (w ? '/' + wn[w.id] : '')
       for (const v of [...ORDER, 'current']) { step(`Rendering ${w ? w.name + ', ' : ''}${v}`); await put(`${dir}/${name} ${v}.png`, await bytes(await view.shot(v, +o.px, +o.px, o.alpha ? null : P.bg))) }
@@ -605,7 +605,7 @@ async function exportAll(dir, o, step = () => {}) {
       step('Writing the measurements'); await put(`${name} measurements.csv`, csv(specCsvRows(P)))
     }
     if (o.print) for (const [i, l] of L.entries()) {
-      step('Print file ' + (i + 1)); const h = heightOf(l, D.P.assets), U = l.repeat ? repeatUnit(l, h) : {w: l.w, h, at: [[l.w / 2, h / 2]]}, k = Math.min(300 / 2.54, 16000 / Math.max(U.w, U.h)), t = new OffscreenCanvas(Math.max(1, Math.round(U.w * k)), Math.max(1, Math.round(U.h * k))), src = P.layers.find(q => q.id === l.id), pic = l.stitch ? (recolours(src) ? tinted(src, images[src.asset], true) : images[src.asset]) : D.images[l.asset]
+      step('Print file ' + (i + 1)); const h = heightOf(l, D.P.assets), U = l.repeat ? repeatUnit(l, h) : {w: l.w, h, at: [[l.w / 2, h / 2]]}, k = Math.min(300 / 2.54, 16000 / Math.max(U.w, U.h)), t = new OffscreenCanvas(Math.max(1, Math.round(U.w * k)), Math.max(1, Math.round(U.h * k))), src = P.layers.find(q => q.id === l.id), pic = l.stitch ? (recolors(src) ? tinted(src, images[src.asset], true) : images[src.asset]) : D.images[l.asset]
       const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.globalAlpha = l.opacity; for (const [a, b] of U.at) { x.setTransform(l.flip ? -1 : 1, 0, 0, 1, a * k, b * k); x.drawImage(pic, -l.w * k / 2, -h * k / 2, l.w * k, h * k) }
       const n = printName(l, i, D.P, u); let a = D.P.assets[l.asset]; while (a.from && Object.hasOwn(P.assets, a.from)) a = P.assets[a.from]      // before any background was removed
       await put(`artwork/${n} ${fileKind(l)}.png`, await bytes(await png(t)), k * 2.54)
@@ -642,7 +642,7 @@ async function batchRun(dir, o, step = () => {}) {
         try {
           put3d(hi, q.P)
           for (const v of o.views) for (const s of o.stores) { const [, , W, H] = STORES[s]; step([garment(g).label, w?.name, who, v].filter(Boolean).join(', ')); await put([G, w && fileSafe(w.name) + (P.ways.filter(z => fileSafe(z.name).toLowerCase() === fileSafe(w.name).toLowerCase()).length > 1 ? ' ' + w.id.slice(0, 4) : ''), `${name} ${who ? who + ' ' : ''}${v} ${STORES[s][1]}.${ext}`].filter(Boolean).join('/'), await bytes(await view.shot(v, W, H, o.alpha && ext === 'png' ? null : P.bg, ext === 'jpg' ? 'image/jpeg' : 'image/png'))) }
-          if (row && o.prints) for (const [i, l] of q.P.layers.entries()) if (l.id.endsWith('~r') && meta.panels[l.panel]?.printable) { const a = {h: heightOf(l, q.P.assets), w: l.w}, k = Math.min(300 / 2.54, 16000 / Math.max(l.w, l.w * a.h / a.w)), t = canvasOf(recolours(l) ? tinted({...l, asset: l.asset}, images[l.asset], true) : images[l.asset], l.w * k, l.w * a.h / a.w * k); step('Print file for ' + who); await put([G, w && fileSafe(w.name), 'print files', `${who} ${l.panel} ${i + 1} ${r1(l.w)}cm.png`].filter(Boolean).join('/'), await bytes(await png(t)), 300) }
+          if (row && o.prints) for (const [i, l] of q.P.layers.entries()) if (l.id.endsWith('~r') && meta.panels[l.panel]?.printable) { const a = {h: heightOf(l, q.P.assets), w: l.w}, k = Math.min(300 / 2.54, 16000 / Math.max(l.w, l.w * a.h / a.w)), t = canvasOf(recolors(l) ? tinted({...l, asset: l.asset}, images[l.asset], true) : images[l.asset], l.w * k, l.w * a.h / a.w * k); step('Print file for ' + who); await put([G, w && fileSafe(w.name), 'print files', `${who} ${l.panel} ${i + 1} ${r1(l.w)}cm.png`].filter(Boolean).join('/'), await bytes(await png(t)), 300) }
         } finally { q.done() }
       }
     }
@@ -662,7 +662,7 @@ function dlgState(state, text) {      // ask | work | done
   $('dlgopts').hidden = $('todo').hidden = state !== 'ask'; $('prog').hidden = state === 'ask'; $('prog').firstElementChild.hidden = state === 'done'; $('prog').lastElementChild.textContent = text || ''
   $('dlgt').textContent = {ask: 'Export', work: 'Exporting', done: 'Exported'}[state]; $('go').textContent = state === 'done' ? (host.web ? 'Download again' : 'Open folder') : host.web ? 'Export' : 'Choose folder and export'; $('go').disabled = state === 'work'; $('dlgx').disabled = state === 'work'; $('dlgx').textContent = state === 'done' ? 'Close' : 'Cancel'
 }
-$('export').onclick = () => { const t = openItems(P, meta, artInks); doneDir = null; $('todo').innerHTML = t.length ? `<details class="todo"><summary>${t.length} ${t.length > 1 ? 'things' : 'thing'} in the tech pack will say "To confirm"</summary><ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''; $('waysopt').hidden = P.ways.length < 2; $('waysopt').lastElementChild.textContent = `All ${P.ways.length} colourways`; dlgState('ask'); $('dlg').showModal(); $('go').focus() }
+$('export').onclick = () => { const t = openItems(P, meta, artInks); doneDir = null; $('todo').innerHTML = t.length ? `<details class="todo"><summary>${t.length} ${t.length > 1 ? 'things' : 'thing'} in the tech pack will say "To confirm"</summary><ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''; $('waysopt').hidden = P.ways.length < 2; $('waysopt').lastElementChild.textContent = `All ${P.ways.length} colorways`; dlgState('ask'); $('dlg').showModal(); $('go').focus() }
 $('dlgx').onclick = () => $('dlg').close(); $('dlg').oncancel = e => { if (busy) e.preventDefault() }
 $('dlgform').onsubmit = async e => {
   e.preventDefault(); if (busy) return
@@ -712,7 +712,7 @@ function moveTo(n) {
   panel = n; view.look(LOOK[n] ?? 0); commit(); say('Moved to ' + panelLabel(n).toLowerCase())
 }
 const parts = () => Object.entries(meta?.panels || {}).filter(([n, p]) => p.printable && picked().some(l => l.panel !== n)).map(([n]) => ({label: panelLabel(n), run: () => moveTo(n)}))
-const LAYER_MENU = ['dup', 'other', 'moveto', 'forward', 'backward', 'centrex', 'centrey', 'mirror', 'recolour', 'cutout', 'lock', 'hide', 'del'], STAGE_MENU = ['add', 'addtext', 'frame', 'grid', 'backdrop', 'panels', 'find']
+const LAYER_MENU = ['dup', 'other', 'moveto', 'forward', 'backward', 'centrex', 'centrey', 'mirror', 'recolor', 'cutout', 'lock', 'hide', 'del'], STAGE_MENU = ['add', 'addtext', 'frame', 'grid', 'backdrop', 'panels', 'find']
 const CMDS = [
   {menu: 'File', id: 'home', label: 'Home', key: 'Ctrl+Shift+H', run: () => tell(openHome(), 'Could not open the home page')}, {menu: 'File', id: 'new', label: 'New', key: 'Ctrl+N', run: () => newDoc()}, {menu: 'File', id: 'open', label: 'Open…', key: 'Ctrl+O', run: openDoc},
   {menu: 'File', id: 'save', label: 'Save', key: 'Ctrl+S', run: () => doSave(), typing: true, sep: 1}, {menu: 'File', id: 'saveas', label: 'Save as…', key: 'Ctrl+Shift+S', run: () => doSave(true), typing: true},
@@ -724,7 +724,7 @@ const CMDS = [
   {menu: 'Edit', id: 'del', label: 'Delete', key: ['Delete', 'Backspace'], run: del, off: none},
   {menu: 'Edit', id: 'forward', label: 'Bring forward', key: ']', run: shift(1), off: none, sep: 1}, {menu: 'Edit', id: 'backward', label: 'Send backward', key: '[', run: shift(-1), off: none},
   {menu: 'Edit', id: 'centrex', label: 'Centre across', key: 'C', run: lay(l => { l.x = centreX(meta.panels[l.panel]) }), off: () => !onPanel(), sep: 1}, {menu: 'Edit', id: 'centrey', label: 'Centre up and down', key: 'Shift+C', run: lay(l => { const p = meta.panels[l.panel]; l.y = (p.box[1] + (l.panel === 'front' || l.panel === 'back' ? p.neckY : p.box[3])) / 2 }), off: () => !onPanel()}, {menu: 'Edit', id: 'mirror', label: 'Mirror', key: 'M', run: lay(l => { l.flip = !l.flip }), off: none},
-  {menu: 'Edit', id: 'recolour', label: 'Recolour…', key: 'R', run: () => colorTab('art'), off: () => !layer() || layer().locked, sep: 1}, {menu: 'Edit', id: 'cutout', label: 'Remove background…', run: () => tell(removeBg(layer()), 'Could not remove the background'), off: () => !layer() || layer().locked},
+  {menu: 'Edit', id: 'recolor', label: 'Recolor…', key: 'R', run: () => colorTab('art'), off: () => !layer() || layer().locked, sep: 1}, {menu: 'Edit', id: 'cutout', label: 'Remove background…', run: () => tell(removeBg(layer()), 'Could not remove the background'), off: () => !layer() || layer().locked},
   {menu: 'Edit', id: 'lock', label: () => layer()?.locked ? 'Unlock' : 'Lock', key: 'L', run: () => { const v = !layer().locked; for (const l of picked()) l.locked = v; commit() }, off: none, sep: 1}, {menu: 'Edit', id: 'hide', label: () => layer() && !layer().visible ? 'Show' : 'Hide', key: 'H', run: () => { const v = !layer().visible; for (const l of picked()) l.visible = v; commit() }, off: none},
   {menu: 'Edit', id: 'limits', label: 'Print limits…', run: limitsDialog, sep: 1}, {menu: 'Edit', id: 'names', label: 'Names and numbers…', run: () => tell(editRoster(), 'Could not open names and numbers')},
   ...[['Front', 0, 'front'], ['3/4', 28], ['Left', 90], ['Back', 180, 'back'], ['Right', -90]].map(([t, a], i) => ({menu: 'View', id: 'v' + a, label: t, key: String(i + 1), run: () => view.look(a)})),
@@ -733,18 +733,18 @@ const CMDS = [
   {menu: 'View', id: 'grid', label: '5 cm grid', key: 'G', run: () => { grid = $('grid').checked = !grid; redraw() }, on: () => grid, sep: 1}, {menu: 'View', id: 'backdrop', label: 'Export background', key: 'B', run: () => backdrop(!showBg), on: () => showBg}, {menu: 'View', id: 'panels', label: 'Side panels', key: '\\', run: () => document.body.classList.toggle('bare'), on: () => !document.body.classList.contains('bare')},
   {menu: 'View', id: 'zin', label: 'Zoom in on the flat panel', key: 'Ctrl+=', run: () => zoomFlat(fv.z * 1.5), sep: 1}, {menu: 'View', id: 'zout', label: 'Zoom out', key: 'Ctrl+-', run: () => zoomFlat(fv.z / 1.5)}, {menu: 'View', id: 'zfit', label: 'Whole flat panel', key: 'Ctrl+0', run: () => zoomFlat(1)}, {menu: 'View', id: 'zsel', label: 'Zoom to the selected image', key: 'Z', run: () => { if ($('tab-art').hidden) showTab('art'); requestAnimationFrame(zoomToSel) }, off: none},
   {menu: 'View', id: 'sizes', label: 'Reset panel sizes', run: () => { for (const h of document.querySelectorAll('.split')) h.ondblclick(new Event('dblclick')); cssv('--lh')(null); try { localStorage.removeItem('sizes') } catch { /* private */ } }},
-  {menu: 'View', id: 'tart', label: 'Artwork', key: 'F5', run: () => showTab('art'), sep: 1}, {menu: 'View', id: 'tcol', label: 'Colour', key: 'F6', run: () => showTab('col')}, {menu: 'View', id: 'tpack', label: 'Tech pack', key: 'F7', run: () => showTab('pack')},
-  {menu: 'Colour', id: 'drop', label: 'Pick from the screen', key: 'I', run: () => { if ($('tab-col').hidden) showTab('col'); cp.dropper() }}, {menu: 'Colour', id: 'addway', label: 'Add colourway', key: 'Ctrl+Shift+N', run: addWay, sep: 1}, {menu: 'Colour', id: 'nextway', label: 'Next colourway', key: 'N', run: () => useWay(P.ways[(P.ways.findIndex(w => w.id === P.way) + 1) % P.ways.length].id), off: () => P.ways.length < 2}, {menu: 'Colour', id: 'same', label: 'Make every part the body colour', run: () => { Object.assign(P.colors, {rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}}); commit() }},
+  {menu: 'View', id: 'tart', label: 'Artwork', key: 'F5', run: () => showTab('art'), sep: 1}, {menu: 'View', id: 'tcol', label: 'Color', key: 'F6', run: () => showTab('col')}, {menu: 'View', id: 'tpack', label: 'Tech pack', key: 'F7', run: () => showTab('pack')},
+  {menu: 'Color', id: 'drop', label: 'Pick from the screen', key: 'I', run: () => { if ($('tab-col').hidden) showTab('col'); cp.dropper() }}, {menu: 'Color', id: 'addway', label: 'Add colorway', key: 'Ctrl+Shift+N', run: addWay, sep: 1}, {menu: 'Color', id: 'nextway', label: 'Next colorway', key: 'N', run: () => useWay(P.ways[(P.ways.findIndex(w => w.id === P.way) + 1) % P.ways.length].id), off: () => P.ways.length < 2}, {menu: 'Color', id: 'same', label: 'Make every part the body color', run: () => { Object.assign(P.colors, {rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}}); commit() }},
   {menu: 'Help', id: 'find', label: 'Find a command', key: ['Ctrl+K', 'F3'], run: () => cmd.find(), typing: true}, {menu: 'Help', id: 'help', label: 'Mouse and keyboard', key: 'F1', run: () => $('helpbox').showPopover(), typing: true},
 ]
 const cmd = commands(CMDS, $('menubar')), run = id => CMDS.find(c => c.id === id).run()
 const cssv = k => v => v === null ? document.documentElement.style.removeProperty(k) : document.documentElement.style.setProperty(k, v + 'px'), wide = id => () => $(id).getBoundingClientRect().width, tall = e => () => (typeof e === 'string' ? $(e) : e).getBoundingClientRect().height
 { // every panel edge can be dragged
   const app = $('app'), hl = splitter({key: 'left', dir: 'x', label: 'Width of the left panel', get: wide('left'), set: cssv('--lw'), min: 190, max: () => Math.min(620, innerWidth - $('right').offsetWidth - 320)}), hr = splitter({key: 'right', dir: 'x', label: 'Width of the right panel', get: wide('right'), set: cssv('--rw'), sign: -1, min: 290, max: () => innerWidth - $('left').offsetWidth - 320}); hl.id = 'splitL'; hr.id = 'splitR'; app.append(hl, hr)
-  for (const [id, key, label] of [['garsec1', 'garment', 'Height of Garment'], ['waysec', 'ways', 'Height of Colourways']]) { const s = $(id); s.after(splitter({key, dir: 'y', label, get: tall(s), set: v => { s.style.height = v === null ? '' : v + 'px'; s.classList.toggle('sized', v !== null) }, min: 64, max: () => $('left').clientHeight - 120})) }
+  for (const [id, key, label] of [['garsec1', 'garment', 'Height of Garment'], ['waysec', 'ways', 'Height of Colorways']]) { const s = $(id); s.after(splitter({key, dir: 'y', label, get: tall(s), set: v => { s.style.height = v === null ? '' : v + 'px'; s.classList.toggle('sized', v !== null) }, min: 64, max: () => $('left').clientHeight - 120})) }
   const hs = $('histsec'), hh = splitter({key: 'history', dir: 'y', label: 'Height of History', get: tall('history'), set: cssv('--hh'), sign: -1, min: 48, max: () => $('left').clientHeight - 200}); hs.prepend(hh)
   $('flatbox').after(splitter({key: 'flat', dir: 'y', label: 'Height of the flat panel', get: tall('flatbox'), set: v => { $('flatbox').style.flex = v === null ? '' : `0 0 ${v}px` }, min: 120, max: () => $('right').clientHeight - 120}))
-  const wh = $('wheel'); wh.after(splitter({key: 'wheel', dir: 'y', label: 'Size of the colour wheel', get: tall(wh), set: cssv('--wh'), min: 110, max: () => Math.min($('right').clientWidth - 40, 640)}))
+  const wh = $('wheel'); wh.after(splitter({key: 'wheel', dir: 'y', label: 'Size of the color wheel', get: tall(wh), set: cssv('--wh'), min: 110, max: () => Math.min($('right').clientWidth - 40, 640)}))
 }
 /** the drawing above the measurements is made again whenever the tab changes */
 const liveEdge = () => { const s = $('livef'); s.after(splitter({key: 'live', dir: 'y', label: 'Height of the drawing', get: tall(s), set: v => cssv('--lh')(v === null ? null : v - 6), min: 110, max: () => $('right').clientHeight - 160})) }

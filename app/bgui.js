@@ -24,7 +24,7 @@ export function openBgDialog(img, cloth) {
     const opt = () => ({tol: +$('bgtol').value, holes: $('bgholes').checked, clicks})
     const draw = () => {
       raf = 0; const r = removeBackground(P.px, P.w, P.h, det, opt()); cv.getContext('2d').putImageData(new ImageData(r.data, P.w, P.h), 0, 0)
-      $('bgsay').textContent = (det.transparent ? 'This picture already has a transparent background.' : det.cover < .7 && !clicks.length ? 'The border is not one plain colour or a grid, so this may not work well.' : `Found ${det.checker ? 'a checkerboard' : det.colors.length > 1 ? 'a grid' : 'a plain colour'}. ${Math.round(r.removed * 100)}% of the picture removed.`) + ' Click a leftover area to clear it, or a cleared area to bring it back.'
+      $('bgsay').textContent = (det.transparent ? 'This picture already has a transparent background.' : det.cover < .7 && !clicks.length ? 'The border is not one plain color or a grid, so this may not work well.' : `Found ${det.checker ? 'a checkerboard' : det.colors.length > 1 ? 'a grid' : 'a plain color'}. ${Math.round(r.removed * 100)}% of the picture removed.`) + ' Click a leftover area to clear it, or a cleared area to bring it back.'
       $('bgok').disabled = r.empty || r.removed === 0; $('bgclear').disabled = !clicks.length
     }
     const later = () => { raf ||= requestAnimationFrame(draw) }

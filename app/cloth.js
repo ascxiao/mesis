@@ -1,9 +1,9 @@
-// Fabric finishes: dye and wash effects (painted into the cloth colour) and surface textures (the bumps the light catches).
+// Fabric finishes: dye and wash effects (painted into the cloth color) and surface textures (the bumps the light catches).
 import {wash} from './fast.js'
 import {toRgb} from './color.js'
 import {clamp} from './core.js'
 
-/** key: [label, number in rust/src/wash.rs, name of the 2nd colour, of the 3rd, their first values, worn seams, tech pack wording]. */
+/** key: [label, number in rust/src/wash.rs, name of the 2nd color, of the 3rd, their first values, worn seams, tech pack wording]. */
 export const WASHES = {
   heather: ['Heather', 1, 'Fibre 1', 'Fibre 2', ['#f4f2ee', '#4a4a4c'], 0, 'Heather yarn, fibres blended before knitting'],
   speckle: ['Speckled', 10, 'Fleck 1', 'Fleck 2', ['#f4f2ee', '#2b2b2b'], 0, 'Speckled (neppy) yarn'],
@@ -21,7 +21,7 @@ export function cleanWash(w) { const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : 
 
 const up = n => n === 'waistband' || /^cuff/.test(n) ? [-.15, -.05] : /^pocket$/.test(n) ? [.04, .3] : /^(collar|hood|stand)/.test(n) ? [1.05, 1.25] : /^(flap|welt|pocket)/.test(n) ? [.45, .6] : [0, 1]
 const tiles = new Map()
-/** the washed cloth of one panel as a picture covering its box plus 1 cm. base = that panel's colour */
+/** the washed cloth of one panel as a picture covering its box plus 1 cm. base = that panel's color */
 export function washed(meta, n, w, base, ppc) {
   const p = meta.panels[n], W = WASHES[w.k], m = 1; ppc = Math.min(ppc, /stone|bleach/.test(w.k) ? 14 : 10)
   const id = meta.name + '/' + n + (ppc < 5 ? '/s' : ppc < 13 ? '/m' : ''), key = [w.k, w.a, w.seed, w.c2, w.c3, base, ppc].join(), had = tiles.get(id); if (had?.key === key) return had.cv
