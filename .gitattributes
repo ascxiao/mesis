@@ -3,3 +3,4 @@
 *.glb binary
 *.wasm binary
 *.webp binary
+*.blend binary

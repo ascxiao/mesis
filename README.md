@@ -58,6 +58,7 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 | `rust/` | Embroidery, ink recoloring, washes and sharpening, compiled to `app/fast.wasm` by `build.sh` |
 | `models/src/` | Sewing patterns, the cloth simulation that drapes them, and the Blender export |
 | `models/out/` | The finished garments the app loads: a `.glb` mesh and a `.json` file of printable panels each |
+| `models/blend/` | The same garments as Blender files, textures packed in, to open and change in Blender 4.1 or later |
 | `build/` | The app icon. The installer settings are under `build` in `package.json` |
 
 `npm test` runs the checks. `npx electron . --export design.mes outFolder` exports a design without opening the window; add `--video` for the turntable.
@@ -69,7 +70,7 @@ Needs Python with `numpy`, `scipy` and `warp-lang` in `.venv`, an NVIDIA GPU, an
 ```bash
 cd models/src
 ../../.venv/Scripts/python make.py hoodie   # sew and drape on the mannequin (cloth.py)
-./b.sh hoodie export                        # write models/out/hoodie.glb
+./b.sh hoodie export save                   # write models/out/hoodie.glb and models/blend/hoodie.blend
 ./preview.sh hoodie                         # both, plus a preview sheet in models/renders
 ```
 

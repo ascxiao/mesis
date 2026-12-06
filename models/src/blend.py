@@ -1,4 +1,4 @@
-"""blender -b -P blend.py -- <name> [export] [render:<tag>:<hexcolor>:<grid|plain>:<view,view..>:<px>]"""
+"""blender -b -P blend.py -- <name> [export] [save] [render:<tag>:<hexcolor>:<grid|plain>:<view,view..>:<px>]"""
 import bpy, sys, os, json, math, numpy as np
 from mathutils import Vector
 A=sys.argv[sys.argv.index("--")+1:]; NAME=A[0]
@@ -78,6 +78,9 @@ if "export" in A:
     view_layer_select(objs)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,NAME+".glb"),export_format="GLB",use_selection=True,export_apply=True,export_tangents=False)
     json.dump(META,open(os.path.join(OUT,NAME+".json"),"w")); print("EXPORTED",os.path.getsize(os.path.join(OUT,NAME+".glb"))/1e6,"MB")
+if "save" in A:      # the garment as a Blender file, textures packed in, next to the app's .glb
+    BL=os.path.join(ROOT,"blend"); os.makedirs(BL,exist_ok=True); bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BL,NAME+".blend"),compress=True); print("EXPORTED",os.path.getsize(os.path.join(BL,NAME+".blend"))/1e6,"MB blend")
 
 def grid_img():
     n=2048; y,x=np.mgrid[0:n,0:n]*S/n; a=np.ones((n,n,3))*.93
