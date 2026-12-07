@@ -1,24 +1,27 @@
 import {Download, Loop, Others, Rail, REPO} from './client'
 import {Studio} from './studio'
 
-// the sprout drawing, exported by Mesis on each garment; the rest show the garment itself
-const WORN = [['tee', 'Tee'], ['tee_oversized', 'Oversized tee'], ['hoodie', 'Hoodie'], ['polo', 'Polo'], ['crewneck', 'Crewneck'], ['longsleeve', 'Long sleeve'], ['tank', 'Tank'], ['cap', 'Cap']]
-const PLAIN = [['windbreaker', 'Windbreaker'], ['bomber', 'Bomber'], ['varsity', 'Varsity'], ['coach', 'Coach jacket'], ['denim_jacket', 'Denim jacket'], ['socks', 'Socks'], ['lanyard', 'Lanyard, one hook'], ['lanyard_double', 'Lanyard, two hooks'], ['lanyard_detach', 'Lanyard, detachable']]
+const GROUPS = [
+  ['Tops', [['tee', 'Tee'], ['tee_oversized', 'Oversized tee'], ['longsleeve', 'Long sleeve'], ['tank', 'Tank'], ['polo', 'Polo']]],
+  ['Fleece', [['crewneck', 'Crewneck'], ['hoodie', 'Hoodie']]],
+  ['Jackets', [['windbreaker', 'Windbreaker'], ['bomber', 'Bomber'], ['varsity', 'Varsity'], ['coach', 'Coach jacket'], ['denim_jacket', 'Denim jacket']]],
+  ['Accessories', [['cap', 'Cap'], ['socks', 'Socks'], ['lanyard', 'Lanyard, one hook'], ['lanyard_double', 'Lanyard, two hooks'], ['lanyard_detach', 'Lanyard, detachable']]],
+]
 
 const OUT = [
   ['img', 'view-front.webp', 'Mockup, front'],
   ['img', 'view-tq.webp', 'Mockup, three-quarter'],
+  ['img', 'view-side.webp', 'Mockup, side'],
   ['vid', 'turn-navy-blazer.mp4', 'Turntable video'],
   ['art', 'art-sprout.webp', 'Print file, 300 DPI'],
   ['page', 'pack-summary.webp', 'Tech pack, summary'],
   ['page', 'pack-placement.webp', 'Tech pack, placement'],
   ['page', 'pack-measurements.webp', 'Tech pack, sizes'],
   ['page', 'pack-colorways.webp', 'Tech pack, colorways'],
-  ['img', 'view-side.webp', 'Mockup, side'],
 ]
 
-// options in the app, each a real Mesis export of the sprout
-const MAKE = [['ringer', 'Contrast collar and sleeve hems'], ['tiedye', 'Tie-dye spiral'], ['heather', 'Heather yarn, black rib'], ['corduroy', 'Corduroy, embroidered'], ['stonewash', 'Stone wash, puff print'], ['repeat', 'All-over repeat'], ['vneck', 'V-neck, glitter print'], ['dipdye', 'Dip dye'], ['denim', 'Denim twill']]
+// options in the app, each a real Mesis export
+const MAKE = [['ringer', 'Contrast collar and sleeve hems'], ['tiedye', 'Tie-dye spiral'], ['heather', 'Heather yarn, black rib'], ['corduroy', 'Corduroy'], ['stonewash', 'Stone wash'], ['waffle', 'Waffle knit'], ['vneck', 'V-neck'], ['dipdye', 'Dip dye'], ['denim', 'Denim twill']]
 
 const POINTS = [
   ['No generative AI', 'Your own artwork, on garments built from real sewing patterns.'],
@@ -54,17 +57,19 @@ export default function Home() {
 
       <main>
         <section id="garments" className="sec" aria-labelledby="g-t">
-          <h2 id="g-t">One drawing, <em>17 garments.</em></h2>
-          <Rail label="Garments">
-            {WORN.map(([k, n]) => <li key={k} className="card"><div className="frame"><img src={`/img/wear-${k}.webp`} alt={`The sprout drawing on a ${n.toLowerCase()}`} width="640" height="640" loading="lazy" /></div><span>{n}</span></li>)}
-            {PLAIN.map(([k, n]) => <li key={k} className="card"><div className="frame plain"><img src={`/img/garments/${k}.webp`} alt="" width="192" height="168" loading="lazy" /></div><span>{n}</span></li>)}
-          </Rail>
+          <h2 id="g-t">17 garments <em>to start from.</em></h2>
+          {GROUPS.map(([g, items]) => (
+            <div className="group" key={g}>
+              <h3>{g}</h3>
+              <ul>{items.map(([k, n]) => <li key={k}><img src={`/img/garments/${k}.webp`} alt="" width="192" height="168" loading="lazy" /><span>{n}</span></li>)}</ul>
+            </div>
+          ))}
         </section>
 
         <section id="make" className="sec" aria-labelledby="m-t">
           <h2 id="m-t">Make it <em>yours.</em></h2>
-          <p className="sub">Dyes and washes, fabric textures, contrast ribs and hems, print finishes and all-over patterns.</p>
-          <ul className="make">{MAKE.map(([k, n]) => <li key={k}><div className="frame"><img src={`/img/feat-${k}.webp`} alt={`Sprout design: ${n.toLowerCase()}`} width="640" height="640" loading="lazy" /></div><span>{n}</span></li>)}</ul>
+          <p className="sub">Dyes and washes, fabric textures, contrast ribs and hems, and necklines.</p>
+          <ul className="make">{MAKE.map(([k, n]) => <li key={k}><div className="frame"><img src={`/img/feat-${k}.webp`} alt={`${n}, rendered by Mesis`} width="640" height="640" loading="lazy" /></div><span>{n}</span></li>)}</ul>
         </section>
 
         <section id="exports" className="sec" aria-labelledby="e-t">
