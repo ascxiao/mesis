@@ -1,16 +1,16 @@
 import {Demo, DownloadButton, DownloadPanel, GitHub, PackTabs, REPO, Turntable, Typed} from './client'
 
 const STEPS = [
-  ['done', 'Placed 5.6 cm below the neck seam'],
-  ['done', 'Sized 10 × 3.8 cm on the chest'],
+  ['done', 'Placed 5.5 cm below the neck seam'],
+  ['done', 'Sized 22 × 8.3 cm on the chest'],
   ['done', '3 colorways, Pantone codes'],
-  ['done', 'Checked: 152 DPI at that size'],
+  ['done', 'Checked: 207 DPI at that size'],
   ['done', 'Tech pack written, 11 pages'],
 ]
 
 const OUT = [
   ['Mockups', '6 views · PNG', <img src="/img/tile-mockup.webp" alt="" width="216" height="240" />],
-  ['Print file', '300 DPI · PNG', <img className="onDark" src="/img/art-overcast.webp" alt="" width="597" height="225" />],
+  ['Print file', '300 DPI · PNG', <img className="onDark" src="/img/art-overcast.webp" alt="" width="1200" height="452" />],
   ['Tech pack', '11 pages · PDF', <img src="/img/pack-placement.webp" alt="" width="1600" height="1131" />],
   ['Turntable', '6 s · MP4', <img src="/img/tile-turn.webp" alt="" width="200" height="292" />],
   ['Measurements', 'S to 2XL · CSV', <img className="fill" src="/img/tile-measure.webp" alt="" width="360" height="165" />],
@@ -54,8 +54,8 @@ export default function Home() {
           <div className="side left">
             <p className="label">Your artwork</p>
             <div className="file">
-              <div className="thumb"><img src="/img/art-overcast.webp" alt="The Overcast wordmark artwork" width="597" height="225" /></div>
-              <div><p className="fname">overcast-wordmark.png</p><p className="fmeta">597 × 225 px</p></div>
+              <div className="thumb"><img src="/img/art-overcast.webp" alt="The Overcast wordmark artwork" width="1200" height="452" /></div>
+              <div><p className="fname">overcast-wordmark.png</p><p className="fmeta">1791 × 675 px</p></div>
             </div>
             <ol className="steps">
               {STEPS.map(([s, t], i) => <li key={t} className={s} style={{'--d': `${0.3 + i * 0.22}s`}}><svg className="tick" aria-hidden="true" viewBox="0 0 24 24"><path d={s === 'warn' ? 'M12 6v8M12 18v.01' : 'M5 12.5l4.5 4.5L19 7'} /></svg>{t}</li>)}
