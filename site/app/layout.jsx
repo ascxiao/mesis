@@ -25,6 +25,9 @@ export const metadata = {
 
 export const viewport = {themeColor: '#f5f5f2'}
 
+// Vercel Web Analytics (no cookies). A download click is logged as a visit to /download/<os>, so downloads show up by country, source and device
+const TRACK = "window.va=window.va||function(){(window.vaq=window.vaq||[]).push([].slice.call(arguments))};addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'',p=h.indexOf('/download/')===0?h:h.indexOf('docker')>-1?'/download/docker':'';if(p)va('pageview',{route:'/download/[os]',path:p})},true)"
+
 export default function RootLayout({children}) {
-  return <html lang="en" className={`${serif.variable} ${sans.variable}`}><body>{children}</body></html>
+  return <html lang="en" className={`${serif.variable} ${sans.variable}`}><body>{children}<script dangerouslySetInnerHTML={{__html: TRACK}} /><script defer src="/_vercel/insights/script.js" /></body></html>
 }
