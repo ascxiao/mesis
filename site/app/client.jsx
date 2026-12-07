@@ -40,55 +40,34 @@ export function Others() {
   return <p className="others">{os === 'phone' ? 'Mesis runs on Windows and Mac computers: ' : 'Also for '}{others.map((k, i) => <span key={k}>{i ? (i === others.length - 1 ? ' and ' : ', ') : ''}<a href={`/download/${k}`}>{SYSTEMS[k]}</a></span>)}, or <a href={DOCKER}>in a browser with Docker</a>.</p>
 }
 
-const WAYS = [
-  {id: 'jet-black', name: 'Jet Black', pantone: '19-0303 TCX', hex: '#2B2A2C'},
-  {id: 'egret', name: 'Egret', pantone: '11-0103 TCX', hex: '#F2ECE1'},
-  {id: 'navy-blazer', name: 'Navy Blazer', pantone: '19-3923 TCX', hex: '#2E3441'},
-]
-
-/** the turning tee in the hero, with swatches that swap its colorway */
-export function Turntable() {
-  const [on, setOn] = useState(0), v = useRef(null)
-  useEffect(() => { const el = v.current; if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.play().catch(() => {}) }, [on])
-  const w = WAYS[on]
+/** the hero: drag across to see the same drawing flat, then printed on a real 3D tee */
+export function Compare() {
+  const [x, setX] = useState(50)
   return (
-    <figure className="turn">
-      <video ref={v} key={w.id} src={`/img/turn-${w.id}.mp4`} muted loop playsInline width="1000" height="1000" aria-label={`The Sprout Tee in ${w.name}, turning`} />
-      <figcaption>
-        <span className="sw" role="radiogroup" aria-label="Colorway">
-          {WAYS.map((x, i) => <button key={x.id} type="button" role="radio" aria-checked={i === on} aria-label={x.name} title={x.name} style={{'--c': x.hex}} onClick={() => setOn(i)} />)}
-        </span>
-        <span>Sprout Tee in {w.name}, Pantone {w.pantone}</span>
-      </figcaption>
-    </figure>
-  )
-}
-
-const PAGES = [['placement', 'Placement'], ['summary', 'Summary'], ['drawing', 'Drawing'], ['colorways', 'Colorways'], ['measurements', 'Measurements']]
-
-/** a real exported tech pack, one page at a time */
-export function PackTabs() {
-  const [on, setOn] = useState(0)
-  return (
-    <div className="pack">
-      <div className="tabs" role="tablist" aria-label="Tech pack pages">
-        {PAGES.map(([k, n], i) => <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={i === on} aria-controls="pack-page" onClick={() => setOn(i)}>{n}</button>)}
-      </div>
-      <div className="page" id="pack-page" role="tabpanel" aria-labelledby={`tab-${PAGES[on][0]}`}>
-        <img src={`/img/pack-${PAGES[on][0]}.webp`} alt={`Tech pack page: ${PAGES[on][1]}, Sprout Tee`} width="1600" height="1131" />
-      </div>
+    <div className="compare" style={{'--x': `${x}%`}}>
+      <img src="/img/slide-tee.webp" alt="The sprout drawing printed on a black Mesis tee" width="1600" height="1067" fetchPriority="high" />
+      <img className="flat" src="/img/slide-flat.webp" alt="The sprout drawing, flat" width="1600" height="1067" fetchPriority="high" />
+      <span className="tag l" aria-hidden="true">Your drawing</span><span className="tag r" aria-hidden="true">On a real 3D tee</span>
+      <span className="handle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg></span>
+      <input type="range" min="0" max="100" value={x} onChange={e => setX(+e.target.value)} aria-label="Drag to compare the flat drawing with the 3D tee" />
     </div>
   )
 }
 
-/** the app recording: plays on its own unless the visitor asked for reduced motion, and can always be paused */
-export function Demo({label}) {
-  const v = useRef(null), [playing, setPlaying] = useState(false)
+/** a sideways strip with previous / next buttons */
+export function Rail({label, children}) {
+  const r = useRef(null), go = d => r.current.scrollBy({left: d * r.current.clientWidth * 0.8, behavior: 'smooth'})
+  return (
+    <div className="rail">
+      <div className="rail-nav"><button type="button" onClick={() => go(-1)} aria-label={`Scroll ${label} left`}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button><button type="button" onClick={() => go(1)} aria-label={`Scroll ${label} right`}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button></div>
+      <ul ref={r} aria-label={label} tabIndex={0}>{children}</ul>
+    </div>
+  )
+}
+
+/** a looping export video that respects reduced motion */
+export function Loop({src, label}) {
+  const v = useRef(null)
   useEffect(() => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) v.current.play().catch(() => {}) }, [])
-  return (
-    <div className="demo">
-      <video ref={v} src="/img/demo.mp4" muted loop playsInline preload="metadata" width="1280" height="736" aria-label={label} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
-      <button className="pp" type="button" onClick={() => playing ? v.current.pause() : v.current.play()}>{playing ? 'Pause' : 'Play'}</button>
-    </div>
-  )
+  return <video ref={v} src={src} muted loop playsInline preload="metadata" width="1000" height="1000" aria-label={label} />
 }

@@ -1,7 +1,9 @@
-import {Schibsted_Grotesk} from 'next/font/google'
+import {Instrument_Sans, Instrument_Serif} from 'next/font/google'
 import './globals.css'
 
-const sans = Schibsted_Grotesk({subsets: ['latin'], variable: '--schibsted', display: 'swap'})
+// the launch video's typefaces: Instrument Serif for headlines, Instrument Sans for text
+const serif = Instrument_Serif({subsets: ['latin'], weight: '400', variable: '--serif', display: 'swap'})
+const sans = Instrument_Sans({subsets: ['latin'], variable: '--sans', display: 'swap'})
 
 export const metadata = {
   metadataBase: new URL('https://mesis.kaluroos.me'),
@@ -14,5 +16,5 @@ export const metadata = {
 export const viewport = {themeColor: '#f5f5f2'}
 
 export default function RootLayout({children}) {
-  return <html lang="en" className={sans.variable}><body>{children}</body></html>
+  return <html lang="en" className={`${serif.variable} ${sans.variable}`}><body>{children}</body></html>
 }
