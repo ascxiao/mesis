@@ -1,11 +1,11 @@
 import {Demo, Download, Others, PackTabs, REPO, Turntable} from './client'
 
 const OUT = [
-  ['art-sprout.webp', 334, 335, 'Your artwork', 'sprout.png, the drawing you start from'],
-  ['view-front.webp', 640, 640, 'Mockups', 'Six views, any background, sized for your store'],
-  ['view-tq.webp', 640, 640, 'Every colorway', 'Jet Black, three-quarter view'],
-  ['view-side.webp', 640, 640, 'Any angle', 'Navy Blazer, side view'],
-  ['pack-placement.webp', 1600, 1131, 'Tech pack', 'Placement page: 14 cm wide, 7 cm below the neck seam'],
+  ['art-sprout.webp', 334, 335, 'Your artwork', 'sprout.png'],
+  ['view-front.webp', 640, 640, 'Mockups, six views', 'Sprout Tee front.png, Egret'],
+  ['view-tq.webp', 640, 640, 'Every colorway', 'Sprout Tee three-quarter.png, Jet Black'],
+  ['view-side.webp', 640, 640, 'Any angle', 'Sprout Tee left.png, Navy Blazer'],
+  ['pack-placement.webp', 1600, 1131, 'Tech pack', 'Sprout Tee tech pack.pdf, page 4 of 11'],
 ]
 
 const GROUPS = [
@@ -50,8 +50,8 @@ export default function Home() {
       <main>
         <section id="made" className="sec" aria-labelledby="made-t">
           <div className="head">
-            <h2 id="made-t">One drawing in. Everything a store and a factory need out.</h2>
-            <p>These are the files Mesis made from the sprout drawing above, exactly as exported.</p>
+            <h2 id="made-t">What Mesis made from one drawing.</h2>
+            <p>The sprout drawing went in. These files came out, exactly as exported: mockups in every colorway, print files and an eleven-page tech pack.</p>
           </div>
           <ol className="sheet">
             {OUT.map(([f, w, h, t, c]) => <li key={f}><div className="frame"><img src={`/img/${f}`} alt="" width={w} height={h} loading="lazy" /></div><b>{t}</b><span>{c}</span></li>)}
@@ -68,21 +68,24 @@ export default function Home() {
           </div>
           <div className="row">
             <table className="sizes">
-              <caption>Sprout Tee, in cm, as Mesis graded it</caption>
+              <caption>Sprout Tee, in cm, as Mesis graded it. Sample size M in bold.</caption>
               <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
-              <thead><tr><th scope="col"><span className="sr">Measurement</span></th>{SIZES.map(s => <th key={s} scope="col">{s}</th>)}</tr></thead>
-              <tbody>{POM.map(([n, v]) => <tr key={n}><th scope="row">{n}</th>{v.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody>
+              <thead><tr><th scope="col"><span className="sr">Measurement</span></th>{SIZES.map(s => <th key={s} scope="col" className={s === 'M' ? 'base' : undefined}>{s}</th>)}</tr></thead>
+              <tbody>{POM.map(([n, v]) => <tr key={n}><th scope="row">{n}</th>{v.map((x, i) => <td key={i} className={i === 1 ? 'base' : undefined}>{x}</td>)}</tr>)}</tbody>
             </table>
             <div>
               <h3>Real sizes, so prints land where you expect.</h3>
               <p>Every garment is cut from a sewing pattern at real measurements and graded from S to 2XL. Placements are measured from the neck seam, the way a factory does, and Mesis checks that your file is sharp enough to print at its size.</p>
             </div>
           </div>
-          <div className="row">
-            <img className="pic" src="/img/view-tq.webp" alt="Sprout Tee in Jet Black, three-quarter mockup" width="640" height="640" loading="lazy" />
+          <div className="pair">
             <div>
               <h3>Free, and it stays on your computer.</h3>
-              <p>No account, no subscription, no watermark on the mockups. Mesis runs on your own machine, so your artwork is never uploaded anywhere. The code is open on GitHub. For team orders it makes one picture and print file per name and number.</p>
+              <p>No account, no subscription, no watermark on the mockups. Mesis runs on your own machine, so your artwork is never uploaded anywhere. The code is open on GitHub.</p>
+            </div>
+            <div>
+              <h3>Team orders.</h3>
+              <p>Add a list of names and numbers and Mesis makes one picture and print file for each player, and warns you about repeated numbers and missing sizes.</p>
             </div>
           </div>
         </section>

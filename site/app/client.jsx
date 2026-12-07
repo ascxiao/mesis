@@ -18,9 +18,19 @@ function useOs() {
 /** the main button: the installer for this computer, straight from the newest GitHub release */
 export function Download({small}) {
   const os = useOs(), cls = small ? 'btn go sm' : 'btn go'
-  if (os === 'phone') return <a className={cls} href="#get">Get it on your computer</a>
+  if (os === 'phone') return <SendLink className={cls} label={small ? 'Send link' : 'Send the link to your computer'} />
   if (os === 'linux') return <a className={cls} href={DOCKER}>Run it with Docker</a>
   return <a className={cls} href={`/download/${os}`}>Download{small ? '' : ` for ${os === 'mac-arm' ? 'Mac' : SYSTEMS[os]}`}</a>
+}
+
+/** on a phone: Mesis is a desktop app, so hand the link over to the visitor's computer (share sheet, or copy) */
+function SendLink({className, label}) {
+  const [done, setDone] = useState(false)
+  const send = async () => {
+    const url = location.origin
+    try { if (navigator.share) return await navigator.share({title: 'Mesis', url}); await navigator.clipboard.writeText(url); setDone(true); setTimeout(() => setDone(false), 2000) } catch {}
+  }
+  return <button type="button" className={className} onClick={send}>{done ? 'Link copied' : label}<span className="sr" aria-live="polite">{done ? 'Link copied' : ''}</span></button>
 }
 
 /** the other installers, as plain links */
