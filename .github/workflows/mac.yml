@@ -14,13 +14,14 @@ jobs:
   mac:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           sparse-checkout: |
             /*
             !/models/blend/
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
+          persist-credentials: false      # the build steps never see a token that can push
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -31,7 +32,7 @@ jobs:
         run: |
           codesign --verify --deep --strict dist/mac-arm64/Mesis.app
           node .github/check-mac.mjs dist/mac-arm64/Mesis.app/Contents/MacOS/Mesis shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: screenshots
@@ -41,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name || inputs.release }}" dist/*.dmg --clobber
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: ${{ !(github.event.release.tag_name || inputs.release) }}
         with:
           name: installers
