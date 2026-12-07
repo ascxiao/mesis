@@ -41,6 +41,14 @@ The installer is not code-signed yet, so Windows SmartScreen may say it is from 
 
 To build the installer yourself: `npm install`, then `npm run dist`. It is written to `dist/`. To run from source without installing, `npm start`, or double-click `Mesis.bat`.
 
+### On a Mac
+
+Download `Mesis-<version>-arm64.dmg` (Apple silicon, M1 or later) or `Mesis-<version>-x64.dmg` (Intel) from the Releases page, open it and drag Mesis into Applications.
+
+The app is not notarized by Apple yet, so the first time you open it macOS says it could not verify it. Click **Done**, open System Settings, Privacy & Security, scroll down and click **Open Anyway** next to the message about Mesis. On macOS 14 or earlier, you can instead right-click the app and choose **Open**.
+
+To build it yourself on a Mac: `npm install`, then `npm run dist:mac`. It is written to `dist/`.
+
 ### Without Docker
 
 `npm install --omit=dev`, then `node server.mjs`, and open http://localhost:8080. Set `CHROME` to a Chrome, Edge or Chromium program for PDFs; without one, the tech pack downloads as HTML that you print to PDF.

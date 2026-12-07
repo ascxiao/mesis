@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), {pathT
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'models', 'out'), SERVE = ['app', 'models/out', 'node_modules/three', 'node_modules/three-mesh-bvh'].map(p => path.join(ROOT, p) + path.sep)
 const cli = process.argv.indexOf('--export')      // electron . --export design.mes outFolder : whole pipeline without the window
 protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, stream: true}}])
-Menu.setApplicationMenu(null); nativeTheme.themeSource = 'dark'; app.commandLine.appendSwitch('force_high_performance_gpu')      // laptops: use the dedicated card
+Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{role: 'appMenu'}, {label: 'Edit', submenu: [{role: 'cut'}, {role: 'copy'}, {role: 'paste'}]}]) : null);      // a Mac needs these for Cmd+Q and copy and paste in text boxes; the app's own menus are in the window nativeTheme.themeSource = 'dark'; app.commandLine.appendSwitch('force_high_performance_gpu')      // laptops: use the dedicated card
 const DATA = path.join(app.getPath('appData'), 'Mesis'), OLD = path.join(app.getPath('appData'), 'mockup-generator')      // the app was called Mockup Generator before
 if (!process.env.MOCKUP_USERDATA && !fs.existsSync(DATA) && fs.existsSync(OLD)) try { fs.renameSync(OLD, DATA) } catch { /* still in use: keep using it this time */ }
 app.setPath('userData', process.env.MOCKUP_USERDATA || (fs.existsSync(DATA) || !fs.existsSync(OLD) ? DATA : OLD))   // the same folder whether run from source or installed; tests keep away from the real autosave
@@ -13,6 +13,7 @@ if (cli < 0 && !app.requestSingleInstanceLock()) app.exit(0)      // two windows
 const mockupArg = (argv, cwd = process.cwd()) => argv.slice(1).filter(a => DESIGN.test(a)).map(a => path.resolve(cwd, a)).find(a => fs.existsSync(a))
 let launch = cli < 0 ? mockupArg(process.argv) : null
 const handOver = p => { known.add(p); return {path: p, text: fs.readFileSync(p, 'utf8')} }
+app.on('open-file', (e, p) => { e.preventDefault(); if (!DESIGN.test(p) || cli >= 0) return; if (win) win.webContents.send('open-file', handOver(p)); else launch = p })      // a Mac passes double-clicked files here, not on the command line
 app.on('second-instance', (e, argv, cwd) => { if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); const p = mockupArg(argv, cwd); if (p) win.webContents.send('open-file', handOver(p)) })
 let win, dirty = false, closing = false
 const auto = () => { const f = path.join(app.getPath('userData'), 'autosave.mes'), old = f.replace(/mes$/, 'mockup'); if (!fs.existsSync(f) && fs.existsSync(old)) fs.renameSync(old, f); return f }
@@ -32,7 +33,7 @@ app.whenReady().then(() => {
     const r = await net.fetch(pathToFileURL(f).href).catch(() => null)
     return r ? new Response(r.body, {headers: {'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-store'}}) : new Response('missing', {status: 404})
   })
-  win = new BrowserWindow({width: 1560, height: 940, minWidth: 1080, minHeight: 640, show: cli < 0 && !process.env.MOCKUP_HIDE, backgroundColor: '#161616', title: 'Mesis', titleBarStyle: 'hidden', titleBarOverlay: {color: '#232323', symbolColor: '#c8c8c8', height: 39},
+  win = new BrowserWindow({width: 1560, height: 940, minWidth: 1080, minHeight: 640, show: cli < 0 && !process.env.MOCKUP_HIDE, backgroundColor: '#161616', title: 'Mesis', titleBarStyle: 'hidden', titleBarOverlay: {color: '#232323', symbolColor: '#c8c8c8', height: 39}, trafficLightPosition: {x: 14, y: 13},
     webPreferences: {preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false}})
   if (cli < 0 && !process.env.MOCKUP_HIDE) win.maximize()
   if (cli >= 0) { win.setOpacity(0); win.setSkipTaskbar(true); win.setIgnoreMouseEvents(true); win.showInactive() }      // a truly hidden window stops producing frames and the pictures never finish

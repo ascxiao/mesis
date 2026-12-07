@@ -12,7 +12,7 @@ import {colorPanel, HEX, toRgb} from './color.js'
 import {loadFast, inks as recolor, stitch, crisp} from './fast.js'
 import {encode} from './mp4.js'
 import {numberFields} from './num.js'
-import {commands} from './menu.js'
+import {commands, MAC} from './menu.js'
 import {FONTS, SHAPES, ALIGN, blankText, cleanText, textInks, loadFont, drawText, fillIn, hasFields, readRoster} from './text.js'
 import {FINISH, hasFx, paintFx, crack, clearFx} from './finish.js'
 import {WASHES, SURFACES, newWash, cleanWash, clearWash} from './cloth.js'
@@ -21,6 +21,7 @@ import {homePage} from './home.js'
 import {tour, toured} from './tour.js'
 import {splitter} from './split.js'
 import {garmentPicker, ORDER as GARMENTS} from './picker.js'
+if (MAC && /Electron/.test(navigator.userAgent)) document.documentElement.classList.add('mac')      // the desktop app on a Mac: room for the window buttons at the top left
 
 const $ = id => document.getElementById(id), host = window.host, uid = () => crypto.randomUUID()
 const savedLimits = () => { try { return cleanLimits(JSON.parse(localStorage.limits || '{}')) } catch { return {} } }, cleanLimits = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => k in METHODS && (v === null || (Array.isArray(v) && v.length === 2 && v.every(n => n > 0 && n < 500)))))
@@ -319,7 +320,7 @@ function gestures(el, spot, tol, onMiss) {
     const [s, h] = grab(spot(e))
     if (!h) { onMiss(s, e); return }
     e.stopPropagation(); el.setPointerCapture(e.pointerId); panel = s.panel
-    if (h.mode === 'move' && (e.ctrlKey || (e.shiftKey && !picked().includes(h.layer)))) { toggle(h.layer.id); ui(); redraw(); return }
+    if (h.mode === 'move' && (e.ctrlKey || e.metaKey || (e.shiftKey && !picked().includes(h.layer)))) { toggle(h.layer.id); ui(); redraw(); return }
     const many = h.mode === 'move' && picked().length > 1 && picked().includes(h.layer); if (many) { if (h.layer.id !== sel) toggle(h.layer.id), toggle(h.layer.id) } else one(h.layer.id)
     g = {move: drag(h.layer, h.mode, s.pt, n => centreX(meta.panels[n])), n: 0, l: h.layer, many, rest: many ? picked().filter(l => l !== h.layer && !l.locked && l.panel === h.layer.panel).map(l => [l, l.x - h.layer.x, l.y - h.layer.y]) : []}; ui(); redraw()
   }, true)
@@ -417,7 +418,7 @@ function layersUi() {      // top layer first
   for (const l of [...P.layers].reverse()) {
     const here = meta?.panels[l.panel]?.printable
     const li = el(`<li aria-current="${l.id === sel}" tabindex="0" draggable="true" class="${l.visible && here ? '' : 'gone'}${also.has(l.id) ? ' also' : ''}">${dyedLayer(l) && proxies[l.asset] ? '<canvas></canvas>' : `<img alt="" draggable="false" src="${P.assets[l.asset].data}">`}<div><b title="${esc(l.name)}">${esc(l.name)}</b><small>${esc(panelLabel(l.panel))}${here ? '' : ', not on this garment'}${l.stitch ? ', embroidered' : l.finish ? ', ' + FINISH[l.finish][0].toLowerCase() : ''}${l.repeat ? ', repeat' : ''}</small></div><span>${iconBtn(l.locked ? 'lock' : 'unlock', l.locked ? 'Unlock' : 'Lock', l.locked ? 'on' : '')}${iconBtn(l.visible ? 'eye' : 'eyeoff', l.visible ? 'Hide' : 'Show', l.visible ? '' : 'on')}</span></li>`), [k, v] = li.querySelectorAll('button')
-    const choose = e => { if (e?.ctrlKey) toggle(l.id); else if (e?.shiftKey && layer()) { const a = P.layers.indexOf(layer()), b = P.layers.indexOf(l); also.clear(); for (const q of P.layers.slice(Math.min(a, b), Math.max(a, b) + 1)) if (q.id !== sel) also.add(q.id) } else one(l.id); if (here) panel = l.panel; ui(); redraw() }
+    const choose = e => { if (e?.ctrlKey || e?.metaKey) toggle(l.id); else if (e?.shiftKey && layer()) { const a = P.layers.indexOf(layer()), b = P.layers.indexOf(l); also.clear(); for (const q of P.layers.slice(Math.min(a, b), Math.max(a, b) + 1)) if (q.id !== sel) also.add(q.id) } else one(l.id); if (here) panel = l.panel; ui(); redraw() }
     if (li.firstChild.tagName === 'CANVAS') { const c = li.firstChild, i = dye(l, proxies[l.asset]), k = Math.min(1, 64 / Math.max(i.width, i.height)); c.width = Math.max(1, i.width * k); c.height = Math.max(1, i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height) }
     li.onclick = e => { if (!e.target.closest('button')) choose(e) }; li.oncontextmenu = e => { e.preventDefault(); if (!picked().includes(l)) choose(); cmd.context(e.clientX, e.clientY, LAYER_MENU) }
     li.onkeydown = e => { if (e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose() } }

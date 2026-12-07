@@ -2,7 +2,8 @@
 import {esc} from './core.js'
 import {icon} from './icons.js'
 
-const name = e => (e.ctrlKey ? 'Ctrl+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.altKey ? 'Alt+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key)
+export const MAC = /Mac/.test(navigator.platform)
+const name = e => (e.ctrlKey || e.metaKey ? 'Ctrl+' : '')      // Cmd works as Ctrl on a Mac + (e.shiftKey ? 'Shift+' : '') + (e.altKey ? 'Alt+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key)
 const keys = c => [c.key || []].flat()
 /**
  * list: [{id, menu, label | () => label, key: 'Ctrl+S' | [...], run, off(): bool, on(): bool, typing: true = also while typing, sep: line above}]
@@ -12,7 +13,7 @@ export function commands(list, bar) {
   const by = Object.fromEntries(list.map(c => [c.id, c])), label = c => typeof c.label === 'function' ? c.label() : c.label
   const fill = (box, cs) => box.replaceChildren(...cs.flatMap((c, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', c.on ? 'menuitemcheckbox' : 'menuitem'); if (c.on) b.setAttribute('aria-checked', c.on()); b.disabled = !!c.off?.()
-    b.innerHTML = `<i>${c.on?.() ? icon('check') : ''}</i><span>${esc(label(c))}</span><kbd>${esc((keys(c)[0] || '').replace('Delete', 'Del').replace(/\+/g, ' '))}</kbd>`; b.onclick = () => { for (let m = box; m; m = m.parentElement.closest('.menu')) m.hidePopover(); c.run() }
+    b.innerHTML = `<i>${c.on?.() ? icon('check') : ''}</i><span>${esc(label(c))}</span><kbd>${esc((keys(c)[0] || '').replace('Delete', 'Del').replace('Ctrl', MAC ? 'Cmd' : 'Ctrl').replace(/\+/g, ' '))}</kbd>`; b.onclick = () => { for (let m = box; m; m = m.parentElement.closest('.menu')) m.hidePopover(); c.run() }
     if (c.sub) { b.lastChild.outerHTML = icon('right'); flyout(box, b, c) }
     return c.sep && i ? [document.createElement('hr'), b] : [b]
   }))

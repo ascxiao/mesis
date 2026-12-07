@@ -77,7 +77,7 @@ export function openPackEditor(api) {
       doc.addEventListener('pointermove', mv); doc.addEventListener('pointerup', up)
     })
   }
-  d.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.ctrlKey && (k === 'z' || k === 'y')) { e.preventDefault(); $(k === 'y' || e.shiftKey ? 'pkredo' : 'pkundo').click() } })
+  d.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); $(k === 'y' || e.shiftKey ? 'pkredo' : 'pkundo').click() } })
   $('pkpage').onclick = () => { const id = uid(); change(p => p.pages.push({id})); const f = fr.onload; fr.onload = () => { f(); fr.contentDocument.querySelector(`[data-p="own/${id}"]`)?.scrollIntoView() } }
   $('pkundo').onclick = async () => { await api.undo(); render() }; $('pkredo').onclick = async () => { await api.redo(); render() }
   $('pkreset').onclick = () => { if (confirm('Remove every text edit, added row, page and callout from this tech pack? You can undo this.')) change(p => Object.assign(p, {text: {}, rows: {}, hide: [], order: [], pages: [], notes: []})) }

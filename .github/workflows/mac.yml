@@ -1,0 +1,49 @@
+# Builds the Mac installers on a Mac, checks the app starts there, and attaches them to the release
+name: Mac build
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Tag of the release to attach the Mac installers to (empty = build only)
+        required: false
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/models/blend/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:mac
+      - name: Check the signature, then start the app and load garments
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/Mesis.app
+          node .github/check-mac.mjs dist/mac-arm64/Mesis.app/Contents/MacOS/Mesis shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+      - name: Attach to the release
+        if: github.event.release.tag_name || inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name || inputs.release }}" dist/*.dmg --clobber
+      - uses: actions/upload-artifact@v4
+        if: ${{ !(github.event.release.tag_name || inputs.release) }}
+        with:
+          name: installers
+          path: dist/*.dmg
+          retention-days: 7
