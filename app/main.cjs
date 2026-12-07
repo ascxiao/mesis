@@ -63,6 +63,27 @@ app.whenReady().then(() => {
 })
 app.on('window-all-closed', () => app.quit())
 
+// updates: ask GitHub for the newest release when the app opens and every 6 hours. Only the version check goes out, nothing about the user or their designs.
+// A newer version shows a notice; Download opens the installer for this computer in the browser
+const RELEASES = 'https://api.github.com/repos/ascxiao/mesis/releases/latest'
+let update = null
+const newer = (a, b) => { const p = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n) || 0), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false }
+async function checkUpdate() {
+  try {
+    const r = await net.fetch(RELEASES, {headers: {accept: 'application/vnd.github+json'}}); if (!r.ok) return
+    const rel = await r.json(), v = String(rel.tag_name || '').replace(/^v/, '')
+    if (!/^\d+\.\d+\.\d+$/.test(v) || !newer(v, process.env.MOCKUP_VERSION_AS || app.getVersion())) return
+    const want = process.platform === 'darwin' ? (process.arch === 'arm64' ? /arm64\.dmg$/i : /x64\.dmg$/i) : process.platform === 'win32' ? /\.exe$/i : null
+    const asset = want && rel.assets?.find(a => want.test(a.name))
+    update = {version: v, url: asset?.browser_download_url || rel.html_url, notes: rel.html_url}
+    win?.webContents.send('update', update)
+  } catch {}      // offline or GitHub unreachable: try again later
+}
+app.whenReady().then(() => {
+  if (cli >= 0 || (process.env.MOCKUP_USERDATA && !process.env.MOCKUP_UPDATE_CHECK)) return      // not during exports or tests
+  win.webContents.once('did-finish-load', () => setTimeout(checkUpdate, 3000)); setInterval(checkUpdate, 6 * 3600e3)
+})
+
 const H = (n, f) => ipcMain.handle(n, (e, ...a) => { if (e.senderFrame?.url.startsWith('app://local/')) return f(...a); throw Error('refused') })
 H('launchFile', () => { const p = launch; launch = null; return p ? handOver(p) : null })
 H('garments', () => fs.readdirSync(OUT).filter(f => f.endsWith('.glb') && fs.existsSync(path.join(OUT, f.replace('.glb', '.json')))).map(f => f.slice(0, -4)))
@@ -105,3 +126,5 @@ H('pdf', async (dir, rel, html) => {
   try { await w.loadFile(tmp); fs.writeFileSync(f, await w.webContents.printToPDF({printBackground: true, preferCSSPageSize: true})) } finally { w.destroy(); fs.rmSync(tmp, {force: true}) }
 })
 H('reveal', d => { if (allowed.has(d)) shell.openPath(d) })
+H('update', () => update)
+H('getUpdate', which => { const u = update?.[which === 'notes' ? 'notes' : 'url']; if (u && u.startsWith('https://github.com/ascxiao/mesis/')) shell.openExternal(u) })

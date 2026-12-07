@@ -695,6 +695,10 @@ async function openHome() {
 }
 const openGiven = async r => { if (!fresh()) return; await adopt(parse(r.text)); await settle(r.path); $('home')?.close() }      // a file double-clicked in Explorer
 host.onOpen?.(r => window.ready.then(() => tell(openGiven(r), 'Could not open that file')))
+// a newer Mesis: a notice once, then a button in the status bar until the app closes
+let updSaid = false
+const showUpdate = u => { if (!u) return; const b = $('upd'); b.textContent = `Mesis ${u.version} is available`; b.title = 'Download the new version'; b.hidden = false; b.onclick = () => host.getUpdate('url'); if (!updSaid) { updSaid = true; say(`Mesis ${u.version} is available.`, false, ['Download', () => host.getUpdate('url')]) } }
+host.onUpdate?.(showUpdate); host.update?.().then(showUpdate)
 const openDoc = () => tell((async () => { if (!fresh()) return; const r = await host.open(); if (!r) return; await adopt(parse(r.text)); await settle(r.path); $('home')?.close() })(), 'Could not open that file')
 $('undo').onclick = () => travel(undoStack, redoStack); $('redo').onclick = () => travel(redoStack, undoStack)
 $('addtext').onclick = $('addtext2').onclick = () => tell(addText(), 'Could not add text'); $('homebtn').onclick = () => tell(openHome(), 'Could not open the home page'); $('batchbtn').onclick = () => { $('dlg').close(); tell(batch(), 'Could not export') }
