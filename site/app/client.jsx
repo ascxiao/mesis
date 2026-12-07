@@ -28,7 +28,8 @@ function SendLink({className, label}) {
   const [done, setDone] = useState(false)
   const send = async () => {
     const url = location.origin
-    try { if (navigator.share) return await navigator.share({title: 'Mesis', url}); await navigator.clipboard.writeText(url); setDone(true); setTimeout(() => setDone(false), 2000) } catch {}
+    if (navigator.share) try { return await navigator.share({title: 'Mesis', url}) } catch (e) { if (e.name === 'AbortError') return }
+    try { await navigator.clipboard.writeText(url); setDone(true); setTimeout(() => setDone(false), 2000) } catch {}
   }
   return <button type="button" className={className} onClick={send}>{done ? 'Link copied' : label}<span className="sr" aria-live="polite">{done ? 'Link copied' : ''}</span></button>
 }

@@ -121,7 +121,7 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
   .group img{width:48px;height:42px}
   .sizes th,.sizes td{font-size:16px;padding-left:6px}.sizes col:first-child{width:34%}.sizes tbody th{font-size:14px}
   .pair{grid-template-columns:1fr;gap:32px}
-  .tabs{gap:18px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.tabs button{white-space:nowrap}
+  .tabs{gap:10px 18px}.tabs button{white-space:nowrap}
   .actions .btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
