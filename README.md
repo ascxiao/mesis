@@ -54,7 +54,6 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 | `app/` | The app: plain JavaScript modules, three.js, no build step. `main.cjs` and `preload.cjs` are the Electron side |
 | `server.mjs`, `Dockerfile` | The browser version: serves `app/` and prints PDFs with headless Chromium. `app/webhost.js` stands in for the desktop side |
 | `rust/` | Embroidery, ink recoloring, washes and sharpening, compiled to `app/fast.wasm` by `build.sh` |
-| `models/src/` | Sewing patterns, the cloth simulation that drapes them, and the Blender export |
 | `models/out/` | The finished garments the app loads: a `.glb` mesh and a `.json` file of printable panels each |
 | `models/blend/` | The same garments as Blender files, textures packed in, to open and change in Blender 4.1 or later |
 | `build/` | The app icon. The installer settings are under `build` in `package.json` |

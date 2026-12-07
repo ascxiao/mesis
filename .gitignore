@@ -2,9 +2,6 @@ node_modules/
 .venv/
 __pycache__/
 rust/target/
-# made by the model scripts
-models/build/
-models/renders/
 # your own designs
 *.mes
 *.mockup

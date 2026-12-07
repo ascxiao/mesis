@@ -21,7 +21,7 @@ export const POM = {
   CIR: ['Inner circumference', 'Along sweatband, strap at mid hole', 0, .7], CRN: ['Crown height', 'Front seam, brim seam to button', 0, .3], BRL: ['Brim length', 'Centre front, seam to edge', 0, .3],
   BRW: ['Brim width', 'Straight, corner to corner', 0, .5], SWB: ['Sweatband height', 'Edge to edge', 0, .2], STR: ['Strap width', 'Edge to edge', 0, .1],
 }
-// [retail size chart, what the 3D model is cut to]. Sources for the retail column are listed at the top of models/src/garments.py.
+// [retail size chart, what the 3D model is cut to]. The retail column comes from published brand size charts.
 const tee = {L: [72, 71], CH: [55, 55.5], HEM: [54, 54], SW: [46, 46.5], SL: [22, 22], AH: [23, 21.9], BIC: [20, 20.8], CUFF: [17.5, 18.5], NW: [19, 20], ND: [10, 12.8], NDB: [2, 3], RIB: [2.5, 2.5], SLOPE: [4.5, 4.6], HH: [2.2, 2.2]}
 const fleece = {SLOPE: [4.5, 5.7], NW: [19.5, 20.5], ND: [9.5, 12.8], NDB: [2, 3], RIB: [3, 3], CFH: [6.5, 6.5], BDH: [7, 7]}
 const {RIB: _, ...hoodFleece} = fleece      // a hood replaces the collar
