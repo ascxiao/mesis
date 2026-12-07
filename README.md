@@ -19,7 +19,7 @@ Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped
 
 <p align="center"><img src="docs/images/gallery.webp" alt="A sprout tee, a Curio's Pages tee front and back, an Overcast hoodie and cap" width="900"></p>
 
-<p align="center"><img src="docs/images/colorways.webp" alt="The Overcast hoodie from the back in forest, oat and black" width="900"></p>
+<p align="center"><img src="docs/images/garments.webp" alt="A blue Pikoyball polo with a white logo on the chest, a black Transcendence tee with a gold eagle, and a white Alyansa tee from the back with a large blue print" width="900"></p>
 
 ## Quick start
 
