@@ -1,0 +1,36 @@
+# Mesis
+
+> Mesis is a free, open-source desktop app (Windows and Mac) that puts your own artwork on real 3D garments and exports photo-ready mockups, 300 DPI print files and a factory-ready tech pack. No generative AI, no account, no watermark. Made by kaluroos.
+
+Mesis is for indie clothing brands, merch makers and designers who need mockups and production files without hunting for templates. Garments are built from real sewing patterns and graded S to 2XL, so the print placement in the mockup matches what a factory makes. Everything runs on your computer; artwork is never uploaded.
+
+## What it does
+
+- 17 garments: tee, oversized tee, long sleeve, tank, polo, crewneck, hoodie, windbreaker, bomber, varsity, coach jacket, denim jacket, cap, socks, and three lanyards
+- Mockups from the front, three-quarter and side, plus a turntable video
+- Print files at 300 DPI
+- Tech pack: summary, print placement measured from the neck seam, graded sizes and colorways
+- Options: dyes and washes (tie-dye, dip dye, stone wash, heather and more), fabric textures (waffle, corduroy, denim, terry), contrast collars, ribs and hems, necklines, all-over repeats
+- Team orders: one picture and print file for every name and number
+
+## Download
+
+- [Windows installer](https://mesis.kaluroos.me/download/win)
+- [Mac, Apple silicon](https://mesis.kaluroos.me/download/mac-arm)
+- [Mac, Intel](https://mesis.kaluroos.me/download/mac-intel)
+- Linux: run it in a browser with Docker, see the [README](https://github.com/ascxiao/mesis#in-a-browser-with-docker)
+
+## Links
+
+- [Website](https://mesis.kaluroos.me)
+- [Source code on GitHub](https://github.com/ascxiao/mesis) (AGPL-3.0)
+- [Releases](https://github.com/ascxiao/mesis/releases)
+- [Author: kaluroos](https://kaluroos.me)
+
+## FAQ
+
+- Is it free? Yes. No account, no watermark, no trial.
+- Where does my artwork go? Nowhere. Mesis runs on your computer.
+- Windows says the publisher is unknown: the installer is not code-signed yet. Choose More info, then Run anyway.
+- Mac says it could not verify Mesis: it is not notarized yet. Click Done, then System Settings, Privacy & Security, Open Anyway.
+- What computer do I need? Windows or a Mac with a decent graphics chip. On Linux, use Docker.

@@ -33,14 +33,26 @@ const POINTS = [
 const FAQ = [
   ['Is it really free?', 'Yes. No account, no watermark, no trial. The code is on GitHub.'],
   ['Where does my artwork go?', 'Nowhere. Mesis runs on your computer.'],
-  ['Windows says the publisher is unknown', <>The installer isn't code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</>],
-  ['My Mac says it could not verify Mesis', <>It isn't notarized yet. Click <b>Done</b>, then System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</>],
+  ['Windows says the publisher is unknown', <>The installer isn't code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</>, 'The installer is not code-signed yet. Choose More info, then Run anyway.'],
+  ['My Mac says it could not verify Mesis', <>It isn't notarized yet. Click <b>Done</b>, then System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</>, 'It is not notarized yet. Click Done, then System Settings, Privacy & Security, Open Anyway.'],
   ['What computer do I need?', 'Windows or a Mac with a decent graphics chip. On Linux, use Docker.'],
+]
+
+const SITE = 'https://mesis.kaluroos.me'
+
+// structured data for search and AI answer engines: the app itself, and the questions below
+const LD = [
+  {'@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Mesis', url: SITE, image: SITE + '/opengraph-image.png', applicationCategory: 'DesignApplication', operatingSystem: 'Windows, macOS', isAccessibleForFree: true, license: 'https://www.gnu.org/licenses/agpl-3.0.html', downloadUrl: REPO + '/releases/latest', codeRepository: REPO,
+    description: 'Desktop app that puts your own artwork on real 3D garments and exports mockups, 300 DPI print files and a factory-ready tech pack. 17 garments, no generative AI, no account, no watermark.',
+    offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, author: {'@type': 'Person', name: 'kaluroos', url: 'https://kaluroos.me'},
+    featureList: ['17 garments: tees, tank, polo, crewneck, hoodie, jackets, cap, socks, lanyards', 'Mockups from front, three-quarter and side, plus turntable video', '300 DPI print files', 'Tech pack with placement, graded sizes S to 2XL and colorways', 'Dyes and washes, fabric textures, contrast ribs and hems, necklines', 'Team orders with names and numbers', 'Runs offline, files stay on your computer']},
+  {'@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a, t]) => ({'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: t || a}}))},
 ]
 
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(LD)}} />
       <nav className="nav" aria-label="Main">
         <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" /><span>Mesis</span><small>by kaluroos</small></a>
         <div className="links"><a href="#garments">Garments</a><a href="#make">Options</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
