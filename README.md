@@ -1,4 +1,5 @@
 <h1 align="center"><img src="app/mesis.png" alt="Mesis logo" width="96"><br>Mesis</h1>
+<p align="center"><sub>by kaluroos</sub></p>
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 

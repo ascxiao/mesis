@@ -1,4 +1,5 @@
-import {Compare, Download, Loop, Others, Rail, REPO} from './client'
+import {Download, Loop, Others, Rail, REPO} from './client'
+import {Studio} from './studio'
 
 // the sprout drawing, exported by Mesis on each garment; the rest show the garment itself
 const WORN = [['tee', 'Tee'], ['tee_oversized', 'Oversized tee'], ['hoodie', 'Hoodie'], ['polo', 'Polo'], ['crewneck', 'Crewneck'], ['longsleeve', 'Long sleeve'], ['tank', 'Tank'], ['cap', 'Cap']]
@@ -35,7 +36,7 @@ export default function Home() {
   return (
     <>
       <nav className="nav" aria-label="Main">
-        <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" />Mesis</a>
+        <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" /><span>Mesis</span><small>by kaluroos</small></a>
         <div className="links"><a href="#garments">Garments</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
         <Download small />
       </nav>
@@ -45,8 +46,8 @@ export default function Home() {
         <p className="lede">Mockups, print files and a tech pack from your own artwork. No generative AI.</p>
         <div className="actions"><Download /><a className="btn plain" href={REPO}>View on GitHub</a></div>
         <Others />
-        <Compare />
       </header>
+      <Studio />
 
       <main>
         <section id="garments" className="sec" aria-labelledby="g-t">

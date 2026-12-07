@@ -21,6 +21,7 @@ em{font-style:italic}
 .nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;height:64px;padding:0 max(24px,calc(50vw - var(--w)/2));background:var(--bg)}
 .brand{display:flex;align-items:center;gap:9px;margin-right:auto;font-weight:600;font-size:18px;text-decoration:none}
 .brand img{border-radius:6px}
+.brand small{align-self:flex-end;margin:0 0 3px -3px;font-size:12px;font-weight:400;color:var(--dim)}
 .links{display:flex;gap:26px;font-size:15px}
 .links a{text-decoration:none;color:var(--ink2)}.links a:hover{color:var(--ink);text-decoration:underline}
 
@@ -31,17 +32,40 @@ h1,h2{font-family:var(--f-serif);font-weight:400;letter-spacing:-.01em;line-heig
 .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:28px}
 .others{margin-top:14px;font-size:14.5px;color:var(--dim)}
 
-/* the slider */
-.compare{position:relative;margin:40px auto 0;border-radius:14px;overflow:hidden;background:var(--bg);aspect-ratio:1350/900;width:min(100%,calc(74vh * 1.5));touch-action:pan-y;user-select:none;cursor:grab}
-.compare.spinning{cursor:grabbing}
-.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.compare .flat{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
-.compare:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:4px}
-.handle{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
-.compare .handle svg{cursor:ew-resize}
-.handle svg{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding:11px;border-radius:50%;background:var(--ink);fill:none;stroke:var(--bg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tag{position:absolute;top:18px;padding:6px 12px;border-radius:999px;background:#f5f5f2e6;font-size:14px;font-weight:500;pointer-events:none}
-.tag.l{left:18px}.tag.r{right:18px}
+/* the studio: a real 3D tee, blank on the left of the handle, printed on the right, and a panel for your own art */
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;max-width:var(--w);margin:40px auto 0;padding:0 24px}
+.stage{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;background:var(--bg);touch-action:pan-y}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;opacity:0;transition:opacity .5s var(--ease)}
+.stage canvas:active{cursor:grabbing}
+.stage.on canvas{opacity:1}
+.still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .5s var(--ease)}
+.stage.on .still{opacity:0}
+.split{position:absolute;top:0;bottom:0;left:var(--x);width:28px;margin-left:-14px;cursor:ew-resize;touch-action:none;display:none}
+.stage.on .split{display:block}
+.split::before{content:"";position:absolute;top:0;bottom:0;left:13px;width:2px;background:var(--ink)}
+.knob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--ink)}
+.knob svg{width:100%;height:100%;padding:11px;fill:none;stroke:var(--bg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stage:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:4px}
+.tag{position:absolute;top:16px;padding:6px 12px;border-radius:999px;background:#f5f5f2e6;font-size:14px;font-weight:500;pointer-events:none;z-index:1}
+.tag.l{left:16px}.tag.r{right:16px}
+.turnhint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:13px;color:var(--dim);pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:18px;padding:22px;border-radius:14px;background:var(--panel)}
+.panel h2{font-family:var(--f-serif);font-weight:400;font-size:30px;line-height:1.05}
+.drop{position:relative;display:flex;flex-direction:column;gap:2px;padding:18px;border:1.5px dashed #b9b8b1;border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s var(--ease)}
+.drop:hover,.drop:focus-within{border-color:var(--ink)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop span{font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel .note{font-size:13.5px;color:var(--dim);margin-top:-8px}
+.panel fieldset{border:0;margin:0;padding:0}
+.panel legend,.range>span{font-size:14px;font-weight:600;margin-bottom:8px}
+.sw{display:flex;gap:10px}
+.sw button{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid var(--panel);box-shadow:0 0 0 1px #00000033;cursor:pointer}
+.sw [aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.range{display:flex;flex-direction:column}
+.range>span{display:flex;justify-content:space-between}
+.range output{font-weight:400;color:var(--dim)}
+.range input{width:100%;accent-color:var(--ink)}
+.link{align-self:flex-start;padding:0;border:0;background:none;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;color:var(--ink2)}
 
 main{max-width:var(--w);margin:0 auto;padding:0 24px}
 .sec{padding-top:110px}
@@ -86,6 +110,7 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
 .foot a:hover{color:var(--ink)}
 
 @media (max-width:900px){
+  .studio{grid-template-columns:minmax(0,1fr)}
   .points{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
@@ -93,9 +118,8 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
   .links{display:none}.nav{gap:12px}
   .hero{padding-top:24px}
   .lede{font-size:18px}
+  .studio{padding:0 12px;margin-top:28px}.stage{aspect-ratio:4/5}.tag{top:12px;font-size:12.5px}.tag.l{left:12px}.tag.r{right:12px}
   .actions .btn{flex:1}
-  .compare{aspect-ratio:4/5;width:100%;margin-top:28px}
-  .tag{top:12px;font-size:12.5px}.tag.l{left:12px}.tag.r{right:12px}
   .sec{padding-top:80px}
   .rail-nav{display:none}
   .rail ul{grid-auto-columns:72%}
