@@ -18,6 +18,7 @@ import {FINISH, hasFx, paintFx, crack, clearFx} from './finish.js'
 import {WASHES, SURFACES, newWash, cleanWash, clearWash} from './cloth.js'
 import {batchDialog, rosterDialog, STORES} from './batch.js'
 import {homePage} from './home.js'
+import {tour, toured} from './tour.js'
 import {splitter} from './split.js'
 import {garmentPicker, ORDER as GARMENTS} from './picker.js'
 
@@ -735,7 +736,7 @@ const CMDS = [
   {menu: 'View', id: 'sizes', label: 'Reset panel sizes', run: () => { for (const h of document.querySelectorAll('.split')) h.ondblclick(new Event('dblclick')); cssv('--lh')(null); try { localStorage.removeItem('sizes') } catch { /* private */ } }},
   {menu: 'View', id: 'tart', label: 'Artwork', key: 'F5', run: () => showTab('art'), sep: 1}, {menu: 'View', id: 'tcol', label: 'Color', key: 'F6', run: () => showTab('col')}, {menu: 'View', id: 'tpack', label: 'Tech pack', key: 'F7', run: () => showTab('pack')},
   {menu: 'Color', id: 'drop', label: 'Pick from the screen', key: 'I', run: () => { if ($('tab-col').hidden) showTab('col'); cp.dropper() }}, {menu: 'Color', id: 'addway', label: 'Add colorway', key: 'Ctrl+Shift+N', run: addWay, sep: 1}, {menu: 'Color', id: 'nextway', label: 'Next colorway', key: 'N', run: () => useWay(P.ways[(P.ways.findIndex(w => w.id === P.way) + 1) % P.ways.length].id), off: () => P.ways.length < 2}, {menu: 'Color', id: 'same', label: 'Make every part the body color', run: () => { Object.assign(P.colors, {rib: null, cuff: null, hem: null, thread: null, cord: null, panels: {}}); commit() }},
-  {menu: 'Help', id: 'find', label: 'Find a command', key: ['Ctrl+K', 'F3'], run: () => cmd.find(), typing: true}, {menu: 'Help', id: 'help', label: 'Mouse and keyboard', key: 'F1', run: () => $('helpbox').showPopover(), typing: true},
+  {menu: 'Help', id: 'find', label: 'Find a command', key: ['Ctrl+K', 'F3'], run: () => cmd.find(), typing: true}, {menu: 'Help', id: 'help', label: 'Mouse and keyboard', key: 'F1', run: () => $('helpbox').showPopover(), typing: true}, {menu: 'Help', id: 'tour', label: 'Take the tour', run: () => tour(showTab)},
 ]
 const cmd = commands(CMDS, $('menubar')), run = id => CMDS.find(c => c.id === id).run()
 const cssv = k => v => v === null ? document.documentElement.style.removeProperty(k) : document.documentElement.style.setProperty(k, v + 'px'), wide = id => () => $(id).getBoundingClientRect().width, tall = e => () => (typeof e === 'string' ? $(e) : e).getBoundingClientRect().height
@@ -765,7 +766,10 @@ window.ready = (async () => {
   await adopt(blank()); savedSnap = last
   if (d) try { await adopt(d); filePath = was.path; if (was.saved) savedSnap = last; await host.dirty(!pristine()) } catch (e) { console.error(e); bad = true; await host.setAside(); await adopt(blank()) }
   docUi(); const given = location.search.includes('cli') ? null : await host.launchFile?.()
-  if (given) tell(openGiven(given), 'Could not open that file'); else if (!/cli|nohome/.test(location.search)) openHome().catch(console.error); if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
+  const quiet = /cli|nohome/.test(location.search), home = given || quiet ? null : openHome().catch(console.error)
+  if (given) tell(openGiven(given), 'Could not open that file')
+  if (!quiet && !toured()) Promise.resolve(home).then(() => $('home') ? $('home').addEventListener('close', () => setTimeout(() => tour(showTab), 300)) : tour(showTab))      // first run: the tour, once the home page is out of the way
+  if (bad) say('Your last design could not be read. It was kept as an autosave.bad file in the app\'s data folder.', true)
 })()
 tell(window.ready, 'Could not start')
 window.__test = {get P() { return P }, get sel() { return sel }, set sel(v) { one(v); ui(); redraw() }, get also() { return also }, travel: n => n < 0 ? travel(undoStack, redoStack, -n) : travel(redoStack, undoStack, n), dyes, addFiles, addText, retype, batchRun, openHome, exportAll, setGarment, view, spot3d, commit, get meta() { return meta }}
