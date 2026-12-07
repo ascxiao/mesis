@@ -88,6 +88,9 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
 .card.wide .frame{aspect-ratio:auto;height:260px;background:#fff;padding:8px}
 .frame.page img{object-fit:contain}
 
+.sec>.sub{margin:-12px 0 28px;color:var(--ink2);max-width:52ch}
+.make{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}
+.make li{font-size:15px}
 .points{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
 .points h3{font-family:var(--f-serif);font-weight:400;font-size:28px;line-height:1.1;margin-bottom:8px}
 .points p{color:var(--ink2);font-size:16px}
@@ -123,6 +126,7 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
   .sec{padding-top:80px}
   .rail-nav{display:none}
   .rail ul{grid-auto-columns:72%}
+  .make{grid-template-columns:1fr 1fr}
   .card.wide{width:auto}
   .points{grid-template-columns:1fr;gap:22px}
 }

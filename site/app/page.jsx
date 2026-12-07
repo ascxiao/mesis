@@ -17,6 +17,9 @@ const OUT = [
   ['img', 'view-side.webp', 'Mockup, side'],
 ]
 
+// options in the app, each a real Mesis export of the sprout
+const MAKE = [['ringer', 'Contrast collar and sleeve hems'], ['tiedye', 'Tie-dye spiral'], ['heather', 'Heather yarn, black rib'], ['corduroy', 'Corduroy, embroidered'], ['stonewash', 'Stone wash, puff print'], ['repeat', 'All-over repeat'], ['vneck', 'V-neck, glitter print'], ['dipdye', 'Dip dye'], ['denim', 'Denim twill']]
+
 const POINTS = [
   ['No generative AI', 'Your own artwork, on garments built from real sewing patterns.'],
   ['Real sizes', 'Graded S to 2XL, measured from the neck seam like a factory does.'],
@@ -37,7 +40,7 @@ export default function Home() {
     <>
       <nav className="nav" aria-label="Main">
         <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" /><span>Mesis</span><small>by kaluroos</small></a>
-        <div className="links"><a href="#garments">Garments</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
+        <div className="links"><a href="#garments">Garments</a><a href="#make">Options</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
         <Download small />
       </nav>
 
@@ -56,6 +59,12 @@ export default function Home() {
             {WORN.map(([k, n]) => <li key={k} className="card"><div className="frame"><img src={`/img/wear-${k}.webp`} alt={`The sprout drawing on a ${n.toLowerCase()}`} width="640" height="640" loading="lazy" /></div><span>{n}</span></li>)}
             {PLAIN.map(([k, n]) => <li key={k} className="card"><div className="frame plain"><img src={`/img/garments/${k}.webp`} alt="" width="192" height="168" loading="lazy" /></div><span>{n}</span></li>)}
           </Rail>
+        </section>
+
+        <section id="make" className="sec" aria-labelledby="m-t">
+          <h2 id="m-t">Make it <em>yours.</em></h2>
+          <p className="sub">Dyes and washes, fabric textures, contrast ribs and hems, print finishes and all-over patterns.</p>
+          <ul className="make">{MAKE.map(([k, n]) => <li key={k}><div className="frame"><img src={`/img/feat-${k}.webp`} alt={`Sprout design: ${n.toLowerCase()}`} width="640" height="640" loading="lazy" /></div><span>{n}</span></li>)}</ul>
         </section>
 
         <section id="exports" className="sec" aria-labelledby="e-t">
