@@ -13,6 +13,6 @@ Thanks for helping. This is a small project, so a few things keep it workable.
 2. Keep changes small and focused. The app has no build step and few dependencies; please don't add one without discussing it.
 3. Run `npm test` before you send a pull request. If you change the Rust code, run `rust/build.sh`, which tests it and rebuilds `app/fast.wasm`.
 4. Match the style around your change: plain JavaScript modules, short functions, comments that say why.
-5. Garment models in `models/out` are generated. Change the scripts in `models/src` and rebuild, rather than editing the `.glb` files.
+5. Garment models in `models/out` are generated. Please don't edit the `.glb` files by hand.
 
 By sending a contribution you agree that it is licensed under the project's licence, the GNU AGPL version 3 or later.

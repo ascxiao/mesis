@@ -63,17 +63,6 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 
 `npm test` runs the checks. `npx electron . --export design.mes outFolder` exports a design without opening the window; add `--video` for the turntable.
 
-### Rebuilding a garment
-
-Needs Python with `numpy`, `scipy` and `warp-lang` in `.venv`, an NVIDIA GPU, and Blender 4.1.
-
-```bash
-cd models/src
-../../.venv/Scripts/python make.py hoodie   # sew and drape on the mannequin (cloth.py)
-./b.sh hoodie export save                   # write models/out/hoodie.glb and models/blend/hoodie.blend
-./preview.sh hoodie                         # both, plus a preview sheet in models/renders
-```
-
 ## Contributing
 
 Bug reports and ideas are welcome as issues. For code changes, please open an issue first so we can agree on the approach; see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
