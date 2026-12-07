@@ -6,3 +6,6 @@ rust/target/
 *.mes
 *.mockup
 dist/
+
+.vercel
+.env*
