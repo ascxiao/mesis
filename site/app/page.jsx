@@ -1,33 +1,30 @@
-import {Demo, Download, Placement, REPO} from './client'
+import {Demo, DownloadButton, DownloadPanel, GitHub, PackTabs, REPO, Turntable, Typed} from './client'
 
-const GARMENTS = [['tee', 'Tee'], ['tee_oversized', 'Oversized tee'], ['longsleeve', 'Long sleeve'], ['tank', 'Tank'], ['polo', 'Polo'], ['crewneck', 'Crewneck'], ['hoodie', 'Hoodie'], ['windbreaker', 'Windbreaker'], ['bomber', 'Bomber'], ['varsity', 'Varsity'], ['coach', 'Coach jacket'], ['denim_jacket', 'Denim jacket'], ['cap', 'Cap'], ['socks', 'Socks'], ['lanyard', 'Lanyard, one hook'], ['lanyard_double', 'Lanyard, two hooks'], ['lanyard_detach', 'Lanyard, detachable']]
-
-const EXPORTS = [
-  ['Mockups', 'Front, back, both sides, three-quarter and three-quarter back, on any background or transparent', 'PNG, JPG'],
-  ['Store sizes', 'Cropped for Shopify, Etsy, Amazon, Instagram and Stories', 'PNG, JPG'],
-  ['Turntable', 'A 6 second turn of the garment for listings and posts', 'MP4'],
-  ['Print files', 'Each artwork at its real size, 300 DPI', 'PNG'],
-  ['Tech pack', 'Technical drawing, placements from the neck seam, graded measurements, construction, bill of materials, colorways. Every page can be edited first', 'PDF, CSV'],
-  ['Team orders', 'One picture and print file per name and number, with checks for repeated numbers and missing sizes', 'PNG'],
-  ['Your design', 'Open it again later and keep working', '.mes'],
+const STEPS = [
+  ['done', 'Placed 5.6 cm below the neck seam'],
+  ['done', 'Sized 10 × 3.8 cm on the chest'],
+  ['done', '3 colorways, Pantone codes'],
+  ['done', 'Checked: 152 DPI at that size'],
+  ['done', 'Tech pack written, 11 pages'],
 ]
 
-// the Overcast hoodie's measurement page, as Mesis exported it (cm, garment laid flat)
-const SIZES = ['S', 'M', 'L', 'XL', '2XL']
-const POM = [
-  ['G', 'Body length', 'High shoulder point straight down to hem edge', 1.5, [68.5, 71, 73.5, 76, 78.5]],
-  ['H', 'Chest width', '2.5 cm below armhole, edge to edge', 1, [53, 58, 63, 68, 73]],
-  ['I', 'Body width at waistband', 'Edge to edge, just above the waistband seam', 1, [50, 55, 60, 65, 70]],
-  ['J', 'Shoulder width', 'Shoulder seam point to shoulder seam point', 1, [49.5, 52, 54.5, 57, 59.5]],
-  ['K', 'Sleeve length', 'Shoulder seam point to sleeve edge, cuff included', 1, [59.7, 61, 62.3, 63.6, 64.9]],
-  ['M', 'Sleeve width', 'At underarm, square to sleeve center line', 0.7, [21, 22.5, 24, 25.5, 27]],
-  ['P', 'Hood height', 'Neck seam to top, along front edge', 0.7, [36.5, 37, 37.5, 38, 38.5]],
-  ['R', 'Pocket width', 'At bottom edge', 0.5, [34.4, 35, 35.6, 36.2, 36.8]],
+const OUT = [
+  ['Mockups', '6 views · PNG', <img src="/img/tile-mockup.webp" alt="" width="216" height="240" />],
+  ['Print file', '300 DPI · PNG', <img className="onDark" src="/img/art-overcast.webp" alt="" width="597" height="225" />],
+  ['Tech pack', '11 pages · PDF', <img src="/img/pack-placement.webp" alt="" width="1600" height="1131" />],
+  ['Turntable', '6 s · MP4', <img src="/img/tile-turn.webp" alt="" width="200" height="292" />],
+  ['Measurements', 'S to 2XL · CSV', <img className="fill" src="/img/tile-measure.webp" alt="" width="360" height="165" />],
+  ['Your design', 'Overcast Hoodie.mes', <img className="logo" src="/img/mesis.png" alt="" width="512" height="512" />],
 ]
 
-const PAGES = [['placement', 'Placement: Front'], ['summary', 'Summary'], ['drawing', 'Technical drawing'], ['colorways', 'Colorways'], ['measurements', 'Measurements']]
+const GROUPS = [
+  ['Tops', [['tee', 'Tee'], ['tee_oversized', 'Oversized tee'], ['longsleeve', 'Long sleeve'], ['tank', 'Tank'], ['polo', 'Polo']]],
+  ['Fleece', [['crewneck', 'Crewneck'], ['hoodie', 'Hoodie']]],
+  ['Jackets', [['windbreaker', 'Windbreaker'], ['bomber', 'Bomber'], ['varsity', 'Varsity'], ['coach', 'Coach jacket'], ['denim_jacket', 'Denim jacket']]],
+  ['Accessories', [['cap', 'Cap', 1], ['socks', 'Socks', 1], ['lanyard', 'Lanyard, one hook', 1], ['lanyard_double', 'Lanyard, two hooks', 1], ['lanyard_detach', 'Lanyard, detachable', 1]]],
+]
 
-const WAYS = [['sycamore', 'Sycamore', '19-5917 TCX', '#1F3A2A'], ['oatmeal', 'Oatmeal', '13-0401 TCX', '#CBC3B4'], ['jet-black', 'Jet Black', '19-0303 TCX', '#2B2A2C']]
+const CHEST = [['S', 53], ['M', 58], ['L', 63], ['XL', 68], ['2XL', 73]]
 
 const FAQ = [
   ['Is it really free?', 'Yes. No account, no watermark, no trial. The code is on GitHub for anyone to read and change.'],
@@ -38,130 +35,118 @@ const FAQ = [
   ['What computer do I need?', 'Windows or a Mac (Apple silicon or Intel) with a decent graphics chip, since the 3D runs on your computer. On Linux, run it in the browser with Docker.'],
 ]
 
-function Sheet({id, title, page, children, className = ''}) {
-  return (
-    <section id={id} className={`sheet ${className}`} aria-labelledby={`${id}-t`}>
-      <header className="sh"><h2 id={`${id}-t`}>{title}</h2><span>Mesis 1.0</span></header>
-      {children}
-      <footer className="sf"><span>7 Dec 2026 · Free and open source</span><span>Page {page} of 7</span></footer>
-    </section>
-  )
-}
-
 export default function Home() {
   return (
     <>
-      <nav className="top" aria-label="Main">
+      <nav className="nav" aria-label="Main">
         <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="28" height="28" />Mesis</a>
-        <a href="#colorways">Colorways</a><a href="#garments">Garments</a><a href="#exports">Exports</a><a href="#techpack">Tech pack</a><a href="#confirm">Questions</a>
-        <a className="gh" href={REPO}>GitHub</a>
+        <div className="links"><a href="#garments">Garments</a><a href="#exports">What you get</a><a href="#techpack">Tech pack</a><a href="#faq">FAQ</a></div>
+        <a className="repo" href={REPO}><GitHub />GitHub</a>
+        <DownloadButton />
       </nav>
 
+      <header className="hero">
+        <div className="halo" aria-hidden="true" />
+        <h1>Your design, on real 3D garments</h1>
+        <p className="sub">Turn your artwork into <Typed words={['a hoodie', 'a polo shirt', 'six mockups', 'print files', 'a tech pack']} /></p>
+
+        <div className="rig">
+          <div className="side left">
+            <p className="label">Your artwork</p>
+            <div className="file">
+              <div className="thumb"><img src="/img/art-overcast.webp" alt="The Overcast wordmark artwork" width="597" height="225" /></div>
+              <div><p className="fname">overcast-wordmark.png</p><p className="fmeta">597 × 225 px</p></div>
+            </div>
+            <ol className="steps">
+              {STEPS.map(([s, t], i) => <li key={t} className={s} style={{'--d': `${0.3 + i * 0.22}s`}}><svg className="tick" aria-hidden="true" viewBox="0 0 24 24"><path d={s === 'warn' ? 'M12 6v8M12 18v.01' : 'M5 12.5l4.5 4.5L19 7'} /></svg>{t}</li>)}
+            </ol>
+          </div>
+
+          <svg className="wire wl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H100" /></svg>
+          <Turntable />
+          <svg className="wire wr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C50 50 50 17 100 17M0 50H100M0 50C50 50 50 83 100 83" /></svg>
+
+          <div className="side right">
+            <p className="label">What comes out</p>
+            <ul className="tiles">
+              {OUT.map(([n, m, art], k) => <li key={n} style={{'--k': k}}><span className="art">{art}</span><b>{n}</b><span className="m">{m}</span></li>)}
+            </ul>
+            <p className="gone"><s>watermarks</s> · <s>subscriptions</s> · <s>generative AI</s></p>
+          </div>
+        </div>
+
+        <DownloadPanel />
+      </header>
+
       <main>
-        <section className="sheet first" aria-labelledby="title">
-          <div className="tb">
-            <div className="cell name">
-              <p className="mark">MESIS</p>
-              <h1 id="title">Your design on real 3D garments.</h1>
-              <p className="lede">Put your own artwork on a tee, hoodie, polo, cap and more, then export mockups, print files and a tech pack a factory can make from. No generative AI.</p>
-            </div>
-            <dl className="fields">
-              <div><dt>Garments</dt><dd><b>17</b>at real measurements</dd></div>
-              <div><dt>Exports</dt><dd><b>Mockups</b>print files and a tech pack</dd></div>
-              <div><dt>Price</dt><dd><b>Free</b>and open source</dd></div>
-              <div><dt>Runs on</dt><dd><b>Windows, Mac</b>or a browser</dd></div>
-            </dl>
-            <div className="cell ok"><span className="k">Approved</span><Download big /></div>
-          </div>
-
-          <div className="spec">
-            <h2 className="sub">Placement: Front</h2>
-            <Placement>
-            <div className="table">
-              <p className="item"><span className="disc">1</span>overcast-wordmark</p>
-              <dl>
-                <dt>Size</dt><dd>24 cm (9.45 in) wide<br />9 cm (3.54 in) high</dd>
-                <dt>Top edge</dt><dd>5.5 cm (2.17 in) below neck seam, on the center line</dd>
-                <dt>Rotation</dt><dd>None</dd>
-                <dt>Method</dt><dd className="red">To confirm</dd>
-                <dt>Resolution</dt><dd>63 DPI at size <span className="red">too low</span></dd>
-              </dl>
-              <p className="hint">Mesis measures every placement from the neck seam, the way a factory does, and tells you when a file is too small to print well.</p>
-            </div>
-            </Placement>
-          </div>
-          <footer className="sf"><span>7 Dec 2026 · Sample size M</span><span>Page 1 of 7</span></footer>
-        </section>
-
-        <Sheet id="views" title="3D views" page="2">
-          <div className="views">
-            <Demo label="Mesis in use: a sprout drawing is added to a tee, the tee is turned to three-quarter and to the back, six colorways are switched, then the design moves to a hoodie" />
-            <div className="views-t">
-              <p className="big">Drag the garment round, in close and to the back. What you see is your artwork printed, stitched or puffed on real fabric.</p>
-              <ul className="plain">
-                <li><b>Artwork and text</b> on a flat panel or right on the 3D garment, in cm or inches, with 25 fonts, arched text, repeats and all-over prints.</li>
-                <li><b>Finishes:</b> puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery.</li>
-                <li><b>Fabrics and washes:</b> jersey, French terry, corduroy, denim, nylon, leather; tie-dye, acid and stone washes.</li>
-                <li><b>Colorways:</b> keep several sets of colors per design. Mesis warns when artwork would disappear on one of them.</li>
+        <section id="garments" className="sec" aria-labelledby="g-t">
+          <h2 id="g-t" className="h2">17 garments, each at real measurements.</h2>
+          <p className="lead">Built from sewing patterns, so your artwork lands at the size it will print.</p>
+          {GROUPS.map(([g, items]) => (
+            <div className="group" key={g}>
+              <h3>{g}</h3>
+              <ul className="cards">
+                {items.map(([k, n, one]) => <li key={k}><img src={`/img/garments/${k}.webp`} alt="" width="192" height="168" loading="lazy" /><span><b>{n}</b><span className="m">{one ? 'One size' : 'S–2XL'}</span></span></li>)}
               </ul>
             </div>
+          ))}
+        </section>
+
+        <section id="exports" className="sec" aria-labelledby="e-t">
+          <h2 id="e-t" className="h2">Everything a store and a factory need, from one design.</h2>
+          <div className="bento">
+            <article className="b wide">
+              <h3>Your design, not a generated one.</h3>
+              <p>No generative AI. You place your own artwork on the garment and see it printed, stitched or puffed: puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery, on jersey, French terry, corduroy, denim, nylon or leather.</p>
+              <Demo label="Mesis in use: a sprout drawing is added to a tee, the tee is turned to three-quarter and to the back, six colorways are switched, then the design moves to a hoodie" />
+            </article>
+            <article className="b">
+              <h3>Real sizes, real numbers.</h3>
+              <p>Chest width of the Overcast hoodie, graded by Mesis, in cm.</p>
+              <table className="mini"><thead><tr>{CHEST.map(([s]) => <th key={s} scope="col">{s}</th>)}</tr></thead><tbody><tr>{CHEST.map(([s, v]) => <td key={s}>{v}</td>)}</tr></tbody></table>
+              <p className="note">Placements are measured from the neck seam, the way a factory does.</p>
+            </article>
+            <article className="b">
+              <h3>Free, and nothing leaves your computer.</h3>
+              <p>No account, no watermark, no subscription. Mesis runs on your own machine, so your artwork is never uploaded anywhere. The code is open on GitHub.</p>
+            </article>
+            <article className="b store">
+              <div>
+                <h3>Ready for the store.</h3>
+                <p>Mockups in six views on any background, sized for Shopify, Etsy, Amazon, Instagram and Stories, plus a 6 second turntable. For team orders, one picture and print file per name and number.</p>
+                <p className="note">Real exports of the Overcast hoodie: front, three-quarter and back.</p>
+              </div>
+              <ul className="views">{[['front', 'Front'], ['tq', 'Three-quarter'], ['back', 'Back']].map(([k, n]) => <li key={k}><img src={`/img/view-${k}.webp`} alt={`Overcast hoodie mockup, ${n.toLowerCase()}`} width="560" height="616" loading="lazy" /></li>)}</ul>
+            </article>
           </div>
-        </Sheet>
+        </section>
 
-        <Sheet id="colorways" title="Colorways" page="3">
-          <ul className="cw">
-            {WAYS.map(([k, n, c, h]) => <li key={k}><img src={`/img/overcast-${k}.webp`} alt={`Overcast hoodie in ${n}`} width="1400" height="1382" loading="lazy" /><p><span className="chip" style={{background: h}} /><b>{n}</b><span>{c} · {h}</span></p></li>)}
-          </ul>
-          <p className="hint">Keep as many sets of colors per design as you like. Placement and sizes stay the same in every colorway, and Mesis warns you when artwork would disappear on one of them, like light ink on a light body.</p>
-        </Sheet>
+        <section id="techpack" className="sec" aria-labelledby="t-t">
+          <h2 id="t-t" className="h2">A tech pack your factory can make from.</h2>
+          <p className="lead">Technical drawing, artwork placements, graded measurements, construction, bill of materials and colorways. Every page can be edited before export. These are real pages Mesis exported for the Overcast hoodie.</p>
+          <PackTabs />
+        </section>
 
-        <Sheet id="garments" title="Garments" page="4">
-          <p className="intro">Seventeen garments, each built from a sewing pattern at real measurements, so your artwork lands at its real size.</p>
-          <ol className="bom">
-            {GARMENTS.map(([k, n], i) => <li key={k}><span className="code">{String.fromCharCode(65 + i)}</span><img src={`/img/garments/${k}.webp`} alt="" width="192" height="168" loading="lazy" /><span>{n}</span></li>)}
-          </ol>
-        </Sheet>
+        <section id="faq" className="sec narrow" aria-labelledby="f-t">
+          <h2 id="f-t" className="h2">Questions</h2>
+          <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </section>
 
-        <Sheet id="exports" title="Exports" page="5">
-          <table className="t">
-            <thead><tr><th scope="col">Item</th><th scope="col">What you get</th><th scope="col">Format</th></tr></thead>
-            <tbody>{EXPORTS.map(([a, b, c]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td><td className="fmt">{c}</td></tr>)}</tbody>
-          </table>
-        </Sheet>
-
-        <Sheet id="techpack" title="Tech pack" page="6">
-          <p className="intro">Every design comes with a tech pack. These are pages from the Overcast hoodie's, exactly as Mesis exported them.</p>
-          <ul className="pages">
-            {PAGES.map(([k, n]) => <li key={k}><a href={`/img/pack-${k}.webp`}><img src={`/img/pack-${k}.webp`} alt={`Tech pack page: ${n}`} width="1600" height="1131" loading="lazy" /></a><span>{n}</span></li>)}
-          </ul>
-          <h3 className="sub">Measurements</h3>
-          <div className="scroll">
-            <table className="t pom">
-              <thead><tr><th scope="col" colSpan="2">Point of measure</th><th scope="col" className="how">How to measure</th><th scope="col" className="n">Tol. ±</th>{SIZES.map(s => <th key={s} scope="col" className={s === 'M' ? 'n base' : 'n'}>{s}</th>)}</tr></thead>
-              <tbody>{POM.map(([c, n, h, t, v]) => <tr key={c}><td className="code">{c}</td><th scope="row">{n}</th><td className="how">{h}</td><td className="n">{t}</td>{v.map((x, i) => <td key={i} className="n">{x}</td>)}</tr>)}</tbody>
-            </table>
-          </div>
-          <p className="hint">Centimeters, garment laid flat. Sample size underlined. Graded for every size, and also saved as a CSV.</p>
-        </Sheet>
-
-        <Sheet id="confirm" title="Still to confirm" page="7">
-          <dl className="faq">{FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
-          <div className="tb signoff">
-            <div className="cell name"><p className="big">Your next design, on a real garment.</p><p className="lede">Mockups for the store, print files for the printer, a tech pack for the factory.</p></div>
-            <dl className="fields">
-              <div><dt>Version</dt><dd><b>1.0</b>released 7 Dec 2026</dd></div>
-              <div><dt>Price</dt><dd><b>Free</b>and open source</dd></div>
-            </dl>
-            <div className="cell ok"><span className="k">Approved</span><Download big /></div>
-          </div>
-          <table className="t rev">
-            <thead><tr><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Change</th></tr></thead>
-            <tbody><tr><td>1.0</td><td>7 Dec 2026</td><td>First release, for Windows and Mac</td></tr></tbody>
-          </table>
-        </Sheet>
+        <section className="end" aria-labelledby="end-t">
+          <h2 id="end-t">Your next drop starts with one download.</h2>
+          <div className="end-b"><DownloadButton className="pill dark lg" /><a className="pill line lg" href={REPO}><GitHub />View on GitHub</a></div>
+        </section>
       </main>
 
-      <footer className="foot"><img src="/img/mesis.png" alt="" width="20" height="20" />Mesis. Designs and exports you make with it are yours. <a href={REPO}>Source on GitHub</a> · <a href="https://kaluroos.me">kaluroos.me</a></footer>
+      <footer className="foot">
+        <div className="cols">
+          <div><p className="fh">Mesis</p><a href="#download">Download</a><a href={`${REPO}/releases`}>Releases</a><a href={REPO}>Source on GitHub</a></div>
+          <div><p className="fh">Help</p><a href="#faq">Windows warning</a><a href="#faq">Opening on a Mac</a><a href={`${REPO}#in-a-browser-with-docker`}>Run with Docker</a></div>
+          <div><p className="fh">Made by</p><a href="https://kaluroos.me">kaluroos.me</a></div>
+        </div>
+        <p className="fine">Designs and exports you make with Mesis are yours.</p>
+        <p className="giant" aria-hidden="true">mesis</p>
+      </footer>
     </>
   )
 }
