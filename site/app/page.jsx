@@ -1,11 +1,11 @@
 import {Demo, Download, Others, PackTabs, REPO, Turntable} from './client'
 
 const OUT = [
-  ['art-sprout.webp', 334, 335, 'Your artwork', 'sprout.png'],
-  ['view-front.webp', 640, 640, 'Mockups, six views', 'Sprout Tee front.png, Egret'],
-  ['view-tq.webp', 640, 640, 'Every colorway', 'Sprout Tee three-quarter.png, Jet Black'],
-  ['view-side.webp', 640, 640, 'Any angle', 'Sprout Tee left.png, Navy Blazer'],
-  ['pack-placement.webp', 1600, 1131, 'Tech pack', 'Sprout Tee tech pack.pdf, page 4 of 11'],
+  ['art-sprout.webp', 334, 335, 'Your drawing'],
+  ['view-front.webp', 640, 640, 'Mockup'],
+  ['view-tq.webp', 640, 640, 'Any color'],
+  ['view-side.webp', 640, 640, 'Any angle'],
+  ['pack-placement.webp', 1600, 1131, 'Tech pack'],
 ]
 
 const GROUPS = [
@@ -40,7 +40,7 @@ export default function Home() {
       <header className="hero" id="get">
         <div className="pitch">
           <h1>Your design, on a real 3D garment.</h1>
-          <p className="lede">Put your artwork on a tee, hoodie, polo, cap and more, built from real sewing patterns. Then export the mockups, print files and tech pack you need to sell it and get it made. No generative AI, no watermark, nothing to sign up for.</p>
+          <p className="lede">Put your artwork on a tee, hoodie, cap and more. Export mockups, print files and a tech pack. No generative AI, no watermark.</p>
           <div className="actions"><Download /><a className="btn plain" href={REPO}>View on GitHub</a></div>
           <Others />
         </div>
@@ -49,12 +49,9 @@ export default function Home() {
 
       <main>
         <section id="made" className="sec" aria-labelledby="made-t">
-          <div className="head">
-            <h2 id="made-t">What Mesis made from one drawing.</h2>
-            <p>The sprout drawing went in. These files came out, exactly as exported: mockups in every colorway, print files and an eleven-page tech pack.</p>
-          </div>
+          <div className="head"><h2 id="made-t">What Mesis made from one drawing.</h2></div>
           <ol className="sheet">
-            {OUT.map(([f, w, h, t, c]) => <li key={f}><div className="frame"><img src={`/img/${f}`} alt="" width={w} height={h} loading="lazy" /></div><b>{t}</b><span>{c}</span></li>)}
+            {OUT.map(([f, w, h, t]) => <li key={f}><div className="frame"><img src={`/img/${f}`} alt="" width={w} height={h} loading="lazy" /></div><b>{t}</b></li>)}
           </ol>
         </section>
 
@@ -63,29 +60,29 @@ export default function Home() {
             <Demo label="Mesis in use: a sprout drawing is added to a tee, the tee is turned to three-quarter and to the back, six colorways are switched, then the design moves to a hoodie" />
             <div>
               <h3>See it before it's printed.</h3>
-              <p>Drag the garment round, zoom in on a seam, check the back. Artwork can be printed, stitched or puffed: puff, high-density, foil, glitter, flock, cracked print, flat and 3D embroidery, on jersey, French terry, corduroy, denim, nylon or leather.</p>
+              <p>Turn it, zoom in, check the back. Print, puff or embroider it on the fabric you want.</p>
             </div>
           </div>
           <div className="row">
             <table className="sizes">
-              <caption>Sprout Tee, in cm, as Mesis graded it. Sample size M in bold.</caption>
+              <caption>Sprout Tee, in cm</caption>
               <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
               <thead><tr><th scope="col"><span className="sr">Measurement</span></th>{SIZES.map(s => <th key={s} scope="col" className={s === 'M' ? 'base' : undefined}>{s}</th>)}</tr></thead>
               <tbody>{POM.map(([n, v]) => <tr key={n}><th scope="row">{n}</th>{v.map((x, i) => <td key={i} className={i === 1 ? 'base' : undefined}>{x}</td>)}</tr>)}</tbody>
             </table>
             <div>
-              <h3>Real sizes, so prints land where you expect.</h3>
-              <p>Every garment is cut from a sewing pattern at real measurements and graded from S to 2XL. Placements are measured from the neck seam, the way a factory does, and Mesis checks that your file is sharp enough to print at its size.</p>
+              <h3>Real sizes.</h3>
+              <p>Every garment is built from a sewing pattern and graded S to 2XL, so prints land where you expect.</p>
             </div>
           </div>
           <div className="pair">
             <div>
               <h3>Free, and it stays on your computer.</h3>
-              <p>No account, no subscription, no watermark on the mockups. Mesis runs on your own machine, so your artwork is never uploaded anywhere. The code is open on GitHub.</p>
+              <p>No account, no subscription. Your files never leave your computer.</p>
             </div>
             <div>
               <h3>Team orders.</h3>
-              <p>Add a list of names and numbers and Mesis makes one picture and print file for each player, and warns you about repeated numbers and missing sizes.</p>
+              <p>One picture and print file for every name and number.</p>
             </div>
           </div>
         </section>
@@ -103,7 +100,7 @@ export default function Home() {
         <section id="techpack" className="sec" aria-labelledby="t-t">
           <div className="head">
             <h2 id="t-t">A tech pack your factory can make from.</h2>
-            <p>Technical drawing, artwork placements, graded measurements, construction, bill of materials and colorways, eleven pages in all. Every page can be edited before you export it. These pages are the Sprout Tee's.</p>
+            <p>Drawing, placements, measurements, materials and colorways. Edit any page before you export.</p>
           </div>
           <PackTabs />
         </section>
