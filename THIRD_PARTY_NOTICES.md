@@ -1,10 +1,10 @@
 # Third-party notices
 
-Mesis is licensed under the GNU Affero General Public License, version 3 or later (see `LICENSE`). It includes or uses the following work by others, each under its own licence.
+Mesis is licensed under the GNU Affero General Public License, version 3 or later (see `LICENSE`). It includes or uses the following work by others, each under its own license.
 
 ## Shipped with the app
 
-| What | Licence | Copyright | Where |
+| What | License | Copyright | Where |
 |---|---|---|---|
 | [three.js](https://threejs.org) 0.187 | MIT | © 2010-2026 three.js authors | `node_modules/three`, installed by npm |
 | [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) 0.10 | MIT | © 2018 Garrett Johnson | `node_modules/three-mesh-bvh`, installed by npm |
@@ -13,11 +13,11 @@ Mesis is licensed under the GNU Affero General Public License, version 3 or late
 
 The fonts are redistributed unmodified. Fonts with a Reserved Font Name keep it: a changed version must be renamed.
 
-The Windows installer also contains [Electron](https://www.electronjs.org) (MIT), which includes Chromium and its components. Their licences are installed next to the program as `LICENSE.electron.txt` and `LICENSES.chromium.html`.
+The Windows installer also contains [Electron](https://www.electronjs.org) (MIT), which includes Chromium and its components. Their licenses are installed next to the program as `LICENSE.electron.txt` and `LICENSES.chromium.html`.
 
 ## Used to run or build it, not included in this repository
 
-| What | Licence | Used for |
+| What | License | Used for |
 |---|---|---|
 | [Electron](https://www.electronjs.org) | MIT | The desktop app, downloaded by npm |
 | [electron-builder](https://www.electron.build) and [NSIS](https://nsis.sourceforge.io) | MIT, zlib | Making the Windows installer |
@@ -26,7 +26,7 @@ The Windows installer also contains [Electron](https://www.electronjs.org) (MIT)
 | [Blender](https://www.blender.org) 4.1 | GPL-2.0-or-later | Exporting the garment models (`models/src/blend.py`) |
 | [NVIDIA Warp](https://github.com/NVIDIA/warp), NumPy, SciPy | Apache-2.0, BSD-3-Clause | The cloth simulation that drapes the garments |
 
-The Docker image also contains Debian packages under their own licences. Their copyright files are in `/usr/share/doc/*/copyright` inside the image.
+The Docker image also contains Debian packages under their own licenses. Their copyright files are in `/usr/share/doc/*/copyright` inside the image.
 
 ## Made for this project
 
@@ -34,4 +34,4 @@ The garment patterns, cloth simulation, 3D models in `models/out`, garment thumb
 
 ## Artwork in the screenshots
 
-The designs shown in `docs/images` (the sprout drawing, Overcast, Curio's Pages and Waeland Studios) belong to their owners and appear only as examples of what the app makes. They are not covered by `LICENSE` and may not be reused.
+The designs shown in `docs/images` and on the website in `site/public` (the sprout drawing, Overcast, Curio's Pages, Waeland Studios, Pikoyball, Transcendence and Alyansa) belong to their owners and appear only as examples of what the app makes. They are not covered by `LICENSE` and may not be reused.

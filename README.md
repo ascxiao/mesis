@@ -3,9 +3,11 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
+<p align="center"><a href="https://mesis.kaluroos.me">Website</a> · <a href="https://github.com/ascxiao/mesis/releases/latest">Download</a></p>
+
 <p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, six colorways named after Pantone colors are switched, a new one is colored from the fabric swatches, the design moves to a hoodie that is turned too, and the tech pack shows every colorway with its Pantone code" width="900"></p>
 
-Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colorways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs in your browser with Docker, or as a Windows desktop app. Your artwork never leaves your computer.
+Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped 3D garment at its real size. Try it in other colorways, then export everything a store or a factory needs: mockup pictures, a turntable video, print files at 300 DPI and an editable tech pack. It runs as a desktop app for Windows and Mac, or in your browser with Docker. Your artwork never leaves your computer.
 
 ## What it does
 
@@ -36,7 +38,7 @@ Without Compose: `docker build -t mesis .` then `docker run -p 127.0.0.1:8080:80
 
 ### On Windows, with the installer
 
-Download `Mesis-Setup-<version>.exe` from the Releases page and run it. It asks where to install, adds Start menu and desktop shortcuts, and opens `.mes` files when you double-click them. Uninstall it from Windows Settings, Apps. Your designs and the app's automatic copy are kept.
+Download `Mesis-Setup-<version>.exe` from the [Releases page](https://github.com/ascxiao/mesis/releases/latest) and run it. It asks where to install, adds Start menu and desktop shortcuts, and opens `.mes` files when you double-click them. Uninstall it from Windows Settings, Apps. Your designs and the app's automatic copy are kept.
 
 The installer is not code-signed yet, so Windows SmartScreen may say it is from an unknown publisher: choose **More info**, then **Run anyway**.
 
@@ -44,7 +46,7 @@ To build the installer yourself: `npm install`, then `npm run dist`. It is writt
 
 ### On a Mac
 
-Download `Mesis-<version>-arm64.dmg` (Apple silicon, M1 or later) or `Mesis-<version>-x64.dmg` (Intel) from the Releases page, open it and drag Mesis into Applications.
+Download `Mesis-<version>-arm64.dmg` (Apple silicon, M1 or later) or `Mesis-<version>-x64.dmg` (Intel) from the [Releases page](https://github.com/ascxiao/mesis/releases/latest), open it and drag Mesis into Applications.
 
 The app is not notarized by Apple yet, so the first time you open it macOS says it could not verify it. Click **Done**, open System Settings, Privacy & Security, scroll down and click **Open Anyway** next to the message about Mesis. On macOS 14 or earlier, you can instead right-click the app and choose **Open**.
 
@@ -73,10 +75,10 @@ To build it yourself on a Mac: `npm install`, then `npm run dist:mac`. It is wri
 
 Bug reports and ideas are welcome as issues. For code changes, please open an issue first so we can agree on the approach; see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
-## Licence
+## License
 
 Copyright (C) 2026 the Mesis contributors.
 
 Mesis is free software: you can redistribute it and modify it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. If you run a changed version for others over a network, you must offer them its source.
 
-It bundles fonts and libraries under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Designs and exports you make with it are yours.
+It bundles fonts and libraries under their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Designs and exports you make with it are yours.
