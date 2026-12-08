@@ -1,7 +1,7 @@
 // Text artwork: layout, shapes, outline and block shadow, drawn to a picture. Colors are fixed inks, so recoloring and colorways work exactly as for images.
 import {clamp} from './core.js'
 
-/** fonts that come with the app (open licences, see fonts/README.md): name -> [file, look] */
+/** fonts that come with the app (open licenses, see fonts/README.md): name -> [file, look] */
 export const FONTS = {Anton: 'anton', 'Bebas Neue': 'bebas-neue', 'Archivo Black': 'archivo-black', Oswald: 'oswald', Montserrat: 'montserrat', 'Alfa Slab One': 'alfa-slab-one', Graduate: 'graduate', 'Black Ops One': 'black-ops-one', 'Saira Stencil One': 'saira-stencil-one', Bungee: 'bungee', Righteous: 'righteous', Monoton: 'monoton', UnifrakturCook: 'unifrakturcook', 'Pirata One': 'pirata-one', Cinzel: 'cinzel', 'Playfair Display': 'playfair-display', Lobster: 'lobster', Pacifico: 'pacifico', Yellowtail: 'yellowtail', 'Permanent Marker': 'permanent-marker', 'Rock Salt': 'rock-salt', 'Rubik Wet Paint': 'rubik-wet-paint', 'Special Elite': 'special-elite', 'Space Mono': 'space-mono', 'Press Start 2P': 'press-start-2p'}
 export const SHAPES = {none: 'Straight', arc: 'Arc', arch: 'Arch', bridge: 'Bridge', bulge: 'Bulge', rise: 'Rise', wave: 'Wave'}
 export const ALIGN = {center: 'Centre', left: 'Left', right: 'Right'}

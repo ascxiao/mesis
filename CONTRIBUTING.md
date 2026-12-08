@@ -15,4 +15,4 @@ Thanks for helping. This is a small project, so a few things keep it workable.
 4. Match the style around your change: plain JavaScript modules, short functions, comments that say why.
 5. Garment models in `models/out` are generated. Please don't edit the `.glb` files by hand.
 
-By sending a contribution you agree that it is licensed under the project's licence, the GNU AGPL version 3 or later.
+By sending a contribution you agree that it is licensed under the project's license, the GNU AGPL version 3 or later.
