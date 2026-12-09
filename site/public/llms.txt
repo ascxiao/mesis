@@ -25,6 +25,7 @@ Mesis is for indie clothing brands, merch makers and designers who need mockups 
 - [Website](https://mesis.kaluroos.me)
 - [Source code on GitHub](https://github.com/ascxiao/mesis) (AGPL-3.0)
 - [Releases](https://github.com/ascxiao/mesis/releases)
+- [Report a bug or suggest an idea](https://github.com/ascxiao/mesis/issues/new/choose), or email mesis@kaluroos.me
 - [Author: kaluroos](https://kaluroos.me)
 
 ## FAQ

@@ -112,7 +112,7 @@ export default async function Home() {
           <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
           <div className="feedback" id="feedback">
             <h3>Found a bug, or have an idea?</h3>
-            <p>Tell me on GitHub. A free account is all you need.</p>
+            <p>Tell me on GitHub, or email <a href="mailto:mesis@kaluroos.me">mesis@kaluroos.me</a> if you don't have an account.</p>
             <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'}>Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'}>Suggest an idea</a></div>
           </div>
         </section>
