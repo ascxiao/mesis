@@ -1,4 +1,5 @@
-import {Download, Loop, Others, Rail, REPO} from './client'
+import {Download, Loop, Others, Rail} from './client'
+import {REPO} from './links'
 import {Studio} from './studio'
 
 const GROUPS = [

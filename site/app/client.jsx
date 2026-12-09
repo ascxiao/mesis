@@ -1,7 +1,7 @@
 'use client'
 import {useEffect, useRef, useState} from 'react'
 
-export const REPO = 'https://github.com/ascxiao/mesis'
+import {REPO} from './links'
 const DOCKER = `${REPO}#in-a-browser-with-docker`
 const SYSTEMS = {win: 'Windows', 'mac-arm': 'Mac (Apple silicon)', 'mac-intel': 'Intel Mac'}
 
