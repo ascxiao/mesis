@@ -82,7 +82,7 @@ export default async function Home() {
       <nav className="nav" aria-label="Main">
         <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" /><span>Mesis</span><small>by kaluroos</small></a>
         <div className="links"><a href="#garments">Garments</a><a href="#make">Options</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
-        <Download small />
+        <div className="navbtns"><a className="btn plain sm" href="#feedback">Feedback</a><Download small /></div>
       </nav>
 
       <header className="hero">
@@ -124,11 +124,14 @@ export default async function Home() {
 
         <section id="faq" className="sec" aria-labelledby="f-t">
           <h2 id="f-t">Questions</h2>
+          <div className="qa">
           <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
-          <div className="feedback" id="feedback">
-            <h3>Found a bug, or have an idea?</h3>
-            <p>Tell me on GitHub, or email <a href={MAIL}>mesis@kaluroos.me</a> if you don't have an account.</p>
+          <aside className="feedback" id="feedback" aria-labelledby="fb-t">
+            <h3 id="fb-t">Found a bug, or have an idea?</h3>
+            <p>Tell me on GitHub. A free account is all you need.</p>
             <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'}>Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'}>Suggest an idea</a></div>
+            <p className="mail">No GitHub account? Email <a href={MAIL}>mesis@kaluroos.me</a></p>
+          </aside>
           </div>
         </section>
 
