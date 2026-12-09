@@ -40,6 +40,21 @@ const FAQ = [
 
 const SITE = 'https://mesis.kaluroos.me'
 
+// the feedback email opens with these questions filled in
+const MAIL = 'mailto:mesis@kaluroos.me?subject=' + encodeURIComponent('Mesis feedback') + '&body=' + encodeURIComponent(`Bug or idea:
+
+What happened, or what would you like Mesis to do?
+
+
+If it's a bug, what were you doing just before?
+
+
+Computer (Windows or Mac):
+Mesis version, if you know it:
+
+Screenshots help. Attach them if you have any.
+`)
+
 // structured data for search and AI answer engines: the app itself, and the questions below
 const LD = [
   {'@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Mesis', url: SITE, image: SITE + '/opengraph-image.png', applicationCategory: 'DesignApplication', operatingSystem: 'Windows, macOS', isAccessibleForFree: true, license: 'https://www.gnu.org/licenses/agpl-3.0.html', downloadUrl: REPO + '/releases/latest', codeRepository: REPO,
@@ -112,7 +127,7 @@ export default async function Home() {
           <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
           <div className="feedback" id="feedback">
             <h3>Found a bug, or have an idea?</h3>
-            <p>Tell me on GitHub, or email <a href="mailto:mesis@kaluroos.me">mesis@kaluroos.me</a> if you don't have an account.</p>
+            <p>Tell me on GitHub, or email <a href={MAIL}>mesis@kaluroos.me</a> if you don't have an account.</p>
             <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'}>Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'}>Suggest an idea</a></div>
           </div>
         </section>
