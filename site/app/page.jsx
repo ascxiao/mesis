@@ -110,6 +110,11 @@ export default async function Home() {
         <section id="faq" className="sec" aria-labelledby="f-t">
           <h2 id="f-t">Questions</h2>
           <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+          <div className="feedback" id="feedback">
+            <h3>Found a bug, or have an idea?</h3>
+            <p>Tell me on GitHub. A free account is all you need.</p>
+            <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'}>Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'}>Suggest an idea</a></div>
+          </div>
         </section>
 
         <section className="end" aria-labelledby="end-t">
@@ -121,7 +126,7 @@ export default async function Home() {
 
       <footer className="foot">
         <span><img src="/img/mesis.png" alt="" width="20" height="20" />Mesis{rel ? ` ${rel.version}` : ''}. What you make with it is yours.</span>
-        <span><a href={REPO}>GitHub</a><a href={`${REPO}/releases`}>Releases</a><a href="https://kaluroos.me">kaluroos.me</a></span>
+        <span><a href="#feedback">Feedback</a><a href={REPO}>GitHub</a><a href={`${REPO}/releases`}>Releases</a><a href="https://kaluroos.me">kaluroos.me</a></span>
       </footer>
     </>
   )

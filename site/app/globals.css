@@ -113,6 +113,7 @@ main{max-width:var(--w);margin:0 auto;padding:0 24px}
 .faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--dim)}
 .faq details[open] summary::after{content:"−"}
 .faq details p{padding:0 0 18px;color:var(--ink2)}
+.feedback{max-width:760px;margin-top:56px}.feedback h3{margin:0;font-size:22px;font-weight:600}.feedback p{margin:6px 0 0;color:var(--ink2)}.feedback .actions{justify-content:flex-start;margin-top:20px}
 
 .end{padding:140px 0 120px;text-align:center}
 .end h2{font-size:clamp(40px,5.6vw,76px);max-width:14ch;margin:0 auto}
