@@ -19,7 +19,7 @@ function useOs() {
 export function Download({small}) {
   const os = useOs(), cls = small ? 'btn go sm' : 'btn go'
   if (os === 'phone') return <SendLink className={cls} label={small ? 'Send link' : 'Send the link to your computer'} />
-  if (os === 'linux') return <a className={cls} href={DOCKER}>Run it with Docker</a>
+  if (os === 'linux') return <a className={cls} href={DOCKER} target="_blank" rel="noopener">Run it with Docker</a>
   return <a className={cls} href={`/download/${os}`}>Download{small ? '' : ` for ${os === 'mac-arm' ? 'Mac' : SYSTEMS[os]}`}</a>
 }
 
@@ -37,7 +37,7 @@ function SendLink({className, label}) {
 /** the other installers, as plain links */
 export function Others() {
   const os = useOs(), others = Object.keys(SYSTEMS).filter(k => k !== os)
-  return <p className="others">{os === 'phone' ? 'Mesis runs on Windows and Mac computers: ' : 'Also for '}{others.map((k, i) => <span key={k}>{i ? (i === others.length - 1 ? ' and ' : ', ') : ''}<a href={`/download/${k}`}>{SYSTEMS[k]}</a></span>)}, or <a href={DOCKER}>in a browser with Docker</a>.</p>
+  return <p className="others">{os === 'phone' ? 'Mesis runs on Windows and Mac computers: ' : 'Also for '}{others.map((k, i) => <span key={k}>{i ? (i === others.length - 1 ? ' and ' : ', ') : ''}<a href={`/download/${k}`}>{SYSTEMS[k]}</a></span>)}, or <a href={DOCKER} target="_blank" rel="noopener">in a browser with Docker</a>.</p>
 }
 
 /** a sideways strip with previous / next buttons */

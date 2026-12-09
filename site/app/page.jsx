@@ -82,16 +82,16 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(LD)}} />
       <nav className="nav" aria-label="Main">
         <a className="brand" href="#"><img src="/img/mesis.png" alt="" width="26" height="26" /><span>Mesis</span><small>by kaluroos</small></a>
-        <div className="links"><a href="#garments">Garments</a><a href="#make">Options</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO}>GitHub</a></div>
+        <div className="links"><a href="#garments">Garments</a><a href="#make">Options</a><a href="#exports">Exports</a><a href="#faq">FAQ</a><a href={REPO} target="_blank" rel="noopener">GitHub</a></div>
         <div className="navbtns"><a className="btn plain sm" href="#feedback">Feedback</a><Download small /></div>
       </nav>
 
       <header className="hero">
         <h1>Your design, on a real <em>3D garment.</em></h1>
         <p className="lede">Mockups, print files and a tech pack from your own artwork. No generative AI.</p>
-        <div className="actions"><Download /><a className="btn plain" href={REPO}>View on GitHub</a></div>
+        <div className="actions"><Download /><a className="btn plain" href={REPO} target="_blank" rel="noopener">View on GitHub</a></div>
         <Others />
-        {rel && <p className="ver"><a href={rel.url}>Version {rel.version}: what's new</a></p>}
+        {rel && <p className="ver"><a href={rel.url} target="_blank" rel="noopener">Version {rel.version}: what's new</a></p>}
       </header>
       <Studio />
 
@@ -130,7 +130,7 @@ export default async function Home() {
           <aside className="feedback" id="feedback" aria-labelledby="fb-t">
             <h3 id="fb-t">Found a bug, or have an idea?</h3>
             <p>Tell me on GitHub. A free account is all you need.</p>
-            <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'}>Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'}>Suggest an idea</a></div>
+            <div className="actions"><a className="btn plain" href={REPO + '/issues/new?template=bug.yml'} target="_blank" rel="noopener">Report a bug</a><a className="btn plain" href={REPO + '/issues/new?template=idea.yml'} target="_blank" rel="noopener">Suggest an idea</a></div>
             <p className="mail">No GitHub account? Email <a href={MAIL}>mesis@kaluroos.me</a></p>
           </aside>
           </div>
@@ -138,14 +138,14 @@ export default async function Home() {
 
         <section className="end" aria-labelledby="end-t">
           <h2 id="end-t">Put your next design <em>on a garment.</em></h2>
-          <div className="actions"><Download /><a className="btn plain" href={REPO}>View on GitHub</a></div>
+          <div className="actions"><Download /><a className="btn plain" href={REPO} target="_blank" rel="noopener">View on GitHub</a></div>
           <Others />
         </section>
       </main>
 
       <footer className="foot">
         <span><img src="/img/mesis.png" alt="" width="20" height="20" />Mesis{rel ? ` ${rel.version}` : ''}. What you make with it is yours.</span>
-        <span><a href="#feedback">Feedback</a><a href={REPO}>GitHub</a><a href={`${REPO}/releases`}>Releases</a><a href="https://kaluroos.me">kaluroos.me</a></span>
+        <span><a href="#feedback">Feedback</a><a href={REPO} target="_blank" rel="noopener">GitHub</a><a href={`${REPO}/releases`} target="_blank" rel="noopener">Releases</a><a href="https://kaluroos.me" target="_blank" rel="noopener">kaluroos.me</a></span>
       </footer>
     </>
   )
