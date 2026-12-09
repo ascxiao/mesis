@@ -3,7 +3,7 @@
 
 <p align="center">Design apparel on 3D garments. Export mockups, print files and a factory-ready tech pack.</p>
 
-<p align="center"><a href="https://mesis.kaluroos.me">Website</a> · <a href="https://github.com/ascxiao/mesis/releases/latest">Download</a></p>
+<p align="center"><a href="https://mesis.kaluroos.me">Website</a> · <a href="https://github.com/ascxiao/mesis-site">Website code</a> · <a href="https://github.com/ascxiao/mesis/releases/latest">Download</a></p>
 
 <p align="center"><img src="docs/images/demo.gif" alt="Mesis in use: a sprout drawing is added to a tee, the view is dragged round the tee to three-quarter, in close and to the back, six colorways named after Pantone colors are switched, a new one is colored from the fabric swatches, the design moves to a hoodie that is turned too, and the tech pack shows every colorway with its Pantone code" width="900"></p>
 

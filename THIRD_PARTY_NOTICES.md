@@ -34,4 +34,4 @@ The garment patterns, cloth simulation, 3D models in `models/out`, garment thumb
 
 ## Artwork in the screenshots
 
-The designs shown in `docs/images` and on the website in `site/public` (the sprout drawing, Overcast, Curio's Pages, Waeland Studios, Pikoyball, Transcendence and Alyansa) are by kaluroos, the author of Mesis, and appear only as examples of what the app makes. They are not covered by `LICENSE`: all rights reserved, and they may not be reused.
+The designs shown in `docs/images` and on the website ([ascxiao/mesis-site](https://github.com/ascxiao/mesis-site)) (the sprout drawing, Overcast, Curio's Pages, Waeland Studios, Pikoyball, Transcendence and Alyansa) are by kaluroos, the author of Mesis, and appear only as examples of what the app makes. They are not covered by `LICENSE`: all rights reserved, and they may not be reused.
