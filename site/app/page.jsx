@@ -36,7 +36,7 @@ const FAQ = [
   ['Where does my artwork go?', 'Nowhere. Mesis runs on your computer.'],
   ['Windows says the publisher is unknown', <>The installer isn't code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</>, 'The installer is not code-signed yet. Choose More info, then Run anyway.'],
   ['My Mac says it could not verify Mesis', <>It isn't notarized yet. Click <b>Done</b>, then System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</>, 'It is not notarized yet. Click Done, then System Settings, Privacy & Security, Open Anyway.'],
-  ['What computer do I need?', 'Windows or a Mac with a decent graphics chip. On Linux, use Docker.'],
+  ['What computer do I need?', <><b>Windows</b> 10 or 11, 64-bit, or a <b>Mac</b> on macOS 13 Ventura or later, Apple silicon or Intel.<br /><b>8 GB</b> of memory, a graphics chip with WebGL 2 (built-in graphics are fine, most computers from 2015 on), a 1280 x 720 screen and about 600 MB of disk.<br />On Linux, run it in a browser with Docker.</>, 'Windows 10 or 11 (64-bit), or macOS 13 Ventura or later on Apple silicon or Intel. 8 GB of memory, a graphics chip with WebGL 2 (built-in graphics are fine, most computers from 2015 on), a 1280 x 720 screen and about 600 MB of disk. On Linux, run it in a browser with Docker.'],
 ]
 
 const SITE = 'https://mesis.kaluroos.me'

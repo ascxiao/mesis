@@ -24,6 +24,19 @@ Drop your artwork on a tee, hoodie, cap, socks or lanyard and see it on a draped
 
 <p align="center"><img src="docs/images/garments.webp" alt="A blue Pikoyball polo with a white logo on the chest, a black Transcendence tee with a gold eagle, and a white Alyansa tee from the back with a large blue print" width="900"></p>
 
+## System requirements
+
+| | Minimum |
+|---|---|
+| Windows | Windows 10 or 11, 64-bit |
+| Mac | macOS 13 Ventura or later, Apple silicon or Intel |
+| Memory | 8 GB. A full export with the turntable video uses about 2.6 GB |
+| Graphics | Any graphics chip with WebGL 2, built-in graphics included (most computers from 2015 on) |
+| Screen | 1280 x 720 or larger |
+| Disk | About 600 MB, plus room for your exports |
+
+On Linux, or anywhere else, run it in a browser with Docker (below), in Chrome or Edge.
+
 ## Quick start
 
 ### In a browser, with Docker
