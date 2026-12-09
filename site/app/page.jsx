@@ -49,7 +49,18 @@ const LD = [
   {'@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a, t]) => ({'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: t || a}}))},
 ]
 
-export default function Home() {
+// the newest GitHub release, rechecked every 10 minutes, so a new version shows here without a deploy
+async function latest() {
+  try {
+    const r = await fetch('https://api.github.com/repos/ascxiao/mesis/releases/latest', {headers: {accept: 'application/vnd.github+json'}, next: {revalidate: 600}})
+    const j = r.ok && await r.json()
+    return j?.tag_name ? {version: j.tag_name.replace(/^v/, ''), url: j.html_url} : null
+  } catch { return null }
+}
+
+export default async function Home() {
+  const rel = await latest()
+  if (rel) LD[0].softwareVersion = rel.version
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(LD)}} />
@@ -64,6 +75,7 @@ export default function Home() {
         <p className="lede">Mockups, print files and a tech pack from your own artwork. No generative AI.</p>
         <div className="actions"><Download /><a className="btn plain" href={REPO}>View on GitHub</a></div>
         <Others />
+        {rel && <p className="ver"><a href={rel.url}>Version {rel.version}: what's new</a></p>}
       </header>
       <Studio />
 
@@ -108,7 +120,7 @@ export default function Home() {
       </main>
 
       <footer className="foot">
-        <span><img src="/img/mesis.png" alt="" width="20" height="20" />Mesis 1.0. What you make with it is yours.</span>
+        <span><img src="/img/mesis.png" alt="" width="20" height="20" />Mesis{rel ? ` ${rel.version}` : ''}. What you make with it is yours.</span>
         <span><a href={REPO}>GitHub</a><a href={`${REPO}/releases`}>Releases</a><a href="https://kaluroos.me">kaluroos.me</a></span>
       </footer>
     </>

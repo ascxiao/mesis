@@ -31,6 +31,7 @@ h1,h2{font-family:var(--f-serif);font-weight:400;letter-spacing:-.01em;line-heig
 .lede{margin:18px auto 0;font-size:20px;color:var(--ink2);max-width:40ch;text-wrap:balance}
 .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:28px}
 .others{margin-top:14px;font-size:14.5px;color:var(--dim)}
+.ver{margin-top:6px;font-size:13.5px;color:var(--dim)}.ver a{color:inherit}
 
 /* the studio: a real 3D tee, blank on the left of the handle, printed on the right, and a panel for your own art */
 .studio{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;max-width:var(--w);margin:40px auto 0;padding:0 24px}
